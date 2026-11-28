@@ -11,7 +11,7 @@ export const readerGuides = {
     heading: ["Semantic Mapper", "语义映射器"],
     text: [
       "Type a recorded form or choose one from the English, Chinese and French indexes. Check whether the result is a Language Book record or an unpublished production candidate. The translation, proposed mapping, historical relationship and experiment each have their own status.",
-      "输入已收录的词形，或从英、汉、法索引中选择一项。先核对结果是语言书词条，还是尚未出版的候选记录。通用译义、拟议的映射、历史关系和实验各有独立状态。",
+      "输入已收录的词形，或从英、汉、法索引中选择一项。先核对结果是语言书词条，还是独立候选库中的未发表记录。通用译义、拟议的映射、历史关系和实验各有独立状态。",
     ],
   },
   "protocol.html": {
@@ -46,14 +46,14 @@ export const readerGuides = {
     heading: ["Search", "搜索"],
     text: [
       "Enter a recorded form to find matching entries or production candidates. For searches in English, Chinese or French with two entries shown side by side, use the Language Book Explorer.",
-      "输入已收录的词形以查找词条或候选记录。如需用英语、汉语或法语检索，并排比较两个词项，请使用语言书浏览器。",
+      "输入已收录的词形以查找词条或候选记录。如需用英语、汉语或法语检索，并排比较两条词条，请使用语言书浏览器。",
     ],
   },
   "data-foundation.html": {
     heading: ["Data Foundation", "数据基础"],
     text: [
       "Follow the lifecycle from a candidate record through review to publication eligibility. Each status describes one kind of decision. A record can be visible to readers while its proposed mapping still awaits evidence.",
-      "查看记录从候选、审核到具备出版资格的过程。每项状态对应一种判断。读者能够查看某条记录时，其中提出的映射仍可能有待证据支持。",
+      "查看记录从候选、审核到具备发布资格的过程。每项状态对应一种判断。读者能够查看某条记录时，其中提出的映射仍可能有待证据支持。",
     ],
   },
   "evidence-and-references.html": {

@@ -336,6 +336,12 @@ async function run() {
                 assert.doesNotMatch(field, /(?:^|[·→|]\s*)(?:undefined|null|\[object Object\])(?=\s*(?:[·→|]|$))/i,
                     language + " " + entry.slug);
             }
+            if (entry.slug === "light" && language === "zh-Hans") {
+                const historical = scanBook.locator("#book-comparison details section").first();
+                const original = historical.locator('p span[lang="en"]');
+                assert.equal(await original.textContent(), entry.evidence.Historical.summary.en);
+                assert.match(await historical.innerText(), /英文原文/);
+            }
             if (entry.slug === "above") {
                 assert.match(await fixedField.innerText(), /above → 在……上方 \/ 高于 \/ 超过（依关系与语境）/);
             }

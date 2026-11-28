@@ -108,19 +108,20 @@
         paragraph.dataset.bookField = field;
     }
 
-    function recordedText(record, fallback = "") {
+    function recordedText(record, fallback = "", sourceText = false) {
         const code = locale();
         const value = nonEmptyText(record?.[code]);
         const english = nonEmptyText(record?.en);
         const chinese = nonEmptyText(record?.["zh-Hans"]);
         // Some Chinese slots repeat the English source verbatim.
-        const untranslated = code === "zh-Hans" && value === english && !/\p{Script=Han}/u.test(value || "");
+        const untranslated = code === "zh-Hans" && value === english &&
+            (sourceText || !/\p{Script=Han}/u.test(value || ""));
         if (value && !untranslated) return { text: value, code };
         return { text: english || chinese || fallback, code: english || !chinese ? "en" : "zh-Hans" };
     }
 
     function showResearch(record, parent) {
-        const { text, code } = recordedText(record);
+        const { text, code } = recordedText(record, "", true);
         if (!text) return;
         const paragraph = element("p", "", parent);
         if (code !== locale()) paragraph.append(t("Chinese original · ", "英文原文 · "));
