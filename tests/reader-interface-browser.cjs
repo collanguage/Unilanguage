@@ -186,6 +186,7 @@ async function run() {
     assert.match(chineseTree, /语言偏好保存在当前浏览器/);
     assert.match(chineseTree, /网址中包含查询文字/);
     assert.match(chineseTree, /托管服务可能记录访问请求/);
+    assert.match(chineseTree, /说明拟公开的内容和发布位置，并另行征得志愿者同意/);
     assert.match(chineseTree, /实际发布时间尚未确定/);
     assert.match(chineseTree, /楔形文字字符表（英文原件）/);
     assert.doesNotMatch(chineseTree, /Community Research|Choose a relation|Keep notes offline|Cuneiform chart/);
@@ -216,6 +217,7 @@ async function run() {
     const englishTree = await page.locator("main").ariaSnapshot();
     assert.match(englishTree, /Choose a relation and a marker/);
     assert.match(englishTree, /Keep notes offline/);
+    assert.match(englishTree, /explain what you plan to share and where, and ask the volunteer for separate consent/);
     assert.match(englishTree, /Cuneiform chart/);
     assert.doesNotMatch(englishTree, /共同研究与讨论|请选择空间关系和标记|英文原件/);
     assert.match(englishTree, /hosting provider may log requests/i);
@@ -425,6 +427,8 @@ async function run() {
     await withoutScripts.goto(base + "/space-language.html?ui=zh-Hans");
     await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/ }).waitFor();
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
+    await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
+    await withoutScripts.locator("#community").getByText(/Agreeing to take part does not mean agreeing to public sharing/).waitFor();
     assert.equal(await withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]').count(), 2);
     await withoutScripts.getByText(/If the controls are unavailable/).waitFor();
     assert.equal(await withoutScripts.getByRole("combobox").count(), 0);
