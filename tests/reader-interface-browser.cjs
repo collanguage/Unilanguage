@@ -218,6 +218,8 @@ async function run() {
     assert.match(englishTree, /Keep notes offline/);
     assert.match(englishTree, /Cuneiform chart/);
     assert.doesNotMatch(englishTree, /共同研究与讨论|请选择空间关系和标记|英文原件/);
+    assert.match(englishTree, /hosting provider may log requests/i);
+    assert.match(englishTree, /release date is still open/i);
     await page.reload();
     assert.equal(await english.getAttribute("aria-pressed"), "true");
     await page.getByRole("heading", { name: "Space Language Initiative", exact: true }).waitFor();
@@ -365,6 +367,13 @@ async function run() {
     const soundSource = scanBook.locator('#book-comparison a[href*="cnrtl.fr/etymologie/son/nom"]');
     assert.ok(await soundSource.count(), "dynamic evidence links use the current official entry");
     assert.equal(await scanBook.locator('a[href*="/son/substantif"]').count(), 0);
+    await scanLeft.selectOption("LB-en-sky-001");
+    await scanBook.locator("#book-comparison details summary").click();
+    const dynamicNotice = scanBook.locator('#book-comparison a[href*="oraclePiece.php"] + [data-citation-notice]');
+    await dynamicNotice.getByText(/Access unverified/).waitFor();
+    await scanBook.getByRole("button", { name: "简体中文", exact: true }).click();
+    await dynamicNotice.getByText(/未能核验访问/).waitFor();
+    assert.equal(await dynamicNotice.count(), 1);
     await scanBook.close();
 
     const sparseBook = await browser.newPage();
@@ -391,6 +400,23 @@ async function run() {
     }
     await sparseBook.close();
 
+    const citations = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const originalPdf = "https://wgyxy.hznu.edu.cn/upload/resources/file/2024/05/21/7831668.pdf";
+    const journal = "https://jfl.shisu.edu.cn/cn/article/id/764";
+    await citations.goto(base + "/words/a-indefinite-article.html?ui=zh-Hans#references");
+    const note = citations.locator('#references a[href="' + originalPdf + '"] + [data-citation-notice]');
+    await note.getByText(/原 PDF 链接不可用/).waitFor();
+    assert.equal(await note.locator("time").getAttribute("datetime"), "2026-11-29");
+    assert.equal(await note.getByRole("link", { name: "查看期刊官网记录" }).getAttribute("href"), journal);
+    assert.equal(await note.getByText(/Original PDF unavailable/).isVisible(), false);
+    await citations.getByRole("button", { name: "English", exact: true }).click();
+    await note.getByText(/Original PDF unavailable/).waitFor();
+    assert.equal(await note.getByText(/原 PDF 链接不可用/).isVisible(), false);
+    assert.equal(await citations.evaluate(() => document.documentElement.scrollWidth), 390);
+    await citations.goto(base + "/words/new.html?ui=en");
+    assert.ok(await citations.locator('a[href="https://m.ccdi.gov.cn/content/bf/8f/46779.html"]').count());
+    await citations.close();
+
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
     await withoutScripts.goto(base);
     await withoutScripts.locator(".reader-guide").getByText("Explore Unilanguage", { exact: true }).waitFor();
@@ -407,6 +433,9 @@ async function run() {
     await withoutScripts.getByText(/Interactive search and comparison require JavaScript/).waitFor();
     await withoutScripts.getByText(/交互检索和比较需要 JavaScript/).waitFor();
     assert.equal(await withoutScripts.getByRole("searchbox").count(), 0);
+    await withoutScripts.goto(base + "/words/a-indefinite-article.html#references");
+    await withoutScripts.locator("#references").getByText(/原 PDF 链接不可用/).waitFor();
+    await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
   } finally {

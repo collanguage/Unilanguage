@@ -7,6 +7,7 @@
   const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
   const citationDestinations = {};
+  const citationNotices = {};
   const validLanguages = new Set(["en", "zh-Hans"]);
   const preferenceKey = "unilanguage-reader-language";
   let language;
@@ -42,6 +43,10 @@
     const href = anchor.getAttribute("href");
     const target = readerUrl(href);
     if (target !== href) anchor.href = target;
+    const normalized = anchor.href;
+    if (Object.hasOwn(citationNotices, normalized) && !anchor.nextElementSibling?.hasAttribute("data-citation-notice")) {
+      anchor.insertAdjacentHTML("afterend", citationNotices[normalized]);
+    }
   }
 
   function updateLinks(root) {

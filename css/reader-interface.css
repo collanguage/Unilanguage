@@ -99,3 +99,11 @@
     overflow-wrap: anywhere;
   }
 }
+
+.citation-notice {
+  font-size: .9em;
+  overflow-wrap: anywhere;
+}
+.citation-notice time {
+  white-space: nowrap;
+}

@@ -26,6 +26,7 @@ function bilingual(english, chinese, renderText = escapeHtml) {
 
 // Only same-source destinations verified against the cited entry or chart.
 const citationDestinations = Object.fromEntries([
+  ["https://www.ccdi.gov.cn/lswhn/wenhua/wenyuan/201907/t20190719_27179.html", "https://m.ccdi.gov.cn/content/bf/8f/46779.html"],
   ["https://www.cnrtl.fr/etymologie/avance//1", "https://www.cnrtl.fr/etymologie/avance"],
   ["https://www.cnrtl.fr/etymologie/bande//1", "https://www.cnrtl.fr/etymologie/bande/nom"],
   ["https://www.cnrtl.fr/etymologie/dôme//1", "https://www.cnrtl.fr/etymologie/d%C3%B4me"],
@@ -36,20 +37,55 @@ const citationDestinations = Object.fromEntries([
   ["https://www.unicode.org/charts/PDF/U13000.pdf", "https://www.unicode.org/Public/17.0.0/charts/PDF/U13000.pdf"],
 ].map(([source, target]) => [new URL(source).href, target]));
 
+const citationCheckDate = "2026-11-29";
+const unavailable = ["Access unverified (HTTP 503)", "未能核验访问（HTTP 503）"];
+const accepted = ["Page content unverified (HTTP 202)", "未能核验页面内容（HTTP 202）"];
+const citationChecks = [
+  ["https://wgyxy.hznu.edu.cn/upload/resources/file/2024/05/21/7831668.pdf",
+    "Original PDF unavailable (HTTP 404). The journal lists a matching article; the original excerpt could not be compared.",
+    "原 PDF 链接不可用（HTTP 404）。期刊官网收录相符论文，原摘录未能比对。",
+    "https://jfl.shisu.edu.cn/cn/article/id/764"],
+  ["https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/index.php", ...unavailable],
+  ["https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/oraclePiece.php?piece=天", ...unavailable],
+  ...["怕", "拍", "籟"].map(word => ["https://humanum.arts.cuhk.edu.hk/Lexis/lexi-mf/search.php?word=" + word, ...unavailable]),
+  ["https://hyxx.ybu.edu.cn/__local/7/C2/B4/B9FFCC77DBF06FCD7ED14B8B6FF_46734805_83316.pdf", ...unavailable],
+  ["https://doi.org/10.1093/OED/1334429577", ...accepted],
+  ["https://www.degruyterbrill.com/document/doi/10.1515/9783110889598-002/html", ...accepted],
+  ["https://quod.lib.umich.edu/m/middle-english-dictionary/dictionary/MED24625",
+    "Automated access denied (HTTP 403)", "自动核验请求被拒绝（HTTP 403）"],
+  ["https://www.sciencedirect.com/science/article/pii/S0024384102001638",
+    "Publisher abstract located; automated access blocked by the proxy", "已找到出版方摘要，自动访问受代理限制"],
+];
+
+function citationNote(en, zh, journal) {
+  const date = bilingual("Checked", "核验日期") + ' <time datetime="' + citationCheckDate + '">' + citationCheckDate + '</time>';
+  const related = journal ? ' <a href="' + journal + '">' + bilingual("Check the journal entry", "查看期刊官网记录") + '</a>' : "";
+  return '<span data-citation-notice class="citation-notice"> ' + bilingual(en, zh) + ' ' + date + related + '</span>';
+}
+
+const citationNotices = Object.fromEntries(citationChecks.map(([url, ...fields]) =>
+  [new URL(url).href, citationNote(...fields)]));
+
 function repairCitationLinks(html) {
-  return html.replace(/(\bhref=)(["'])(https:\/\/[^"'\s]+)\2/gi, (match, attribute, quote, href) => {
-    let normalized;
-    try { normalized = new URL(href).href; } catch { return match; }
-    const replacement = citationDestinations[normalized];
-    return replacement ? attribute + quote + replacement + quote : match;
-  });
+  return html.replace(/<a\b([^>]*?\bhref=)(["'])(https:\/\/[^"'\s]+)\2([^>]*)>([\s\S]*?)<\/a\s*>/gi,
+    (match, before, quote, href, after, label) => {
+      let normalized;
+      try { normalized = new URL(href.replaceAll("&amp;", "&")).href; } catch { return match; }
+      const replacement = citationDestinations[normalized];
+      const note = citationNotices[normalized];
+      if (replacement) return '<a' + before + quote + replacement + quote + after + '>' + label + '</a>';
+      return note ? match + note : match;
+    });
 }
 
 export function integrateCitationDestinations(source) {
-  // The same list covers static reader pages and evidence links rendered from frozen data.
-  const marker = 'const citationDestinations = {};';
-  if (!source.includes(marker)) throw new Error("Reader citation destination marker changed");
-  return source.replace(marker, () => 'const citationDestinations = ' + JSON.stringify(citationDestinations) + ';');
+  // The same map and notes cover static pages and links rendered from frozen data.
+  for (const [name, values] of Object.entries({ citationDestinations, citationNotices })) {
+    const marker = 'const ' + name + ' = {};';
+    if (!source.includes(marker)) throw new Error("Reader citation marker changed: " + name);
+    source = source.replace(marker, () => 'const ' + name + ' = ' + JSON.stringify(values) + ';');
+  }
+  return source;
 }
 
 const sharedPaths = new Set(destinations.map(([href]) => href));
