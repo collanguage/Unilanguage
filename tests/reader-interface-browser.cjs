@@ -34,6 +34,13 @@ async function run() {
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("request", (request) => requests.push(request.url()));
     await page.goto(base);
+    for (const name of ["evidence-and-references", "language", "protocol", "utp"]) {
+        assert.equal((await page.request.get(base + "/templates/" + name + "-template.html")).status(), 404);
+    }
+    const sitemap = await page.request.get(base + "/sitemap.xml");
+    assert.ok(sitemap.ok());
+    assert.doesNotMatch(await sitemap.text(), /language\.vu\/templates\//);
+    assert.ok((await page.request.get(base + "/experiments/templates/blind-evaluation-pipeline-v1.0/index.html")).ok());
     const navigation = page.locator(".reader-navigation");
     const chinese = navigation.getByRole("button", { name: "简体中文" });
     await chinese.focus();
@@ -178,6 +185,8 @@ async function run() {
     assert.match(chineseTree, /无需注册或提交资料/);
     assert.match(chineseTree, /语言偏好保存在当前浏览器/);
     assert.match(chineseTree, /网址中包含查询文字/);
+    assert.match(chineseTree, /托管服务可能记录访问请求/);
+    assert.match(chineseTree, /实际发布时间尚未确定/);
     assert.match(chineseTree, /楔形文字字符表（英文原件）/);
     assert.doesNotMatch(chineseTree, /Community Research|Choose a relation|Keep notes offline|Cuneiform chart/);
     for (const width of [320, 390, 1280]) {
@@ -351,6 +360,11 @@ async function run() {
         }
     }
     console.log("PASS: scanned " + canonical.length + " comparison records with evidence in both interface languages.");
+    await scanLeft.selectOption("LB-en-sound-001");
+    await scanBook.locator("#book-comparison details summary").click();
+    const soundSource = scanBook.locator('#book-comparison a[href*="cnrtl.fr/etymologie/son/nom"]');
+    assert.ok(await soundSource.count(), "dynamic evidence links use the current official entry");
+    assert.equal(await scanBook.locator('a[href*="/son/substantif"]').count(), 0);
     await scanBook.close();
 
     const sparseBook = await browser.newPage();
@@ -385,6 +399,7 @@ async function run() {
     await withoutScripts.goto(base + "/space-language.html?ui=zh-Hans");
     await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/ }).waitFor();
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
+    assert.equal(await withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]').count(), 2);
     await withoutScripts.getByText(/If the controls are unavailable/).waitFor();
     assert.equal(await withoutScripts.getByRole("combobox").count(), 0);
     await withoutScripts.goto(base + "/book.html?ui=zh-Hans");

@@ -6,6 +6,7 @@
   const root = document.documentElement;
   const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
+  const citationDestinations = {};
   const validLanguages = new Set(["en", "zh-Hans"]);
   const preferenceKey = "unilanguage-reader-language";
   let language;
@@ -23,14 +24,15 @@
   }
 
   function readerUrl(href) {
-    if (!language || !href || href.startsWith("#")) return href;
+    if (!href || href.startsWith("#")) return href;
     let target;
     try {
       target = new URL(href, location.href);
     } catch {
       return href;
     }
-    if (target.origin !== location.origin || !target.pathname.endsWith(".html")) return href;
+    if (Object.hasOwn(citationDestinations, target.href)) return citationDestinations[target.href];
+    if (!language || target.origin !== location.origin || !target.pathname.endsWith(".html")) return href;
     target.searchParams.set("ui", language);
     return target.href;
   }

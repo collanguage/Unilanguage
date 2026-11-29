@@ -24,6 +24,34 @@ function bilingual(english, chinese, renderText = escapeHtml) {
     renderText(chinese) + '</span></span>';
 }
 
+// Only same-source destinations verified against the cited entry or chart.
+const citationDestinations = Object.fromEntries([
+  ["https://www.cnrtl.fr/etymologie/avance//1", "https://www.cnrtl.fr/etymologie/avance"],
+  ["https://www.cnrtl.fr/etymologie/bande//1", "https://www.cnrtl.fr/etymologie/bande/nom"],
+  ["https://www.cnrtl.fr/etymologie/dôme//1", "https://www.cnrtl.fr/etymologie/d%C3%B4me"],
+  ["https://www.cnrtl.fr/etymologie/son/substantif", "https://www.cnrtl.fr/etymologie/son/nom"],
+  ["https://www.cnrtl.fr/lexicographie/couvent", "https://www.cnrtl.fr/definition/couvent"],
+  ["https://www.cnrtl.fr/lexicographie/fil", "https://www.cnrtl.fr/definition/fil"],
+  ["https://www.unicode.org/charts/PDF/U12000.pdf", "https://www.unicode.org/Public/17.0.0/charts/PDF/U12000.pdf"],
+  ["https://www.unicode.org/charts/PDF/U13000.pdf", "https://www.unicode.org/Public/17.0.0/charts/PDF/U13000.pdf"],
+].map(([source, target]) => [new URL(source).href, target]));
+
+function repairCitationLinks(html) {
+  return html.replace(/(\bhref=)(["'])(https:\/\/[^"'\s]+)\2/gi, (match, attribute, quote, href) => {
+    let normalized;
+    try { normalized = new URL(href).href; } catch { return match; }
+    const replacement = citationDestinations[normalized];
+    return replacement ? attribute + quote + replacement + quote : match;
+  });
+}
+
+export function integrateCitationDestinations(source) {
+  // The same list covers static reader pages and evidence links rendered from frozen data.
+  const marker = 'const citationDestinations = {};';
+  if (!source.includes(marker)) throw new Error("Reader citation destination marker changed");
+  return source.replace(marker, () => 'const citationDestinations = ' + JSON.stringify(citationDestinations) + ';');
+}
+
 const sharedPaths = new Set(destinations.map(([href]) => href));
 const utilityLabels = {
   "dictionary.html": ["Dictionary", "词典"],
@@ -96,7 +124,7 @@ function repairArchiveLinks(name, html) {
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
-  html = repairArchiveLinks(name, html);
+  html = repairCitationLinks(repairArchiveLinks(name, html));
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
