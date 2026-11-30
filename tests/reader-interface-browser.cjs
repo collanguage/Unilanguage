@@ -187,7 +187,8 @@ async function run() {
     assert.match(chineseTree, /网址中包含查询文字/);
     assert.match(chineseTree, /托管服务可能记录访问请求/);
     assert.match(chineseTree, /说明拟公开的内容和发布位置，并另行征得志愿者同意/);
-    assert.match(chineseTree, /实际发布时间尚未确定/);
+    const releaseCopy = page.locator('p:visible:has(time[datetime="2026-11-29"])');
+    assert.match(await releaseCopy.innerText(), /V1 已于 2026 年 11 月 29 日（多伦多时间）发布。原规划目标日期为 2026 年 12 月 7 日/);
     assert.match(chineseTree, /楔形文字字符表（英文原件）/);
     assert.doesNotMatch(chineseTree, /Community Research|Choose a relation|Keep notes offline|Cuneiform chart/);
     for (const width of [320, 390, 1280]) {
@@ -221,7 +222,7 @@ async function run() {
     assert.match(englishTree, /Cuneiform chart/);
     assert.doesNotMatch(englishTree, /共同研究与讨论|请选择空间关系和标记|英文原件/);
     assert.match(englishTree, /hosting provider may log requests/i);
-    assert.match(englishTree, /release date is still open/i);
+    assert.match(await releaseCopy.innerText(), /V1 was released on November 29, 2026 \(Toronto time\)\. The original planning target was December 7, 2026/);
     await page.reload();
     assert.equal(await english.getAttribute("aria-pressed"), "true");
     await page.getByRole("heading", { name: "Space Language Initiative", exact: true }).waitFor();
@@ -371,11 +372,12 @@ async function run() {
     assert.equal(await scanBook.locator('a[href*="/son/substantif"]').count(), 0);
     await scanLeft.selectOption("LB-en-sky-001");
     await scanBook.locator("#book-comparison details summary").click();
-    const dynamicNotice = scanBook.locator('#book-comparison a[href*="oraclePiece.php"] + [data-citation-notice]');
-    await dynamicNotice.getByText(/Access unverified/).waitFor();
+    const recoveredSource = scanBook.locator('#book-comparison a[href*="oraclePiece.php"]');
+    await recoveredSource.waitFor();
+    assert.equal(await recoveredSource.locator('xpath=following-sibling::*[1][@data-citation-notice]').count(), 0);
     await scanBook.getByRole("button", { name: "简体中文", exact: true }).click();
-    await dynamicNotice.getByText(/未能核验访问/).waitFor();
-    assert.equal(await dynamicNotice.count(), 1);
+    await recoveredSource.waitFor();
+    assert.equal(await recoveredSource.locator('xpath=following-sibling::*[1][@data-citation-notice]').count(), 0);
     await scanBook.close();
 
     const sparseBook = await browser.newPage();
@@ -407,7 +409,7 @@ async function run() {
     const journal = "https://jfl.shisu.edu.cn/cn/article/id/764";
     await citations.goto(base + "/words/a-indefinite-article.html?ui=zh-Hans#references");
     const note = citations.locator('#references a[href="' + originalPdf + '"] + [data-citation-notice]');
-    await note.getByText(/原 PDF 链接不可用/).waitFor();
+    await note.getByText(/原 PDF 链接不可用.*期刊官网提供相符论文的摘要。原摘录未能比对/).waitFor();
     assert.equal(await note.locator("time").getAttribute("datetime"), "2026-11-29");
     assert.equal(await note.getByRole("link", { name: "查看期刊官网记录" }).getAttribute("href"), journal);
     assert.equal(await note.getByText(/Original PDF unavailable/).isVisible(), false);
