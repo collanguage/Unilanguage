@@ -2,5 +2,6 @@
 // additionally live OUTSIDE the checkout; this filter is defense in depth.
 export function publicationFileAllowed(name) {
   const n=name.replaceAll('\\','/').toLowerCase();
-  return !n.startsWith('research/') && !n.startsWith('private-research-packages/') && !n.includes('/private-research-package/') && !n.includes('/analysis-key') && !n.includes('/identity-map');
+  // The root templates are editorial scaffolds. Public experiment downloads remain available.
+  return !n.startsWith('templates/') && !n.startsWith('research/') && !n.startsWith('private-research-packages/') && !n.includes('/private-research-package/') && !n.includes('/analysis-key') && !n.includes('/identity-map');
 }

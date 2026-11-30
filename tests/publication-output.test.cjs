@@ -18,3 +18,12 @@ test('Publication output: refuses a linked directory without moving its contents
  fs.writeFileSync(path.join(outside,'preserve.txt'),'not output');fs.symlinkSync(outside,path.join(root,'dist'),process.platform==='win32'?'junction':'dir');
  assert.throws(()=>preparePublicationOutput(root),/unexpected/);assert.equal(fs.readFileSync(path.join(outside,'preserve.txt'),'utf8'),'not output');
 });
+test('Publication output: editorial scaffolds are excluded, reader research resources are included',async()=>{
+ const {publicationFileAllowed}=await import('../scripts/publication-file-policy.mjs');
+ for(const name of ['evidence-and-references','language','protocol','utp']) {
+  assert.equal(publicationFileAllowed('templates/'+name+'-template.html'),false);
+ }
+ assert.equal(publicationFileAllowed('experiments/templates/blind-evaluation-pipeline-v1.0/index.html'),true);
+ assert.equal(publicationFileAllowed('words/sky.html'),true);
+ assert.equal(publicationFileAllowed('docs/research/tier-c-batch3-freeze.md'),true);
+});
