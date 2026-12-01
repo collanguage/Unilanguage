@@ -6,6 +6,7 @@
   const root = document.documentElement;
   const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
+  const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const citationDestinations = {};
   const citationNotices = {};
   const validLanguages = new Set(["en", "zh-Hans"]);
@@ -63,6 +64,10 @@
       if (element.matches("input")) element.placeholder = text;
       else if (element.textContent !== text) element.textContent = text;
       element.lang = language;
+    }
+    for (const element of ariaLabels) {
+      if (language) element.setAttribute("aria-label", language === "zh-Hans"
+        ? element.dataset.readerAriaZh : element.dataset.readerAriaEn);
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));

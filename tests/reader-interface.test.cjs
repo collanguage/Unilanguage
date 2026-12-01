@@ -39,7 +39,7 @@ test("Mapper result links keep the language and the selected identity", () => {
   }
 });
 
-test("ten primary reader destinations have bilingual guides and translation scope notices", async () => {
+test("primary reader destinations distinguish localized pages from archive translation scope", async () => {
   const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
   for (const page of ["index", "semantic-mapper", "protocol", "translation-protocol", "hypothesis-lab", "dictionary", "search", "data-foundation", "evidence-and-references", "graph"]) {
     const name = page + ".html";
@@ -48,6 +48,7 @@ test("ten primary reader destinations have bilingual guides and translation scop
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    assert.match(output, /译文以页面所示为准/, name);
+    if (["index", "search"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    else assert.match(output, /译文以页面所示为准/, name);
   }
 });

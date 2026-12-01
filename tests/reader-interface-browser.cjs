@@ -76,7 +76,7 @@ async function run() {
     const selected = [await left.inputValue(), await right.inputValue()];
     assert.notEqual(selected[0], selected[1]);
     const firstEvidence = page.locator("#book-comparison details").first();
-    await firstEvidence.locator("summary").click();
+    await firstEvidence.locator(":scope > summary").click();
     assert.match(await firstEvidence.innerText(), /历史 · 已确立 · 置信度：高/);
     await firstEvidence.getByRole("link", { name: "Merriam-Webster Dictionary: sky", exact: true }).waitFor();
     const englishPicker = navigation.getByRole("button", { name: "English" });
@@ -112,7 +112,7 @@ async function run() {
     await bookQuery.fill("above");
     await filter.selectOption("en");
     await resultButtons.first().click();
-    await firstEvidence.locator("summary").click();
+    await firstEvidence.locator(":scope > summary").click();
     await firstEvidence.getByText(/英文原文/).first().waitFor();
     const mapperLink = page.locator("#book-comparison").getByRole("link", { name: "在语义映射器中打开" }).first();
     const selectedLink = new URL(await mapperLink.getAttribute("href"));
@@ -271,7 +271,12 @@ async function run() {
         Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
     });
     await lookup.goto(base + "/search.html?ui=zh-Hans");
-    await lookup.locator("#searchInput").fill("spatial");
+    await lookup.getByRole("button", { name: "搜索", exact: true }).click();
+    assert.equal(await lookup.locator("#searchMessage").innerText(), "请输入一个词。");
+    await lookup.getByRole("button", { name: "English", exact: true }).click();
+    assert.equal(await lookup.locator("#searchMessage").innerText(), "Please enter a word.");
+    await lookup.getByRole("button", { name: "简体中文", exact: true }).click();
+    await lookup.getByRole("textbox", { name: "语义搜索" }).fill("spatial");
     await lookup.locator("#searchInput").press("Enter");
     await lookup.waitForURL("**/protocol/protocol.space.html?ui=zh-Hans");
     assert.equal(await lookup.getByRole("button", { name: "简体中文" }).getAttribute("aria-pressed"), "true");
@@ -335,7 +340,7 @@ async function run() {
         await scanBook.getByRole("button", { name: button, exact: true }).click();
         for (const entry of canonical) {
             await scanLeft.selectOption(entry.id);
-            await scanBook.locator("#book-comparison details summary").click();
+            await scanBook.locator("#book-comparison article > details > summary").click();
             const fields = await scannedFields.allTextContents();
             const fixedField = scanBook.locator('[data-book-field="translation"]');
             const translation = entry.standard_translation;
@@ -352,9 +357,12 @@ async function run() {
             }
             if (entry.slug === "light" && language === "zh-Hans") {
                 const historical = scanBook.locator("#book-comparison details section").first();
-                const original = historical.locator('p span[lang="en"]');
-                assert.equal(await original.textContent(), entry.evidence.Historical.summary.en);
-                assert.match(await historical.innerText(), /英文原文/);
+                const original = historical.locator('details.reader-source p[lang="en"]');
+                assert.match(await historical.innerText(), /简体中文译文.*英语 light/);
+                assert.equal(await original.isVisible(), false);
+                await historical.getByText("查看英文原文", { exact: true }).click();
+                assert.equal(await original.innerText(), entry.evidence.Historical.summary.en);
+                await historical.getByText("查看英文原文", { exact: true }).click();
             }
             if (entry.slug === "above") {
                 assert.match(await fixedField.innerText(), /above → 在……上方 \/ 高于 \/ 超过（依关系与语境）/);
@@ -366,12 +374,12 @@ async function run() {
     }
     console.log("PASS: scanned " + canonical.length + " comparison records with evidence in both interface languages.");
     await scanLeft.selectOption("LB-en-sound-001");
-    await scanBook.locator("#book-comparison details summary").click();
+    await scanBook.locator("#book-comparison article > details > summary").click();
     const soundSource = scanBook.locator('#book-comparison a[href*="cnrtl.fr/etymologie/son/nom"]');
     assert.ok(await soundSource.count(), "dynamic evidence links use the current official entry");
     assert.equal(await scanBook.locator('a[href*="/son/substantif"]').count(), 0);
     await scanLeft.selectOption("LB-en-sky-001");
-    await scanBook.locator("#book-comparison details summary").click();
+    await scanBook.locator("#book-comparison article > details > summary").click();
     const recoveredSource = scanBook.locator('#book-comparison a[href*="oraclePiece.php"]');
     await recoveredSource.waitFor();
     assert.equal(await recoveredSource.locator('xpath=following-sibling::*[1][@data-citation-notice]').count(), 0);
@@ -421,6 +429,19 @@ async function run() {
     assert.ok(await citations.locator('a[href="https://m.ccdi.gov.cn/content/bf/8f/46779.html"]').count());
     await citations.close();
 
+    const soundPage = await browser.newPage();
+    await soundPage.goto(base + "/protocol/protocol.sound.html?ui=zh-Hans");
+    await soundPage.getByRole("heading", { name: "证据边界", exact: true }).waitFor();
+    const source = soundPage.locator("details.reader-source");
+    assert.equal(await source.locator("h1").isVisible(), false);
+    await source.locator("summary").click();
+    await source.getByRole("heading", { name: "Sound · 声音协议", exact: true }).waitFor();
+    await source.locator("summary").click();
+    await soundPage.getByRole("button", { name: "English", exact: true }).click();
+    await soundPage.getByRole("heading", { name: "Evidence boundaries", exact: true }).waitFor();
+    assert.equal(await soundPage.getByRole("heading", { name: "证据边界", exact: true }).count(), 0);
+    await soundPage.close();
+
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
     await withoutScripts.goto(base);
     await withoutScripts.locator(".reader-guide").getByText("Explore Unilanguage", { exact: true }).waitFor();
@@ -434,6 +455,14 @@ async function run() {
     assert.equal(await withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]').count(), 2);
     await withoutScripts.getByText(/If the controls are unavailable/).waitFor();
     assert.equal(await withoutScripts.getByRole("combobox").count(), 0);
+    await withoutScripts.goto(base + "/search.html?ui=zh-Hans");
+    await withoutScripts.getByText(/Search requires JavaScript/).waitFor();
+    await withoutScripts.getByText(/搜索需要 JavaScript/).waitFor();
+    await withoutScripts.goto(base + "/protocol/protocol.sound.html?ui=zh-Hans");
+    await withoutScripts.getByRole("heading", { name: "Evidence boundaries", exact: true }).waitFor();
+    await withoutScripts.getByRole("heading", { name: "证据边界", exact: true }).waitFor();
+    await withoutScripts.locator("details.reader-source summary").click();
+    await withoutScripts.getByRole("heading", { name: "Sound · 声音协议", exact: true }).waitFor();
     await withoutScripts.goto(base + "/book.html?ui=zh-Hans");
     await withoutScripts.getByRole("heading", { name: /Language Book Explorer.*语言书浏览器/ }).waitFor();
     await withoutScripts.getByText(/Interactive search and comparison require JavaScript/).waitFor();

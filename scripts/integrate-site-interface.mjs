@@ -1,4 +1,6 @@
 import path from "node:path";
+import { localizeReaderPage } from "./reader-localized-pages.mjs";
+import { soundChapter } from "./reader-sound-chapter.mjs";
 import { readerGuides, readerHeadings } from "./reader-guides.mjs";
 
 const destinations = [
@@ -99,13 +101,14 @@ const utilityLabels = {
   "evidence-and-references.html": ["Evidence and references", "证据与参考资料"],
 };
 
-function readerHeader(html) {
+function readerHeader(html, base) {
   return html.replace(/<header\b[^>]*>[\s\S]*?<\/header>/i, header => {
     const localLinks = content => Array.from(content.matchAll(/<a\b([^>]*\bhref="([^"]+)"[^>]*)>([\s\S]*?)<\/a\s*>/gi))
-      .filter(([, , href]) => !sharedPaths.has(href))
-      .map(([link, attributes, href]) => utilityLabels[href]
-        ? "<a" + attributes + ">" + bilingual(...utilityLabels[href]) + "</a>"
-        : link).join("\n");
+      .filter(([, , href]) => !sharedPaths.has(base ? (href.startsWith(base) ? href.slice(base.length) : href) : href))
+      .map(([link, attributes, href]) => {
+        const label = utilityLabels[base ? (href.startsWith(base) ? href.slice(base.length) : href) : href];
+        return label ? "<a" + attributes + ">" + bilingual(...label) + "</a>" : link;
+      }).join("\n");
     const utilities = (_, content) => {
       const links = localLinks(content);
       return links ? '<nav class="reader-utilities" aria-labelledby="reader-utilities-label">' +
@@ -159,7 +162,7 @@ function repairArchiveLinks(name, html) {
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
-  html = repairCitationLinks(repairArchiveLinks(name, html));
+  html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
@@ -180,13 +183,28 @@ export function integrateSiteInterface(name, html) {
     ? '<aside class="reader-guide" aria-labelledby="reader-guide-title"><p id="reader-guide-title"><strong>' +
       bilingual(...guide.heading) + '</strong></p><p>' + bilingual(...guide.text) + '</p></aside>'
     : "";
-  const notes = name === "space-language.html" ? "" :
+  const chapter = name === "protocol/protocol.sound.html";
+  const searchFallback = name === "search.html" ?
+    '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
+    ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
+  const notes = name === "space-language.html" || chapter ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
-    overview + originalMaterial(html);
+    overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
   let output = html.replace(main[0], () => main[0] + navigation + notes);
-  if (guide || name === "book.html" || name === "space-language.html") output = readerHeader(output);
-  if (guide) {
-    const [en, zh] = name === "index.html" ? ["Semantic Language Protocol", "语义语言协议"] : guide.heading;
+  if (chapter) {
+    output = output.replace("<html ", "<html data-reader-full-page ")
+      .replace(/<main>([\s\S]*?)<\/main>/i, (_, original) =>
+        "<main>" + navigation + soundChapter + '<details class="section reader-source"><summary>' +
+        bilingual("View the original chapter", "查看章节原文") + "</summary>" +
+        original.slice(navigation.length) + "</details></main>")
+      .replace(/<footer class="footer">[^<]*<\/footer>/i, () =>
+        '<footer class="footer">Unilanguage · ' + bilingual("Sound Protocol", "声音协议") + "</footer>");
+  }
+  if (guide || chapter || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
+
+  if (guide || chapter) {
+    const [en, zh] = name === "index.html" ? ["Semantic Language Protocol", "语义语言协议"] :
+      chapter ? ["Sound Protocol", "声音协议"] : guide.heading;
     output = output.replace(/<title>([\s\S]*?)<\/title>/i, (_, original) =>
       '<title data-reader-en="' + escapeHtml(en + " | Unilanguage") +
       '" data-reader-zh="' + escapeHtml(zh + " | Unilanguage") + '">' + original + '</title>');
@@ -273,5 +291,18 @@ export function integrateSearchNavigation(source) {
   const original = "route ? route.page : production.mapperUrl(query)";
   if (!source.includes(original)) throw new Error("Search shortcut changed");
   return source.replace(original,
-    "route ? (globalThis.UnilanguageInterface?.url(route.page) ?? route.page) : production.mapperUrl(query)");
+    "route ? (globalThis.UnilanguageInterface?.url(route.page) ?? route.page) : production.mapperUrl(query)")
+    .replace('const input = document.getElementById("searchInput"), message = document.getElementById("searchMessage");',
+      'const input = document.getElementById("searchInput");')
+    .replace("  let datasetPromise", `  let searchFeedback;
+  function renderSearchFeedback() {
+    const message = document.getElementById("searchMessage");
+    if (!message || !searchFeedback) return;
+    const lang = globalThis.UnilanguageInterface?.language;
+    message.textContent = lang === "zh-Hans" ? searchFeedback[1] : searchFeedback[0];
+  }
+  document.addEventListener("reader-language-change", renderSearchFeedback);
+  let datasetPromise`)
+    .replace('if (message) message.textContent = "Please enter a word. · 请输入一个词。";', 'searchFeedback = ["Please enter a word.", "请输入一个词。"]; renderSearchFeedback();')
+    .replace('if (message) message.textContent = "The schema dataset is unavailable. · Schema 数据暂不可用。";', 'searchFeedback = ["The dataset is unavailable.", "数据集暂不可用。"]; renderSearchFeedback();');
 }
