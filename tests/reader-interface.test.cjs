@@ -52,3 +52,24 @@ test("primary reader destinations distinguish localized pages from archive trans
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });
+
+test("all 42 word routes present real bilingual glosses and retain archive fragment targets", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const { entries } = require("../data/language-book.v1.0.json");
+  assert.equal(entries.length, 42);
+  for (const entry of entries) {
+    const source = readFileSync(join(__dirname, "..", entry.page), "utf8");
+    const result = integrateSiteInterface(entry.page, source);
+    assert.match(result, /<html data-reader-full-page/);
+    for (const lang of ["en", "zh-Hans"]) {
+      const edition = result.match(new RegExp('<article class="section" data-reader-copy lang="' + lang + '">([\\s\\S]*?)</article>'))?.[1];
+      assert.ok(edition, entry.page + " " + lang);
+      const gloss = entry.primary_mapping.gloss[lang].replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+      assert.ok(edition.includes("<p>" + gloss + "</p>"), entry.page + " " + lang);
+    }
+    const archive = result.split("data-reader-fragment-source>")[1];
+    assert.ok(archive, entry.page);
+    const ids = Array.from(source.matchAll(/\bid="([^"]+)"/g), item => item[0]);
+    for (const id of ids) assert.ok(result.includes(id), entry.page + " " + id);
+  }
+});

@@ -429,6 +429,36 @@ async function run() {
     assert.ok(await citations.locator('a[href="https://m.ccdi.gov.cn/content/bf/8f/46779.html"]').count());
     await citations.close();
 
+    const editionPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    await editionPage.goto(base + "/words/sky.html?ui=zh-Hans");
+    await editionPage.getByRole("heading", { name: "各类别的证据状态" }).waitFor();
+    assert.equal(await editionPage.locator("details[data-reader-fragment-source]").getAttribute("open"), null);
+    await editionPage.getByRole("button", { name: "English", exact: true }).click();
+    await editionPage.getByRole("heading", { name: "Evidence status by category" }).waitFor();
+    await editionPage.goto(base + "/words/sky.html?ui=en#archive-literary");
+    assert.equal(await editionPage.locator("details[data-reader-fragment-source]").getAttribute("open"), "");
+    await editionPage.goto(base + "/experiments/002/implementation-status.html?ui=zh-Hans");
+    await editionPage.getByRole("heading", { name: "实施冻结 v1.0", exact: true }).waitFor();
+    await editionPage.getByText("方向一致的功效：", { exact: false }).waitFor();
+    assert.equal(await editionPage.evaluate(() => document.documentElement.scrollWidth), 390);
+    await editionPage.getByRole("button", { name: "English", exact: true }).click();
+    await editionPage.getByRole("heading", { name: "Implementation Freeze v1.0", exact: true }).waitFor();
+    await editionPage.getByText("Primary analysis · Not run", { exact: true }).waitFor();
+    await editionPage.goto(base + "/dictionary.html?ui=zh-Hans");
+    const dictionaryQuery = editionPage.getByRole("textbox", { name: "搜索词典" });
+    await dictionaryQuery.fill("sky");
+    const count = editionPage.locator("#dictMessage");
+    await count.getByText(/语言书词条 1 条/).waitFor();
+    await editionPage.getByRole("button", { name: "English", exact: true }).click();
+    await count.getByText(/1 Language Book records/).waitFor();
+    assert.equal(await editionPage.getByRole("textbox", { name: "Dictionary search" }).inputValue(), "sky");
+    await editionPage.goto(base + "/semantic-mapper.html?ui=zh-Hans&q=sky");
+    const mapped = editionPage.locator("#mapperResult");
+    await mapped.getByRole("heading", { name: "四条独立证据轨", exact: true }).waitFor();
+    await editionPage.getByRole("button", { name: "English", exact: true }).click();
+    await mapped.getByRole("heading", { name: "Four Independent Evidence Tracks", exact: true }).waitFor();
+    await editionPage.close();
+
     const soundPage = await browser.newPage();
     await soundPage.goto(base + "/protocol/protocol.sound.html?ui=zh-Hans");
     await soundPage.getByRole("heading", { name: "证据边界", exact: true }).waitFor();

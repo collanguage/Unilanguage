@@ -1,5 +1,7 @@
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
+import { readerWordEntries, renderReaderWord } from "./reader-word-editions.mjs";
+import { implementationRecord } from "./reader-experiment-implementation.mjs";
 import { soundChapter } from "./reader-sound-chapter.mjs";
 import { readerGuides, readerHeadings } from "./reader-guides.mjs";
 
@@ -99,6 +101,10 @@ const utilityLabels = {
   "hypothesis-lab.html": ["Hypothesis Lab", "假说实验室"],
   "translation-protocol.html": ["UTP Lab", "翻译协议实验室"],
   "evidence-and-references.html": ["Evidence and references", "证据与参考资料"],
+  "../002-w-water.html": ["Experiment 002", "实验 002"],
+  "preregistration.html": ["Preregistration", "预注册"],
+  "implementation-status.html": ["Implementation", "实施"],
+  "results.html": ["Results", "结果"],
 };
 
 function readerHeader(html, base) {
@@ -184,27 +190,42 @@ export function integrateSiteInterface(name, html) {
       bilingual(...guide.heading) + '</strong></p><p>' + bilingual(...guide.text) + '</p></aside>'
     : "";
   const chapter = name === "protocol/protocol.sound.html";
+  const implementation = name === "experiments/002/implementation-status.html";
+  const edition = chapter ? soundChapter : implementation ? implementationRecord : "";
+  const editionTitle = chapter ? ["Sound Protocol", "声音协议"] : ["Implementation Freeze v1.0", "实施冻结 v1.0"];
+  const word = readerWordEntries.get(name);
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name === "space-language.html" || chapter ? "" :
+  const notes = name === "space-language.html" || edition || word ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
   let output = html.replace(main[0], () => main[0] + navigation + notes);
-  if (chapter) {
-    output = output.replace("<html ", "<html data-reader-full-page ")
+  if (edition) {
+    output = html.replace("<html ", "<html data-reader-full-page ")
       .replace(/<main>([\s\S]*?)<\/main>/i, (_, original) =>
-        "<main>" + navigation + soundChapter + '<details class="section reader-source"><summary>' +
+        "<main>" + navigation + edition + '<details class="section reader-source"><summary>' +
         bilingual("View the original chapter", "查看章节原文") + "</summary>" +
-        original.slice(navigation.length) + "</details></main>")
+        original + "</details></main>")
       .replace(/<footer class="footer">[^<]*<\/footer>/i, () =>
-        '<footer class="footer">Unilanguage · ' + bilingual("Sound Protocol", "声音协议") + "</footer>");
+        '<footer class="footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
+    if (implementation) output = output.replace(/<footer class="site-footer">[\s\S]*?<\/footer>/i,
+      () => '<footer class="site-footer">UNI-EXP-002 · ' + bilingual("Implementation record", "实施记录") + "</footer>");
   }
-  if (guide || chapter || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
+  if (word) {
+    output = html.replace(/<html\b/i, "<html data-reader-full-page")
+      .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
+        opener + navigation + renderReaderWord(word, escapeHtml) +
+        '<details class="section reader-source" data-reader-fragment-source><summary>' +
+        bilingual("Read the original archived entry", "查看存档词条原文") + "</summary>" +
+        original + "</details></main>");
+  }
+  if (guide || edition || word || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
 
-  if (guide || chapter) {
+  if (guide || edition || word) {
     const [en, zh] = name === "index.html" ? ["Semantic Language Protocol", "语义语言协议"] :
-      chapter ? ["Sound Protocol", "声音协议"] : guide.heading;
+      edition ? editionTitle : word ?
+      [word.primary_mapping.source.word + " · Language Book", word.primary_mapping.source.word + " · 语言书"] : guide.heading;
     output = output.replace(/<title>([\s\S]*?)<\/title>/i, (_, original) =>
       '<title data-reader-en="' + escapeHtml(en + " | Unilanguage") +
       '" data-reader-zh="' + escapeHtml(zh + " | Unilanguage") + '">' + original + '</title>');
@@ -219,6 +240,17 @@ export function integrateSiteInterface(name, html) {
   }
   if (name === "graph.html") {
     output = output.replace("<p>Knowledge Graph</p>", () => "<p>" + bilingual("Knowledge Graph", "知识图谱") + "</p>");
+  }
+  if (name === "dictionary.html") {
+    output = output.replace("Filter classified and public entries · 筛选分类与公开词条", () =>
+      bilingual("Filter classified and public entries", "筛选分类与公开词条"))
+      .replace("Product entry · 产品入口", () => bilingual("Open the Mapper", "打开语义映射器"))
+      .replace("Enter a word · 输入一个词 →", () => bilingual("Enter a word →", "输入一个词 →"))
+      .replace("Loading entries and candidates · 正在加载词条与候选", () =>
+        bilingual("Loading entries and candidates", "正在加载词条与候选"))
+      .replace('aria-label="Dictionary search"', 'aria-label="Dictionary search" data-reader-aria-en="Dictionary search" data-reader-aria-zh="搜索词典"')
+      .replace('placeholder="at, 在, 爱, love, presence, light, 籁..."',
+        'placeholder="at, love, sky" data-reader-en="For example: at, love, sky" data-reader-zh="例如：在、爱、天空"');
   }
   if (name === "semantic-mapper.html") {
     output = output.replace("<html ", "<html data-mapper-reader ")
@@ -254,9 +286,10 @@ export function integrateSiteInterface(name, html) {
 
 
 // Keep the frozen Mapper source intact and localize the operational messages in the publication copy.
+const templateText = value => value.split(/(\$\{[^}]+\})/g).map(part =>
+  part.startsWith("${") ? part : escapeHtml(part)).join("");
+
 export function integrateMapperMessages(source) {
-  const mapperText = value => value.split(/(\$\{[^}]+\})/g).map(part =>
-    part.startsWith("${") ? part : escapeHtml(part)).join("");
   const messages = [
     ["No schema or classified word record · 暂无 schema／分类词条", "No schema or classified word record", "未找到已分类的词条"],
     ["No active production candidate or Language Book record for “${escapeHtml(query)}”.",
@@ -273,14 +306,36 @@ export function integrateMapperMessages(source) {
   for (const [original, en, zh] of messages) {
     if (!source.includes(original)) throw new Error("Mapper reader message changed: " + original);
     // These strings also occur in single-quoted JavaScript HTML literals.
-    source = source.replace(original, () => bilingual(en, zh, mapperText));
+    source = source.replace(original, () => bilingual(en, zh, templateText));
   }
+  const resultLabels = [
+    ["Entry Status", "词条"], ["Translation Status", "翻译"], ["Mapping Summary", "映射摘要"],
+    ["Four Independent Evidence Tracks", "四条独立证据轨"], ["Phonetic Observations", "语音观察"],
+    ["Root-Level Semantic Operations", "词根级语义操作"], ["Semantic Structure", "语义结构"],
+    ["Related Words", "关联词"], ["Hypotheses", "假说"], ["Experimental Validation", "实验验证"],
+    ["Literary Layer", "文学层"], ["Sources, Media and Entry", "来源、媒体与词条"],
+    ["Independent items", "独立对象"], ["Source refs", "来源"], ["Author Hypothesis", "作者假说"],
+    ["Experimental Result", "实验结果"], ["Related Language Book records", "关联旧词条"],
+    ["No hypothesis linked", "尚无关联假说"], ["No typed related words recorded", "未记录分类关联词"],
+    ["Each track has its own status and confidence.", "每条轨道独立记录状态与置信度。"],
+  ];
+  for (const [en, zh] of resultLabels) {
+    const original = en + " · " + zh;
+    const translated = bilingual(en, zh);
+    source = source.replaceAll(JSON.stringify(original), () => JSON.stringify(translated))
+      .replaceAll(original, () => translated);
+  }
+  source = source.replace(
+    '${escapeHtml(value.en)}<span lang="zh-Hans">${escapeHtml(value["zh-Hans"])}</span>',
+    '<span data-reader-text><span lang="en">${escapeHtml(value.en)}</span>' +
+    '<span class="reader-separator"> · </span><span lang="zh-Hans">${escapeHtml(value["zh-Hans"])}</span></span>',
+  );
   const version = 'Language Book v${dataset?.dataset_version || "unavailable"} · ${published} published entries · ${sources.corpus ? production.activeRecords(sources.corpus).length : "unavailable"} separate production candidates (candidate / not_published)';
   if (!source.includes(version)) throw new Error("Mapper dataset status changed");
   return source.replace("ui.version.textContent", "ui.version.innerHTML").replace(version, () => bilingual(
     'Language Book version: ${escapeHtml(dataset?.dataset_version || "unavailable")} · ${published} published entries · separate production candidates: ${sources.corpus ? production.activeRecords(sources.corpus).length : "unavailable"} (unpublished)',
     '语言书版本：${escapeHtml(dataset?.dataset_version || "不可用")} · 已发表词条 ${published} 条 · 独立生产候选：${sources.corpus ? production.activeRecords(sources.corpus).length : "不可用"}（未发表）',
-    mapperText,
+    templateText,
   ));
 }
 
@@ -304,5 +359,12 @@ export function integrateSearchNavigation(source) {
   document.addEventListener("reader-language-change", renderSearchFeedback);
   let datasetPromise`)
     .replace('if (message) message.textContent = "Please enter a word. · 请输入一个词。";', 'searchFeedback = ["Please enter a word.", "请输入一个词。"]; renderSearchFeedback();')
-    .replace('if (message) message.textContent = "The schema dataset is unavailable. · Schema 数据暂不可用。";', 'searchFeedback = ["The dataset is unavailable.", "数据集暂不可用。"]; renderSearchFeedback();');
+    .replace('if (message) message.textContent = "The schema dataset is unavailable. · Schema 数据暂不可用。";', 'searchFeedback = ["The dataset is unavailable.", "数据集暂不可用。"]; renderSearchFeedback();')
+    .replace('message.textContent = `${entries.length} Language Book record(s) · ${sources.corpus ? records.length : "unavailable"} separate production candidate(s) (candidate / not_published)`',
+      () => 'message.innerHTML = `' + bilingual(
+        '${entries.length} Language Book records · separate unpublished candidates: ${sources.corpus ? records.length : "unavailable"}',
+        '语言书词条 ${entries.length} 条 · 独立未发表候选：${sources.corpus ? records.length : "不可用"}',
+        templateText,
+      ) + '`')
+    .replace("Dataset unavailable · 数据暂不可用", () => bilingual("Dataset unavailable", "数据暂不可用"));
 }

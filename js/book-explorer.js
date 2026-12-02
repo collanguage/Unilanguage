@@ -120,22 +120,10 @@
         return { text: english || chinese || fallback, code: english || !chinese ? "en" : "zh-Hans" };
     }
 
-    // Reader translations keyed by their reviewed English source text.
-    const evidenceTranslations = new Map([
-        ["English light (brightness) ← Middle English light ← Old English lēoht/līht, inherited Germanic; deeper reconstructed *leuk- family. French lumière ← Christian Latin luminaria (plural of luminare), related to lumen. Latin lux is a related family member, NOT an intermediate ancestor of lumière. Chinese 籁 has its own instrument/sound senses.","英语 light（亮度义）源自中古英语 light，再上溯至古英语 lēoht／līht，为日耳曼语族继承词。更早层次涉及重构的 *leuk- 词族。法语 lumière 源自基督教拉丁语 luminaria（luminare 的复数），与 lumen 相关。拉丁语 lux 属于相关词族，并非 lumière 的中间祖形。汉语“籁”另有乐器及声音义。"],
-        ["light /laɪt/ and 籁 lài show limited segmental resemblance; brightness and sound differ. French lumière /ly.mjɛʁ/ is a separate, weaker phonetic observation. No Featured winner or historical relation follows.","light /laɪt/ 与“籁”lài 在音段上有限相似，亮度与声音的含义有别。法语 lumière /ly.mjɛʁ/ 是另一项较弱的语音观察。这些观察不足以选出精选映射，也不能确立历史关系。"],
-        ["The author’s LIGHT ↔ SOUND / MUSIC association is literary motivation, not a validated cognitive law.","作者对 LIGHT（光）与 SOUND／MUSIC（声音／音乐）的联想提供了文学动机。这一联想尚未验证为认知规律。"],
-        ["Rejected / Raw Research: 甲 jiǎ, Cantonese gaap3, has no supported ONE/indefinite-article mapping. The legacy gaa3 reading is unverified; exact original locality/audio Pending.","已排除／原始研究：甲 jiǎ（粤语 gaap3）与数词“一”或不定冠词的映射缺乏证据支持。旧记录中的 gaa3 读音尚未核实，确切的原始采集地点及录音仍待核查。"],
-        ["Old English abufan (a- + bufan; bufan from be- + ufan) → Middle English above/aboven → above. Over is a related Germanic comparison, not an intervening ancestor.","古英语 abufan（a- 加 bufan；bufan 来自 be- 加 ufan）→ 中古英语 above／aboven → above。over 可作为相关的日耳曼语族比较项，并非其中的中间祖形。"],
-        ["Latin forma → Anglo-French furme/forme → Middle English forme → English form. Farm instead follows ferme/fermer ← Latin firmare/firmus; it is not a stage in this form lineage.","拉丁语 forma → 盎格鲁法语 furme／forme → 中古英语 forme → 英语 form。farm 则沿 ferme／fermer 上溯至拉丁语 firmare／firmus，并非这条 form 词史中的一个阶段。"],
-        ["Latin premere / its frequentative pressare → Anglo-French presser → English press. French pression is a related nominal branch, not an obligatory ancestor. The enlistment homograph (press into service) has a separate prest history and is outside this selected lexical identity.","拉丁语 premere／其反复动词 pressare → 盎格鲁法语 presser → 英语 press。法语 pression 是相关的名词分支，并非必经的祖形。表示征召的同形词（如 press into service）有独立的 prest 词史，不属于此处选定的词汇身份。"],
-        ["Noun: Latin signum → Anglo-French signe → Middle English signe → sign. Verb: Latin signare, derived from signum, → Anglo-French signer → English sign. Cognition follows Latin cognitio; the observed ign/ogn strings do not establish a shared root here. Deeper signum etymology remains uncertain.","名词：拉丁语 signum → 盎格鲁法语 signe → 中古英语 signe → sign。动词：由 signum 派生的拉丁语 signare → 盎格鲁法语 signer → 英语 sign。cognition 源自拉丁语 cognitio；这里观察到的 ign／ogn 字符串不足以确立共同词根。signum 更早的词源仍不确定。"],
-    ]);
-
     function showResearch(record, parent) {
         const english = nonEmptyText(record?.en);
         const translation = locale() === "zh-Hans" && english === record?.["zh-Hans"]
-            ? evidenceTranslations.get(english) : null;
+            ? globalThis.UnilanguageEvidenceTranslations?.get(english) : null;
         if (translation) {
             const paragraph = element("p", "简体中文译文 · ", parent);
             element("span", translation, paragraph).lang = "zh-Hans";
