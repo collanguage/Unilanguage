@@ -1,3 +1,4 @@
+import { localizeDecisionPage, localizeDecisionScript } from "./reader-review-decisions-edition.mjs";
 import { mappingFrameworkEdition } from "./reader-mapping-framework-edition.mjs";
 import { humanExperimentEdition } from "./reader-human-experiment-edition.mjs";
 import path from "node:path";
@@ -109,6 +110,8 @@ export function integrateCitationDestinations(source) {
 const sharedPaths = new Set(destinations.map(([href]) => href));
 const utilityLabels = {
   "dictionary.html": ["Dictionary", "词典"],
+  "candidate-review.html": ["Candidate Review", "候选审核"],
+  "review-decisions.html": ["Review Decisions", "审核决定"],
   "search.html": ["Search", "检索"],
   "graph.html": ["Knowledge Graph", "知识图谱"],
   "protocol.html": ["Protocol Book", "协议书"],
@@ -290,6 +293,7 @@ export function integrateSiteInterface(name, html) {
   if (name === "graph.html") {
     output = output.replace("<p>Knowledge Graph</p>", () => "<p>" + bilingual("Knowledge Graph", "知识图谱") + "</p>");
   }
+  if (name === "review-decisions.html") output = localizeDecisionPage(readerHeader(output, base), bilingual, escapeHtml);
   if (name === "dictionary.html") {
     output = output.replace("Filter classified and public entries · 筛选分类与公开词条", () =>
       bilingual("Filter classified and public entries", "筛选分类与公开词条"))
@@ -482,4 +486,8 @@ export function integrateCandidateResultLabels(source) {
       '查询「${esc(query)}」匹配 ${esc(entry.slug.toUpperCase())} 的关联词形。该查询没有独立精选映射。', templateText));
   replace('Select a recorded identity · 请选择词条身份', '${cardLabel("Select a recorded identity")}');
   return source;
+}
+
+export function integrateReviewDecisions(source) {
+  return localizeDecisionScript(source, bilingual);
 }

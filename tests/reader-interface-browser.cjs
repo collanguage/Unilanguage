@@ -553,6 +553,18 @@ async function run() {
     await methods.getByRole("heading", { level: 1, name: "Unilanguage Multidimensional Mapping Framework" }).waitFor();
     await methods.goto(base + "/protocol/protocol.mapping-framework.html?ui=zh-Hans#diachronic");
     assert.equal(await methods.locator("details[data-reader-fragment-source] #diachronic").isVisible(), true);
+    await methods.goto(base + "/review-decisions.html?ui=zh-Hans");
+    await methods.locator(".decision-card").first().waitFor();
+    assert.equal(await methods.locator(".decision-card:visible").count(), 19);
+    await methods.locator("#decisionSearch").fill("词性拆分");
+    assert.equal(await methods.locator(".decision-card:visible").count(), 1);
+    const decision = methods.locator(".decision-card:visible");
+    await decision.getByText("决定记录原文", { exact: true }).click();
+    assert.match(await decision.locator("pre").innerText(), /not_eligible/);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    assert.equal(await methods.locator("#decisionSearch").inputValue(), "词性拆分");
+    assert.equal(await methods.locator(".decision-card:visible").count(), 1);
+    await decision.getByText("Original decision record", { exact: true }).waitFor();
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });

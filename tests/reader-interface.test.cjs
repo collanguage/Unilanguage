@@ -132,3 +132,20 @@ test("the mapping framework editions preserve the seven hypotheses and link to t
   assert.match(english, /They do not constitute a mandatory borrowing path/);
   assert.match(archive, /id="diachronic"/);
 });
+
+test("all frozen decision records have translations for displayed governance prose", async () => {
+  const { Script } = require("node:vm");
+  const { integrateSiteInterface, integrateReviewDecisions } = await import("../scripts/integrate-site-interface.mjs");
+  const register = require("../data/candidates/package-g-decision-register.v0.1.json");
+  const dataPath = join(__dirname, "..", "js", "review-decisions.js");
+  const htmlPath = join(__dirname, "..", "review-decisions.html");
+  const script = integrateReviewDecisions(readFileSync(dataPath, "utf8"));
+  const html = integrateSiteInterface("review-decisions.html", readFileSync(htmlPath, "utf8"));
+  assert.doesNotThrow(() => new Script(script));
+  assert.equal(register.records.length, 19);
+  assert.match(script, /F 包记录了尚未解决的证据缺口/);
+  assert.match(script, /词性拆分/);
+  assert.match(script, /class="reader-source-record" lang="en"/);
+  assert.match(html, /data-reader-zh="需要证据"/);
+  assert.match(html, /<noscript>[\s\S]*?package-g-decision-register\.v0\.1\.json/);
+});
