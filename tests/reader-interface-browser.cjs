@@ -444,6 +444,31 @@ async function run() {
     await editionPage.getByRole("button", { name: "English", exact: true }).click();
     await editionPage.getByRole("heading", { name: "Implementation Freeze v1.0", exact: true }).waitFor();
     await editionPage.getByText("Primary analysis · Not run", { exact: true }).waitFor();
+    await editionPage.goto(base + "/experiments/002/results.html?ui=zh-Hans");
+    await editionPage.getByRole("heading", { name: "主结论：不确定", exact: true }).waitFor();
+    const resultEdition = editionPage.locator("article[data-reader-copy]:visible");
+    assert.match(await resultEdition.innerText(), /0\.4185/);
+    assert.match(await resultEdition.innerText(), /未达到「支持」或「不支持」任一判定标准/);
+    await editionPage.getByRole("button", { name: "English", exact: true }).click();
+    await editionPage.getByRole("heading", { name: "Primary outcome: inconclusive", exact: true }).waitFor();
+    assert.match(await resultEdition.innerText(), /0\.4185/);
+    const originalResult = editionPage.locator("details.reader-source");
+    await originalResult.getByText("View the original page", { exact: true }).click();
+    await originalResult.getByRole("heading", { name: "Primary outcome: INCONCLUSIVE", exact: true }).waitFor();
+    await editionPage.goto(base + "/experiments/002/release.html?ui=zh-Hans");
+    const download = editionPage.getByRole("link", { name: "公开可复现包（ZIP）" });
+    assert.equal((await editionPage.request.get(new URL(await download.getAttribute("href"), editionPage.url()).href, { timeout: 5000 })).ok(), true);
+    for (const [route, zh, en] of [
+      ["english", "英语语义层", "English semantic layer"],
+      ["chinese", "中文语义层", "Chinese semantic layer"],
+      ["french", "法语语义层", "French semantic layer"],
+    ]) {
+      await editionPage.goto(base + "/" + route + ".html?ui=zh-Hans");
+      await editionPage.getByRole("heading", { name: zh, exact: true, level: 1 }).waitFor();
+      await editionPage.getByRole("button", { name: "English", exact: true }).click();
+      await editionPage.getByRole("heading", { name: en, exact: true, level: 1 }).waitFor();
+      assert.equal(await editionPage.getByRole("link", { name: "Read entry →", exact: true }).count(), 7);
+    }
     await editionPage.goto(base + "/dictionary.html?ui=zh-Hans");
     const dictionaryQuery = editionPage.getByRole("textbox", { name: "搜索词典" });
     await dictionaryQuery.fill("sky");

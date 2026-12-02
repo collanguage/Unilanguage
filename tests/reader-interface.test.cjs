@@ -11,9 +11,9 @@ test("publication navigation supports nested pages and preserves archival text",
   const output = integrateSiteInterface("experiments/002/results.html", source);
   assert.match(output, /href="\.\.\/\.\.\/book\.html#learning-title"/);
   assert.match(output, /src="\.\.\/\.\.\/js\/reader-language\.js"/);
-  assert.match(output, /Archived text<\/main>/);
-  assert.match(output, /Original page material/);
-  assert.match(output, /declares English as its language/);
+  assert.match(output, /<details class="section reader-source">[\s\S]*?<\/summary>Archived text<\/details><\/main>/);
+  assert.match(output, /View the original page/);
+  assert.match(output, /查看页面原文/);
   assert.equal(integrateSiteInterface("templates/sample.html", source), source);
   assert.equal(integrateSiteInterface("experiments/002/results.html", output), output);
 });

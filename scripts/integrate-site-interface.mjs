@@ -1,6 +1,8 @@
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
 import { readerWordEntries, renderReaderWord } from "./reader-word-editions.mjs";
+import { languageIndexEditions } from "./reader-language-index-editions.mjs";
+import { resultRecord, releaseRecord } from "./reader-experiment-results.mjs";
 import { implementationRecord } from "./reader-experiment-implementation.mjs";
 import { soundChapter } from "./reader-sound-chapter.mjs";
 import { readerGuides, readerHeadings } from "./reader-guides.mjs";
@@ -105,6 +107,10 @@ const utilityLabels = {
   "preregistration.html": ["Preregistration", "预注册"],
   "implementation-status.html": ["Implementation", "实施"],
   "results.html": ["Results", "结果"],
+  "release.html": ["Public release", "公开发布"],
+  "english.html": ["English semantic layer", "英语语义层"],
+  "chinese.html": ["Chinese semantic layer", "中文语义层"],
+  "french.html": ["French semantic layer", "法语语义层"],
 };
 
 function readerHeader(html, base) {
@@ -189,10 +195,14 @@ export function integrateSiteInterface(name, html) {
     ? '<aside class="reader-guide" aria-labelledby="reader-guide-title"><p id="reader-guide-title"><strong>' +
       bilingual(...guide.heading) + '</strong></p><p>' + bilingual(...guide.text) + '</p></aside>'
     : "";
-  const chapter = name === "protocol/protocol.sound.html";
-  const implementation = name === "experiments/002/implementation-status.html";
-  const edition = chapter ? soundChapter : implementation ? implementationRecord : "";
-  const editionTitle = chapter ? ["Sound Protocol", "声音协议"] : ["Implementation Freeze v1.0", "实施冻结 v1.0"];
+  const editions = {
+    ...languageIndexEditions,
+    "protocol/protocol.sound.html": [soundChapter, "Sound Protocol", "声音协议"],
+    "experiments/002/implementation-status.html": [implementationRecord, "Implementation Freeze v1.0", "实施冻结 v1.0"],
+    "experiments/002/results.html": [resultRecord, "Experiment 002 results", "实验 002 结果"],
+    "experiments/002/release.html": [releaseRecord, "Experiment 002 public release", "实验 002 公开发布"],
+  };
+  const [edition, ...editionTitle] = editions[name] ?? [];
   const word = readerWordEntries.get(name);
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
@@ -203,14 +213,17 @@ export function integrateSiteInterface(name, html) {
   let output = html.replace(main[0], () => main[0] + navigation + notes);
   if (edition) {
     output = html.replace("<html ", "<html data-reader-full-page ")
-      .replace(/<main>([\s\S]*?)<\/main>/i, (_, original) =>
-        "<main>" + navigation + edition + '<details class="section reader-source"><summary>' +
-        bilingual("View the original chapter", "查看章节原文") + "</summary>" +
+      .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
+        opener + navigation + edition + '<details class="section reader-source"><summary>' +
+        (name.startsWith("protocol/") ? bilingual("View the original chapter", "查看章节原文") :
+          bilingual("View the original page", "查看页面原文")) + "</summary>" +
         original + "</details></main>")
       .replace(/<footer class="footer">[^<]*<\/footer>/i, () =>
         '<footer class="footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
-    if (implementation) output = output.replace(/<footer class="site-footer">[\s\S]*?<\/footer>/i,
-      () => '<footer class="site-footer">UNI-EXP-002 · ' + bilingual("Implementation record", "实施记录") + "</footer>");
+    if (languageIndexEditions[name]) output = output.replace(/(<div class="logo-text">[\s\S]*?<p>)[^<]*(<\/p>)/i,
+      (_, opener, closer) => opener + bilingual(...editionTitle) + closer);
+    output = output.replace(/<footer class="site-footer">[\s\S]*?<\/footer>/i,
+      () => '<footer class="site-footer">UNI-EXP-002 · ' + bilingual(...editionTitle) + "</footer>");
   }
   if (word) {
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
