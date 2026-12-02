@@ -1,3 +1,5 @@
+import { productionReaderTranslations } from "./reader-production-translations.mjs";
+import { localizeCandidateReviewPage, localizeCandidateReviewScript } from "./reader-candidate-review-edition.mjs";
 import { localizeDecisionPage, localizeDecisionScript } from "./reader-review-decisions-edition.mjs";
 import { mappingFrameworkEdition } from "./reader-mapping-framework-edition.mjs";
 import { humanExperimentEdition } from "./reader-human-experiment-edition.mjs";
@@ -293,6 +295,7 @@ export function integrateSiteInterface(name, html) {
   if (name === "graph.html") {
     output = output.replace("<p>Knowledge Graph</p>", () => "<p>" + bilingual("Knowledge Graph", "知识图谱") + "</p>");
   }
+  if (name === "candidate-review.html") output = localizeCandidateReviewPage(readerHeader(output, base), bilingual);
   if (name === "review-decisions.html") output = localizeDecisionPage(readerHeader(output, base), bilingual, escapeHtml);
   if (name === "dictionary.html") {
     output = output.replace("Filter classified and public entries · 筛选分类与公开词条", () =>
@@ -435,6 +438,7 @@ export function integrateCandidateResultLabels(source) {
     ["Copy / reopen this candidate link", "复制／重新打开此候选链接"],
     ["Select a recorded identity", "请选择词条身份"],
     ["English", "英语"], ["Chinese", "中文"], ["French", "法语"],
+    ["Original candidate notes", "候选说明原文"],
     ["candidate", "候选"], ["not_published", "未发表"], ["legacy", "既有语言书"],
     ["source-exact", "来源词形精确匹配"], ["retained-exact", "保留词形精确匹配"],
     ["primary-exact", "主要词形精确匹配"], ["related-form-exact", "关联词形精确匹配"],
@@ -442,7 +446,7 @@ export function integrateCandidateResultLabels(source) {
     ["Not applicable", "不适用"], ["Imported legacy / author unknown", "从旧记录导入／作者不详"],
     ["Low", "低"], ["Low; unchanged", "低，保持原等级"],
   ];
-  const mapped = Object.fromEntries(pairs.map(([en, zh]) => [en, bilingual(en, zh)]));
+  const mapped = Object.fromEntries([...productionReaderTranslations(pairs)].map(([key, [en, zh]]) => [key, bilingual(en, zh)]));
   const insertion = '  const localizedLabels = ' + JSON.stringify(mapped) + ';\n' +
     '  const cardLabel = (label) => Object.hasOwn(localizedLabels, label) ? localizedLabels[label] : esc(label);\n';
   const availability = [
@@ -478,6 +482,11 @@ export function integrateCandidateResultLabels(source) {
   replace('Editorial intake is not Published or proven historical cognacy. · 编辑接纳不等于已发表或历史同源已证。',
     bilingual("Editorial intake leaves publication and historical cognacy unestablished.", "编辑接纳不确立发表状态或历史同源。"));
   replace('Pending / evidence boundaries · 待核与证据边界', bilingual("Pending items and evidence boundaries", "待核内容与证据边界"));
+  replace('<li>${esc(v)}</li>', '<li>${cardLabel(v)}</li>');
+  replace('<p>${esc(v)}</p>', '<p>${cardLabel(v)}</p>');
+  replace('<p class="small">Public source provenance:', '<details><summary>${cardLabel("Original candidate notes")}</summary>' +
+    '<pre class="reader-source-record">${esc([...details.filter(([, value]) => value).map(([label, value]) => label + ": " + value), ...pending, ...displayList(b.research_record?.evidence_boundaries)].join("\\n"))}</pre></details>' +
+    '<p class="small">Public source provenance:');
   replace('Public source provenance: ', '${cardLabel("Public source provenance")}: ');
   replace('${card ? "Open in Mapper" : "Copy / reopen this candidate link"}', '${cardLabel(card ? "Open in Mapper" : "Copy / reopen this candidate link")}');
   replace('Language Book · ${esc(entry.id)}', '${cardLabel("Language Book")} · ${esc(entry.id)}');
@@ -490,4 +499,8 @@ export function integrateCandidateResultLabels(source) {
 
 export function integrateReviewDecisions(source) {
   return localizeDecisionScript(source, bilingual);
+}
+
+export function integrateCandidateReview(source) {
+  return localizeCandidateReviewScript(source, bilingual);
 }

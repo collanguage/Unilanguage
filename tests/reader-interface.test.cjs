@@ -149,3 +149,40 @@ test("all frozen decision records have translations for displayed governance pro
   assert.match(html, /data-reader-zh="需要证据"/);
   assert.match(html, /<noscript>[\s\S]*?package-g-decision-register\.v0\.1\.json/);
 });
+
+test("Candidate Review localizes all prose across 19 frozen records and retains recorded forms", async () => {
+  const { Script } = require("node:vm");
+  const { integrateSiteInterface, integrateCandidateReview } = await import("../scripts/integrate-site-interface.mjs");
+  const { candidateDisplayedTranslations } = await import("../scripts/reader-candidate-review-edition.mjs");
+  const queue = require("../data/candidates/package-f-review-queue.v0.1.json");
+  const script = integrateCandidateReview(readFileSync(join(__dirname, "../js/candidate-review.js"), "utf8"));
+  const html = integrateSiteInterface("candidate-review.html", readFileSync(join(__dirname, "../candidate-review.html"), "utf8"));
+  assert.doesNotThrow(() => new Script(script));
+  assert.equal(queue.records.length, 19);
+  assert.equal(candidateDisplayedTranslations.size, 205);
+  assert.match(script, /法语候选词形：vers le haut／en haut/);
+  assert.match(script, /class="reader-source-record" lang="en"/);
+  assert.match(html, /data-reader-zh="需要证据"/);
+});
+
+test("all 54 active candidate cards preserve identity and expose bilingual prose and original notes", async () => {
+  const { runInNewContext } = require("node:vm");
+  const { integrateCandidateResultLabels } = await import("../scripts/integrate-site-interface.mjs");
+  const source = readFileSync(join(__dirname, "../js/production-candidate-data.js"), "utf8");
+  const sandbox = { URLSearchParams, UnilanguageData: require("../js/language-book-data.js") };
+  runInNewContext(integrateCandidateResultLabels(source), sandbox);
+  const corpus = require("../data/candidates/production-corpus.v0.1.json");
+  const { activeRecords, renderCandidate } = sandbox.UnilanguageCandidates;
+  assert.equal(activeRecords(corpus).length, 54);
+  for (const record of activeRecords(corpus)) {
+    for (const isDictionary of [false, true]) {
+      const html = renderCandidate(record, isDictionary);
+      assert.ok(html.includes('data-candidate-id="' + record.candidate_id + '"'));
+      assert.ok(html.includes("candidateId=" + encodeURIComponent(record.candidate_id)));
+      assert.match(html, /待核内容与证据边界/);
+      assert.match(html, /候选说明原文/);
+      assert.match(html, /未发表/);
+      assert.doesNotMatch(html, />undefined<|>null<|\[object Object\]/);
+    }
+  }
+});

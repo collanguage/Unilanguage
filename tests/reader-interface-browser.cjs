@@ -565,6 +565,19 @@ async function run() {
     assert.equal(await methods.locator("#decisionSearch").inputValue(), "词性拆分");
     assert.equal(await methods.locator(".decision-card:visible").count(), 1);
     await decision.getByText("Original decision record", { exact: true }).waitFor();
+    await methods.goto(base + "/candidate-review.html?ui=zh-Hans");
+    await methods.locator(".review-card").first().waitFor();
+    assert.equal(await methods.locator(".review-card:visible").count(), 19);
+    await methods.locator("#reviewSearch").fill("较高位置");
+    const review = methods.locator(".review-card:visible");
+    assert.equal(await review.count(), 1);
+    await review.getByText("来源核验", { exact: true }).click();
+    assert.equal(await review.locator(".source-card:visible").count(), 3);
+    await review.getByText("候选审核记录原文", { exact: true }).click();
+    assert.match(await review.locator("pre").innerText(), /CAND-en-up-001/);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await review.getByText("Source verification", { exact: true }).waitFor();
+    assert.equal(await methods.locator("#reviewSearch").inputValue(), "较高位置");
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
