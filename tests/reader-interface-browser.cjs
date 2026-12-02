@@ -137,11 +137,16 @@ async function run() {
     await page.locator(".book-guides").getByRole("link", { name: "协议书", exact: true }).click();
     await page.getByRole("heading", { name: "语义协议", exact: true }).waitFor();
     await page.locator(".reader-guide").getByText(/可从「空间」一章/).waitFor();
-    const chapter = page.locator('main a[href*="protocol.space.html"]').first();
+    const chapter = page.locator('main a[href*="protocol.space.html"]:visible').first();
     assert.equal(new URL(await chapter.getAttribute("href")).searchParams.get("ui"), "zh-Hans");
     await chapter.click();
-    await page.getByText("页面原有资料", { exact: true }).waitFor();
-    assert.match(await page.locator(".reader-original").innerText(), /原页面标注语言/);
+    await page.getByRole("heading", { name: "空间语义", exact: true }).waitFor();
+    await page.getByRole("heading", { name: "语义协议操作", exact: true }).waitFor();
+    const archivedSpace = page.locator("details.reader-source");
+    assert.equal(await archivedSpace.locator("h1").isVisible(), false);
+    await archivedSpace.getByText("查看章节原文", { exact: true }).click();
+    await archivedSpace.getByRole("heading", { name: "Spatial Semantics", exact: true }).waitFor();
+    await archivedSpace.getByText("查看章节原文", { exact: true }).click();
     await navigation.getByRole("link", { name: "学习导览", exact: true }).click();
     await page.locator(".book-guides").getByRole("link", { name: "翻译协议实验室", exact: true }).click();
     await page.getByRole("heading", { name: "翻译协议实验室", exact: true }).waitFor();
@@ -241,7 +246,7 @@ async function run() {
         const destinations = await auditPage.locator("body > header nav a, .reader-navigation a").evaluateAll(links =>
             links.map(link => { const url = new URL(link.href); return url.pathname + url.hash; }));
         assert.equal(new Set(destinations).size, destinations.length, name + " duplicated navigation destination");
-        assert.equal(await auditPage.locator("main h1").count(), 1, name);
+        assert.equal(await auditPage.locator("main h1:visible").count(), 1, name);
         assert.equal(await auditPage.evaluate(() => document.documentElement.scrollWidth), 320, name);
         if (name === "graph") await auditPage.getByRole("heading", { name: "知识图谱", exact: true }).waitFor();
         if (name === "semantic-mapper") {
@@ -496,6 +501,26 @@ async function run() {
     await soundPage.getByRole("heading", { name: "Evidence boundaries", exact: true }).waitFor();
     assert.equal(await soundPage.getByRole("heading", { name: "证据边界", exact: true }).count(), 0);
     await soundPage.close();
+
+    const methods = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    for (const [route, zh, en] of [
+      ["object-review-method.html", "AI 审核决策规则", "AI review decision rule"],
+      ["evaluation-framework.html", "盲评标准流程 v1.0", "Blind Evaluation Pipeline v1.0"],
+    ]) {
+      await methods.goto(base + "/" + route + "?ui=zh-Hans");
+      await methods.getByRole("heading", { name: zh, exact: true }).waitFor();
+      assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), 390);
+      await methods.getByRole("button", { name: "English", exact: true }).click();
+      await methods.getByRole("heading", { name: en, exact: true }).waitFor();
+      assert.equal(await methods.getByRole("heading", { name: zh, exact: true }).count(), 0);
+      await methods.getByText("View the original page", { exact: true }).click();
+      assert.equal(await methods.locator("details.reader-source").getAttribute("open"), "");
+    }
+    await methods.goto(base + "/methods/blind-evaluation-pipeline-v1.0.html?ui=zh-Hans#gates");
+    await methods.getByRole("heading", { name: "五道不可绕过的关卡", exact: true }).waitFor();
+    assert.equal(await methods.locator("details[data-reader-fragment-source]").getAttribute("open"), "");
+    assert.equal(await methods.locator("details[data-reader-fragment-source] #gates").isVisible(), true);
+    await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
     await withoutScripts.goto(base);

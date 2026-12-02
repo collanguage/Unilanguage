@@ -1,6 +1,11 @@
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
 import { readerWordEntries, renderReaderWord } from "./reader-word-editions.mjs";
+import { evidenceEdition, templateEdition } from "./reader-evidence-and-template-editions.mjs";
+import { blindPipelineEdition } from "./reader-blind-pipeline-edition.mjs";
+import { evaluationEdition } from "./reader-evaluation-edition.mjs";
+import { objectReviewEdition } from "./reader-object-review-edition.mjs";
+import { protocolEditions } from "./reader-protocol-editions.mjs";
 import { languageIndexEditions } from "./reader-language-index-editions.mjs";
 import { resultRecord, releaseRecord } from "./reader-experiment-results.mjs";
 import { implementationRecord } from "./reader-experiment-implementation.mjs";
@@ -197,6 +202,12 @@ export function integrateSiteInterface(name, html) {
     : "";
   const editions = {
     ...languageIndexEditions,
+    ...protocolEditions,
+    "evidence-and-references.html": [evidenceEdition, "Evidence and References", "证据与引文"],
+    "experiments/templates/blind-evaluation-pipeline-v1.0/index.html": [templateEdition, "Pipeline v1.0 Templates", "盲评标准流程 v1.0 模板包"],
+    "methods/blind-evaluation-pipeline-v1.0.html": [blindPipelineEdition, "Blind Evaluation Pipeline v1.0", "盲评标准流程 v1.0"],
+    "evaluation-framework.html": [evaluationEdition, "Hypothesis Evaluation Framework", "假说评测框架"],
+    "object-review-method.html": [objectReviewEdition, "Object review method", "对象审核方法"],
     "protocol/protocol.sound.html": [soundChapter, "Sound Protocol", "声音协议"],
     "experiments/002/implementation-status.html": [implementationRecord, "Implementation Freeze v1.0", "实施冻结 v1.0"],
     "experiments/002/results.html": [resultRecord, "Experiment 002 results", "实验 002 结果"],
@@ -214,11 +225,11 @@ export function integrateSiteInterface(name, html) {
   if (edition) {
     output = html.replace("<html ", "<html data-reader-full-page ")
       .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
-        opener + navigation + edition + '<details class="section reader-source"><summary>' +
+        opener + navigation + overview + edition + '<details data-reader-fragment-source class="section reader-source"><summary>' +
         (name.startsWith("protocol/") ? bilingual("View the original chapter", "查看章节原文") :
           bilingual("View the original page", "查看页面原文")) + "</summary>" +
         original + "</details></main>")
-      .replace(/<footer class="footer">[^<]*<\/footer>/i, () =>
+      .replace(/<footer class="footer">[\s\S]*?<\/footer>/i, () =>
         '<footer class="footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
     if (languageIndexEditions[name]) output = output.replace(/(<div class="logo-text">[\s\S]*?<p>)[^<]*(<\/p>)/i,
       (_, opener, closer) => opener + bilingual(...editionTitle) + closer);
@@ -247,7 +258,7 @@ export function integrateSiteInterface(name, html) {
     '<script defer src="' + base + 'js/reader-language.js"></script>\n</head>');
 
   const heading = readerHeadings[name];
-  if (heading) {
+  if (heading && !edition) {
     output = output.replace("<h1>" + heading[0] + "</h1>", () => "<h1>" +
       bilingual(heading[0].replace("&amp;", "&"), heading[1]) + "</h1>");
   }

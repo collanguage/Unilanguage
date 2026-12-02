@@ -11,7 +11,7 @@ test("publication navigation supports nested pages and preserves archival text",
   const output = integrateSiteInterface("experiments/002/results.html", source);
   assert.match(output, /href="\.\.\/\.\.\/book\.html#learning-title"/);
   assert.match(output, /src="\.\.\/\.\.\/js\/reader-language\.js"/);
-  assert.match(output, /<details class="section reader-source">[\s\S]*?<\/summary>Archived text<\/details><\/main>/);
+  assert.match(output, /<details data-reader-fragment-source class="section reader-source">[\s\S]*?<\/summary>Archived text<\/details><\/main>/);
   assert.match(output, /View the original page/);
   assert.match(output, /查看页面原文/);
   assert.equal(integrateSiteInterface("templates/sample.html", source), source);
@@ -48,7 +48,7 @@ test("primary reader destinations distinguish localized pages from archive trans
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    if (["index", "search"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    if (["index", "search", "protocol", "translation-protocol", "evidence-and-references"].includes(page)) assert.match(output, /data-reader-full-page/, name);
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });
@@ -72,4 +72,21 @@ test("all 42 word routes present real bilingual glosses and retain archive fragm
     const ids = Array.from(source.matchAll(/\bid="([^"]+)"/g), item => item[0]);
     for (const id of ids) assert.ok(result.includes(id), entry.page + " " + id);
   }
+});
+
+test("the SPACE reading editions preserve all eight concepts, the protocol record and the archived chapter", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const name = "protocol/protocol.space.html";
+  const source = readFileSync(join(__dirname, "..", name), "utf8");
+  const output = integrateSiteInterface(name, source);
+  const [english, chinese] = [...output.matchAll(/<article lang="(?:en|zh-Hans)" data-reader-copy>([\s\S]*?)<\/article>/g)].map(match => match[1]);
+  for (const edition of [english, chinese]) {
+    assert.equal([...edition.matchAll(/class="label">S[1-8]</g)].length, 8);
+    assert.match(edition, /UNI-SPACE-001/);
+    assert.match(edition, /1\.3 \/ 2026-08-07/);
+    assert.equal([...edition.matchAll(/<tr><td>/g)].length, 6);
+  }
+  assert.match(english, /Expert review pending/);
+  assert.match(chinese, /等待专家评审/);
+  assert.match(output, /<details data-reader-fragment-source class="section reader-source">[\s\S]*?Collanguage hypothesis sky/);
 });
