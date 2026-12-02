@@ -1,3 +1,4 @@
+import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
 import { productionReaderTranslations } from "./reader-production-translations.mjs";
 import { localizeCandidateReviewPage, localizeCandidateReviewScript } from "./reader-candidate-review-edition.mjs";
 import { localizeDecisionPage, localizeDecisionScript } from "./reader-review-decisions-edition.mjs";
@@ -223,6 +224,7 @@ export function integrateSiteInterface(name, html) {
   const editions = {
     ...languageIndexEditions,
     ...protocolEditions,
+    "hypothesis-lab.html": [hypothesisLabEdition, "Hypothesis Lab", "假说实验室"],
     "protocol/protocol.mapping-framework.html": [mappingFrameworkEdition, "Multidimensional Mapping Framework", "多维映射框架"],
     "experiments/001a-m-human.html": [humanExperimentEdition, "Experiment 001A · M → HUMAN", "实验 001A · M → HUMAN"],
     "experiments/001a/preregistration.html": [humanPreregistrationEdition, "Experiment 001A preregistration", "实验 001A 预注册"],

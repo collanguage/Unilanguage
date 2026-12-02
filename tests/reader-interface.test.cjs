@@ -48,7 +48,7 @@ test("primary reader destinations distinguish localized pages from archive trans
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    if (["index", "search", "protocol", "translation-protocol", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    if (["index", "search", "protocol", "translation-protocol", "hypothesis-lab", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });
@@ -185,4 +185,25 @@ test("all 54 active candidate cards preserve identity and expose bilingual prose
       assert.doesNotMatch(html, />undefined<|>null<|\[object Object\]/);
     }
   }
+});
+
+test("Hypothesis Lab retains scope, methods, test values and both distinct observations in each edition", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const path = "hypothesis-lab.html";
+  const result = integrateSiteInterface(path, readFileSync(join(__dirname, "..", path), "utf8"));
+  const [editions, original] = result.split("<details data-reader-fragment-source");
+  const [, english, chinese] = editions.split(/<article class="reader-hypothesis-lab" lang="(?:en|zh-Hans)" data-reader-copy>/);
+  for (const edition of [english, chinese]) {
+    assert.equal((edition.match(/<section /g) || []).length, 11);
+    assert.equal((edition.match(/<tr>/g) || []).length, 37);
+    assert.match(edition, /RR=1\.556/);
+    assert.match(edition, /Fisher p=\.4185/);
+    assert.match(edition, /dictionary\/moon/);
+    assert.match(edition, /man ↔ 氓 méng \/ máng/);
+    assert.match(edition, /man \/mæn\/ ↔ 男 nán/);
+  }
+  assert.match(chinese, /状态规则：/);
+  assert.match(chinese, /有文献记录的日耳曼语继承词族/);
+  assert.match(english, /chiefly in 流氓/);
+  assert.match(original, /id="uni-sound-mn-001"/);
 });

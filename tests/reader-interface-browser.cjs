@@ -578,6 +578,14 @@ async function run() {
     await methods.getByRole("button", { name: "English", exact: true }).click();
     await review.getByText("Source verification", { exact: true }).waitFor();
     assert.equal(await methods.locator("#reviewSearch").inputValue(), "较高位置");
+    await methods.goto(base + "/hypothesis-lab.html?ui=zh-Hans");
+    const lab = methods.locator(".reader-hypothesis-lab:visible");
+    await lab.getByRole("heading", { level: 1, name: "假说实验室", exact: true }).waitFor();
+    assert.equal(await lab.locator("section").count(), 11);
+    assert.match(await lab.innerText(), /双侧 Fisher p=\.4185/);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await lab.getByRole("heading", { level: 1, name: "Hypothesis Lab", exact: true }).waitFor();
+    assert.match(await lab.innerText(), /two-sided Fisher p=\.4185/);
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
