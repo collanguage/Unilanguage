@@ -110,3 +110,25 @@ test("Experiment 001A has both complete overviews with unchanged results and ori
   assert.match(archive, /id="results"/);
   assert.match(archive, /id="assessment"/);
 });
+
+test("the mapping framework editions preserve the seven hypotheses and link to their own locale", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const path = "protocol/protocol.mapping-framework.html";
+  const source = readFileSync(join(__dirname, "..", path), "utf8");
+  const html = integrateSiteInterface(path, source);
+  const [reader, archive] = html.split("<details data-reader-fragment-source");
+  const [, english, chinese] = reader.split(/<div class="reader-mapping-framework" lang="(?:en|zh-Hans)" data-reader-copy>/);
+  for (const [locale, edition] of [["en", english], ["zh-Hans", chinese]]) {
+    assert.equal((edition.match(/<details class="hypothesis-record"/g) || []).length, 7);
+    assert.equal((edition.match(/<tr>/g) || []).length, 82);
+    assert.ok(edition.includes('href="#reading-' + locale + '-diachronic"'));
+    for (const [, id] of edition.matchAll(/aria-labelledby="([^"]+)"/g)) {
+      assert.ok(edition.includes('id="' + id + '"'));
+    }
+    assert.equal((edition.match(/<a\b/g) || []).length, (edition.match(/<\/a>/g) || []).length);
+  }
+  assert.match(chinese, /评审状态/);
+  assert.match(chinese, /拉丁语 WANDER／STRAY 的映射待定/);
+  assert.match(english, /They do not constitute a mandatory borrowing path/);
+  assert.match(archive, /id="diachronic"/);
+});

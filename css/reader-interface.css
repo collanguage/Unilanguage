@@ -107,3 +107,18 @@
 .citation-notice time {
   white-space: nowrap;
 }
+
+.mapping-framework .reader-mapping-framework > .hero {
+    position: static;
+    width: auto;
+    height: auto;
+    display: block;
+    padding: 2rem 0 0;
+    background: transparent;
+    border-bottom: 0;
+}
+
+.reader-mapping-framework .table-wrap {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}

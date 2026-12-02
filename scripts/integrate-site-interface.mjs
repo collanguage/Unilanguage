@@ -1,3 +1,4 @@
+import { mappingFrameworkEdition } from "./reader-mapping-framework-edition.mjs";
 import { humanExperimentEdition } from "./reader-human-experiment-edition.mjs";
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
@@ -217,6 +218,7 @@ export function integrateSiteInterface(name, html) {
   const editions = {
     ...languageIndexEditions,
     ...protocolEditions,
+    "protocol/protocol.mapping-framework.html": [mappingFrameworkEdition, "Multidimensional Mapping Framework", "多维映射框架"],
     "experiments/001a-m-human.html": [humanExperimentEdition, "Experiment 001A · M → HUMAN", "实验 001A · M → HUMAN"],
     "experiments/001a/preregistration.html": [humanPreregistrationEdition, "Experiment 001A preregistration", "实验 001A 预注册"],
     "translation/sky.utp.html": [skyEvaluationEdition, "Sky Translation Evaluation", "Sky 翻译评测"],

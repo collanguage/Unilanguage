@@ -542,6 +542,17 @@ async function run() {
     assert.equal(await methods.locator('[id^="reading-en-s"]:visible').count(), 20);
     await methods.goto(base + "/experiments/002/preregistration.html?ui=zh-Hans#s17");
     assert.equal(await methods.locator("details[data-reader-fragment-source] #s17").isVisible(), true);
+    await methods.goto(base + "/protocol/protocol.mapping-framework.html?ui=zh-Hans");
+    await methods.getByRole("heading", { level: 1, name: "Unilanguage 多维映射框架" }).waitFor();
+    const framework = methods.locator(".reader-mapping-framework:visible");
+    assert.equal(await framework.locator("details.hypothesis-record").count(), 7);
+    await framework.getByRole("link", { name: "历时映射", exact: true }).click();
+    assert.match(methods.url(), /#reading-zh-Hans-diachronic$/);
+    assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), 390);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await methods.getByRole("heading", { level: 1, name: "Unilanguage Multidimensional Mapping Framework" }).waitFor();
+    await methods.goto(base + "/protocol/protocol.mapping-framework.html?ui=zh-Hans#diachronic");
+    assert.equal(await methods.locator("details[data-reader-fragment-source] #diachronic").isVisible(), true);
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
