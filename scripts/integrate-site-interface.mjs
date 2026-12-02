@@ -1,6 +1,8 @@
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
 import { readerWordEntries, renderReaderWord } from "./reader-word-editions.mjs";
+import { humanPreregistrationEdition } from "./reader-human-preregistration-edition.mjs";
+import { skyEvaluationEdition } from "./reader-sky-edition.mjs";
 import { waterPreregistrationEdition } from "./reader-water-preregistration-edition.mjs";
 import { aiAnnotationEdition } from "./reader-ai-annotation-edition.mjs";
 import { waterExperimentEdition } from "./reader-water-experiment-edition.mjs";
@@ -214,6 +216,8 @@ export function integrateSiteInterface(name, html) {
   const editions = {
     ...languageIndexEditions,
     ...protocolEditions,
+    "experiments/001a/preregistration.html": [humanPreregistrationEdition, "Experiment 001A preregistration", "实验 001A 预注册"],
+    "translation/sky.utp.html": [skyEvaluationEdition, "Sky Translation Evaluation", "Sky 翻译评测"],
     "experiments/002/preregistration.html": [waterPreregistrationEdition, "Experiment 002 preregistration", "实验 002 预注册"],
     "experiments/001a/ai-annotation-record.html": [aiAnnotationEdition, "Exploratory AI Blind Annotation", "探索性 AI 盲标"],
     "experiments/002-w-water.html": [waterExperimentEdition, "Experiment 002 · W and water", "实验 002 · W 与水"],
@@ -408,4 +412,70 @@ export function integrateSearchNavigation(source) {
         templateText,
       ) + '`')
     .replace("Dataset unavailable · 数据暂不可用", () => bilingual("Dataset unavailable", "数据暂不可用"));
+}
+
+// Shared candidate and identity cards are generated in both Mapper and Dictionary.
+// Keep the recorded text and identifiers; translate the public interface labels.
+export function integrateCandidateResultLabels(source) {
+  const pairs = [
+    ["Production Candidate", "生产候选"], ["Language Book", "语言书"],
+    ["Language not recorded", "未记录语言"], ["Mapping type", "映射类型"],
+    ["Scope", "限定义域"], ["Depth", "深度状态"], ["Phonetic Fit", "语音契合度"],
+    ["Historical Relation", "历史关系"], ["Provenance", "来源记录"],
+    ["Featured Mapping", "精选映射"], ["Candidate", "候选"], ["Pending", "待定"],
+    ["Public source provenance", "公开来源记录"], ["Open in Mapper", "在映射器中打开"],
+    ["Copy / reopen this candidate link", "复制／重新打开此候选链接"],
+    ["Select a recorded identity", "请选择词条身份"],
+    ["English", "英语"], ["Chinese", "中文"], ["French", "法语"],
+    ["candidate", "候选"], ["not_published", "未发表"], ["legacy", "既有语言书"],
+    ["source-exact", "来源词形精确匹配"], ["retained-exact", "保留词形精确匹配"],
+    ["primary-exact", "主要词形精确匹配"], ["related-form-exact", "关联词形精确匹配"],
+    ["Not selected", "未选定"], ["Not claimed", "未提出主张"],
+    ["Not applicable", "不适用"], ["Imported legacy / author unknown", "从旧记录导入／作者不详"],
+    ["Low", "低"], ["Low; unchanged", "低，保持原等级"],
+  ];
+  const mapped = Object.fromEntries(pairs.map(([en, zh]) => [en, bilingual(en, zh)]));
+  const insertion = '  const localizedLabels = ' + JSON.stringify(mapped) + ';\n' +
+    '  const cardLabel = (label) => Object.hasOwn(localizedLabels, label) ? localizedLabels[label] : esc(label);\n';
+  const availability = [
+    'Production candidate data unavailable · 生产候选数据暂不可用：${esc(sources.candidateError)}. Candidate identity cannot be checked; any legacy result below is a separate record.',
+    'Language Book unavailable · 旧词条数据暂不可用：${esc(sources.legacyError)}',
+  ];
+  const replace = (old, value) => {
+    if (!source.includes(old)) throw new Error("Candidate result label changed: " + old);
+    source = source.replace(old, () => value);
+  };
+  replace("  function availability(sources)", insertion + "  function availability(sources)");
+  replace(availability[0], bilingual(
+    "Production candidate data unavailable. Candidate identity cannot be checked. Any Language Book result below is a separate record.",
+    "生产候选数据暂不可用，无法核对候选身份。下方如有语言书结果，属于独立记录。") +
+    '<details><summary>' + bilingual("Technical error", "技术错误") + '</summary>${esc(sources.candidateError)}</details>');
+  // Details cannot be nested in a paragraph; use a status block for the notice.
+  replace('<p class="boundary" role="status">' + bilingual(
+    "Production candidate data unavailable. Candidate identity cannot be checked. Any Language Book result below is a separate record.",
+    "生产候选数据暂不可用，无法核对候选身份。下方如有语言书结果，属于独立记录。"),
+    '<div class="boundary" role="status">' + bilingual(
+    "Production candidate data unavailable. Candidate identity cannot be checked. Any Language Book result below is a separate record.",
+    "生产候选数据暂不可用，无法核对候选身份。下方如有语言书结果，属于独立记录。"));
+  replace('${esc(sources.candidateError)}</details></p>', '${esc(sources.candidateError)}</details></div>');
+  replace(availability[1], bilingual("Language Book unavailable", "语言书数据暂不可用") + ' · ${esc(sources.legacyError)}');
+  replace('["Scope · 限定义域", scope]', '["Scope", scope]');
+  replace('${esc(label)}:</strong>', '${cardLabel(label)}:</strong>');
+  replace('${esc(value)}</p>', '${cardLabel(value)}</p>');
+  replace('${esc(record.review_status)} / ${esc(record.publication_status)}', '${cardLabel(record.review_status)} / ${cardLabel(record.publication_status)}');
+  replace('${esc(c.domain)}', '${cardLabel(c.domain)}');
+  replace('${esc(c.matchType)}', '${cardLabel(c.matchType)}');
+  replace('Production Candidate · ${esc(record.candidate_id)} · ${esc(b.source_language || "Language not recorded")}', '${cardLabel("Production Candidate")} · ${esc(record.candidate_id)} · ${cardLabel(b.source_language || "Language not recorded")}');
+  replace('Featured Mapping: ${featured ? "Candidate" : "Pending"}', '${cardLabel("Featured Mapping")}: ${cardLabel(featured ? "Candidate" : "Pending")}');
+  replace('Editorial intake is not Published or proven historical cognacy. · 编辑接纳不等于已发表或历史同源已证。',
+    bilingual("Editorial intake leaves publication and historical cognacy unestablished.", "编辑接纳不确立发表状态或历史同源。"));
+  replace('Pending / evidence boundaries · 待核与证据边界', bilingual("Pending items and evidence boundaries", "待核内容与证据边界"));
+  replace('Public source provenance: ', '${cardLabel("Public source provenance")}: ');
+  replace('${card ? "Open in Mapper" : "Copy / reopen this candidate link"}', '${cardLabel(card ? "Open in Mapper" : "Copy / reopen this candidate link")}');
+  replace('Language Book · ${esc(entry.id)}', '${cardLabel("Language Book")} · ${esc(entry.id)}');
+  replace('Query “${esc(query)}” matches a related form of ${esc(entry.slug.toUpperCase())}; this is not an independent Featured Mapping for the query. · 旧词条关联形式，不是此查询的独立 Featured Mapping。',
+    bilingual('Query “${esc(query)}” matches a related form of ${esc(entry.slug.toUpperCase())}. The query has no independent Featured Mapping.',
+      '查询「${esc(query)}」匹配 ${esc(entry.slug.toUpperCase())} 的关联词形。该查询没有独立精选映射。', templateText));
+  replace('Select a recorded identity · 请选择词条身份', '${cardLabel("Select a recorded identity")}');
+  return source;
 }
