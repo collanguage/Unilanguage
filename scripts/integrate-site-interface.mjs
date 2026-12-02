@@ -1,3 +1,4 @@
+import { localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
 import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
 import { productionReaderTranslations } from "./reader-production-translations.mjs";
 import { localizeCandidateReviewPage, localizeCandidateReviewScript } from "./reader-candidate-review-edition.mjs";
@@ -300,7 +301,7 @@ export function integrateSiteInterface(name, html) {
   if (name === "candidate-review.html") output = localizeCandidateReviewPage(readerHeader(output, base), bilingual);
   if (name === "review-decisions.html") output = localizeDecisionPage(readerHeader(output, base), bilingual, escapeHtml);
   if (name === "dictionary.html") {
-    output = output.replace("Filter classified and public entries · 筛选分类与公开词条", () =>
+    output = localizeDictionaryPage(output, bilingual).replace("Filter classified and public entries · 筛选分类与公开词条", () =>
       bilingual("Filter classified and public entries", "筛选分类与公开词条"))
       .replace("Product entry · 产品入口", () => bilingual("Open the Mapper", "打开语义映射器"))
       .replace("Enter a word · 输入一个词 →", () => bilingual("Enter a word →", "输入一个词 →"))
@@ -403,7 +404,7 @@ export function integrateMapperMessages(source) {
 export function integrateSearchNavigation(source) {
   const original = "route ? route.page : production.mapperUrl(query)";
   if (!source.includes(original)) throw new Error("Search shortcut changed");
-  return source.replace(original,
+  return localizeDictionaryScript(source.replace(original,
     "route ? (globalThis.UnilanguageInterface?.url(route.page) ?? route.page) : production.mapperUrl(query)")
     .replace('const input = document.getElementById("searchInput"), message = document.getElementById("searchMessage");',
       'const input = document.getElementById("searchInput");')
@@ -424,7 +425,7 @@ export function integrateSearchNavigation(source) {
         '语言书词条 ${entries.length} 条 · 独立未发表候选：${sources.corpus ? records.length : "不可用"}',
         templateText,
       ) + '`')
-    .replace("Dataset unavailable · 数据暂不可用", () => bilingual("Dataset unavailable", "数据暂不可用"));
+    .replace("Dataset unavailable · 数据暂不可用", () => bilingual("Dataset unavailable", "数据暂不可用")), bilingual);
 }
 
 // Shared candidate and identity cards are generated in both Mapper and Dictionary.
@@ -505,4 +506,8 @@ export function integrateReviewDecisions(source) {
 
 export function integrateCandidateReview(source) {
   return localizeCandidateReviewScript(source, bilingual);
+}
+
+export function integrateSpecialDictionaryCard(source, engine) {
+  return localizeSpecialDictionaryCard(source, engine, bilingual);
 }

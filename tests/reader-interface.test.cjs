@@ -48,7 +48,7 @@ test("primary reader destinations distinguish localized pages from archive trans
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    if (["index", "search", "protocol", "translation-protocol", "hypothesis-lab", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    if (["index", "search", "protocol", "translation-protocol", "hypothesis-lab", "dictionary", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });
@@ -206,4 +206,18 @@ test("Hypothesis Lab retains scope, methods, test values and both distinct obser
   assert.match(chinese, /有文献记录的日耳曼语继承词族/);
   assert.match(english, /chiefly in 流氓/);
   assert.match(original, /id="uni-sound-mn-001"/);
+});
+
+test("Dictionary publication localizes every card renderer and retains normal search routing", async () => {
+  const { Script } = require("node:vm");
+  const { integrateSearchNavigation, integrateSpecialDictionaryCard } = await import("../scripts/integrate-site-interface.mjs");
+  const source = file => readFileSync(join(__dirname, "../js", file), "utf8");
+  const search = integrateSearchNavigation(source("search.js"));
+  const pipeline = integrateSpecialDictionaryCard(source("second-pipeline.js"), "pipeline");
+  const abhor = integrateSpecialDictionaryCard(source("abhor-reader-layers.js"), "abhor");
+  for (const program of [search, pipeline, abhor]) assert.doesNotThrow(() => new Script(program));
+  assert.match(search, /organ\/speech polysemy of Latin lingua/);
+  assert.match(pipeline, /法定地名登记/);
+  assert.match(abhor, /term\("Author dialect observation"\)/);
+  assert.match(search, /production\.mapperUrl\(entry\.primary_mapping\.source\.word,identity\)/);
 });

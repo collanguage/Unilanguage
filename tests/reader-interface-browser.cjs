@@ -586,6 +586,18 @@ async function run() {
     await methods.getByRole("button", { name: "English", exact: true }).click();
     await lab.getByRole("heading", { level: 1, name: "Hypothesis Lab", exact: true }).waitFor();
     assert.match(await lab.innerText(), /two-sided Fisher p=\.4185/);
+    await methods.goto(base + "/dictionary.html?ui=zh-Hans");
+    const dictionary = methods.locator("#dictionaryGrid");
+    await dictionary.locator("a[href*=legacyId]").first().waitFor();
+    assert.equal(await dictionary.locator("a[href*=legacyId]").count(), 42);
+    assert.equal(await dictionary.locator("[data-candidate-id]").count(), 54);
+    await methods.locator("#dictSearch").fill("abhor");
+    await dictionary.getByText("现代标准语义", { exact: true }).waitFor();
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await dictionary.getByText("Modern Standard Mapping", { exact: true }).waitFor();
+    assert.equal(await methods.locator("#dictSearch").inputValue(), "abhor");
+    await methods.locator("#dictSearch").fill("language");
+    await dictionary.getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
