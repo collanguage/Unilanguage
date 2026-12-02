@@ -90,3 +90,23 @@ test("the SPACE reading editions preserve all eight concepts, the protocol recor
   assert.match(chinese, /等待专家评审/);
   assert.match(output, /<details data-reader-fragment-source class="section reader-source">[\s\S]*?Collanguage hypothesis sky/);
 });
+
+test("Experiment 001A has both complete overviews with unchanged results and original anchors", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const path = "experiments/001a-m-human.html";
+  const source = readFileSync(join(__dirname, "..", path), "utf8");
+  const output = integrateSiteInterface(path, source);
+  const [reading, archive] = output.split("<details data-reader-fragment-source");
+  const [, english, chinese] = reading.split(/<div lang="(?:en|zh-Hans)" data-reader-copy>/);
+  for (const edition of [english, chinese]) {
+    assert.equal((edition.match(/<section /g) || []).length, 12);
+    assert.match(edition, /p=0\.0835/);
+    assert.match(edition, /p=0\.0608/);
+    assert.match(edition, /001a\/preregistration\.html/);
+  }
+  assert.match(english, /Inconclusive—human result still pending/);
+  assert.match(chinese, /无法判断，真人结果仍待定/);
+  assert.match(chinese, /id="reading-zh-Hans-results"/);
+  assert.match(archive, /id="results"/);
+  assert.match(archive, /id="assessment"/);
+});
