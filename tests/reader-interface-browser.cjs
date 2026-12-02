@@ -293,14 +293,14 @@ async function run() {
         [".center-node", "language"], [".node-universe", "universe"],
         [".node-human", "man"], [".node-symbol", "sign"],
     ]) {
-        const url = new URL(await graph.locator(selector).getAttribute("href"));
+        const url = new URL(await graph.locator(selector + ":visible").getAttribute("href"));
         assert.equal(url.pathname, "/words/" + destination + ".html");
         assert.equal(url.searchParams.get("ui"), "zh-Hans");
         assert.ok((await graph.request.get(url.href)).ok());
     }
     for (const selector of [".node-ai", ".node-knowledge"]) {
-        assert.equal(await graph.locator(selector).getAttribute("href"), null);
-        assert.equal(await graph.locator(selector).getAttribute("tabindex"), null);
+        assert.equal(await graph.locator(selector + ":visible").getAttribute("href"), null);
+        assert.equal(await graph.locator(selector + ":visible").getAttribute("tabindex"), null);
     }
     await graph.goto(base + "/book.html?ui=zh-Hans");
     const sample = graph.getByRole("link", { name: "阅读 LANGUAGE 词条 →" });
@@ -520,6 +520,28 @@ async function run() {
     await methods.getByRole("heading", { name: "五道不可绕过的关卡", exact: true }).waitFor();
     assert.equal(await methods.locator("details[data-reader-fragment-source]").getAttribute("open"), "");
     assert.equal(await methods.locator("details[data-reader-fragment-source] #gates").isVisible(), true);
+    for (const [route, zh, en, landmark] of [
+      ["graph.html", "知识图谱", "Knowledge Graph", "Structured meaning"],
+      ["data-foundation.html", "数据基础", "Data Foundation", "19 Pending"],
+      ["experiments/002-w-water.html", "W → 水／湿润／波动与流动", "W → WATER / WETNESS / WAVE-FLOW", "0.4185"],
+      ["experiments/001a/ai-annotation-record.html", "探索性 AI 盲标", "Exploratory AI Blind Annotation", "0.0835"],
+    ]) {
+      await methods.goto(base + "/" + route + "?ui=zh-Hans");
+      await methods.getByRole("heading", { level: 1, name: zh, exact: true }).waitFor();
+      assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), 390);
+      await methods.getByRole("button", { name: "English", exact: true }).click();
+      await methods.getByRole("heading", { level: 1, name: en, exact: true }).waitFor();
+      assert.ok((await methods.locator("article[data-reader-copy]:visible").innerText()).includes(landmark));
+    }
+    await methods.goto(base + "/experiments/001a/ai-annotation-record.html?ui=zh-Hans#unblinded-results");
+    assert.equal(await methods.locator("details[data-reader-fragment-source] #unblinded-results").isVisible(), true);
+    await methods.goto(base + "/experiments/002/preregistration.html?ui=zh-Hans");
+    assert.equal(await methods.locator('[id^="reading-zh-Hans-s"]:visible').count(), 20);
+    assert.match(await methods.locator("#reading-zh-Hans-s10").innerText(), /功效目标至少 0.80/);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    assert.equal(await methods.locator('[id^="reading-en-s"]:visible').count(), 20);
+    await methods.goto(base + "/experiments/002/preregistration.html?ui=zh-Hans#s17");
+    assert.equal(await methods.locator("details[data-reader-fragment-source] #s17").isVisible(), true);
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });

@@ -48,7 +48,7 @@ test("primary reader destinations distinguish localized pages from archive trans
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    if (["index", "search", "protocol", "translation-protocol", "evidence-and-references"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    if (["index", "search", "protocol", "translation-protocol", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });

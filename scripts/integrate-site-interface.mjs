@@ -1,6 +1,10 @@
 import path from "node:path";
 import { localizeReaderPage } from "./reader-localized-pages.mjs";
 import { readerWordEntries, renderReaderWord } from "./reader-word-editions.mjs";
+import { waterPreregistrationEdition } from "./reader-water-preregistration-edition.mjs";
+import { aiAnnotationEdition } from "./reader-ai-annotation-edition.mjs";
+import { waterExperimentEdition } from "./reader-water-experiment-edition.mjs";
+import { dataEdition, graphEdition } from "./reader-public-index-editions.mjs";
 import { evidenceEdition, templateEdition } from "./reader-evidence-and-template-editions.mjs";
 import { blindPipelineEdition } from "./reader-blind-pipeline-edition.mjs";
 import { evaluationEdition } from "./reader-evaluation-edition.mjs";
@@ -109,6 +113,13 @@ const utilityLabels = {
   "translation-protocol.html": ["UTP Lab", "翻译协议实验室"],
   "evidence-and-references.html": ["Evidence and references", "证据与参考资料"],
   "../002-w-water.html": ["Experiment 002", "实验 002"],
+  "002-w-water.html": ["Experiment 002", "实验 002"],
+  "../001a-m-human.html": ["Experiment 001A", "实验 001A"],
+  "002/preregistration.html": ["Preregistration", "预注册"],
+  "002/implementation-status.html": ["Implementation", "实施"],
+  "002/results.html": ["Results", "结果"],
+  "ai-annotation-record.html": ["AI Annotation Record", "AI 标注记录"],
+  "evaluation-framework.html": ["Evaluation Framework", "评测框架"],
   "preregistration.html": ["Preregistration", "预注册"],
   "implementation-status.html": ["Implementation", "实施"],
   "results.html": ["Results", "结果"],
@@ -203,6 +214,11 @@ export function integrateSiteInterface(name, html) {
   const editions = {
     ...languageIndexEditions,
     ...protocolEditions,
+    "experiments/002/preregistration.html": [waterPreregistrationEdition, "Experiment 002 preregistration", "实验 002 预注册"],
+    "experiments/001a/ai-annotation-record.html": [aiAnnotationEdition, "Exploratory AI Blind Annotation", "探索性 AI 盲标"],
+    "experiments/002-w-water.html": [waterExperimentEdition, "Experiment 002 · W and water", "实验 002 · W 与水"],
+    "data-foundation.html": [dataEdition, "Data Foundation", "数据基础"],
+    "graph.html": [graphEdition, "Knowledge Graph", "知识图谱"],
     "evidence-and-references.html": [evidenceEdition, "Evidence and References", "证据与引文"],
     "experiments/templates/blind-evaluation-pipeline-v1.0/index.html": [templateEdition, "Pipeline v1.0 Templates", "盲评标准流程 v1.0 模板包"],
     "methods/blind-evaluation-pipeline-v1.0.html": [blindPipelineEdition, "Blind Evaluation Pipeline v1.0", "盲评标准流程 v1.0"],
@@ -213,7 +229,8 @@ export function integrateSiteInterface(name, html) {
     "experiments/002/results.html": [resultRecord, "Experiment 002 results", "实验 002 结果"],
     "experiments/002/release.html": [releaseRecord, "Experiment 002 public release", "实验 002 公开发布"],
   };
-  const [edition, ...editionTitle] = editions[name] ?? [];
+  const [editionContent, ...editionTitle] = editions[name] ?? [];
+  const edition = typeof editionContent === "function" ? editionContent(html) : editionContent;
   const word = readerWordEntries.get(name);
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
@@ -234,7 +251,7 @@ export function integrateSiteInterface(name, html) {
     if (languageIndexEditions[name]) output = output.replace(/(<div class="logo-text">[\s\S]*?<p>)[^<]*(<\/p>)/i,
       (_, opener, closer) => opener + bilingual(...editionTitle) + closer);
     output = output.replace(/<footer class="site-footer">[\s\S]*?<\/footer>/i,
-      () => '<footer class="site-footer">UNI-EXP-002 · ' + bilingual(...editionTitle) + "</footer>");
+      () => '<footer class="site-footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
   }
   if (word) {
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
