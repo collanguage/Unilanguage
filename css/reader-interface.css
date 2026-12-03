@@ -127,3 +127,19 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 }
+
+.reader-collection-links ul,
+.reader-vocabulary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .7rem 1.25rem;
+}
+
+.reader-vocabulary-list a {
+    overflow-wrap: anywhere;
+}
+
+.reader-vocabulary-index > summary {
+    cursor: pointer;
+    padding-block: .65rem;
+}

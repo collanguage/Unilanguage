@@ -242,3 +242,25 @@ test("Mapper publication keeps evidence states and adds localized source and pil
     assert.doesNotMatch(html, /\[object Object\]/);
   }
 });
+
+test("author ownership, automatic dictionary index, and discussion are independent", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const { authorVocabulary } = await import("../scripts/reader-collections.mjs");
+  const { entries } = require("../data/language-book.v1.0.json");
+  const home = integrateSiteInterface("index.html", readFileSync(join(__dirname, "../index.html"), "utf8"));
+  const collection = integrateSiteInterface("collanguage.html", readFileSync(join(__dirname, "../collanguage.html"), "utf8"));
+  const dictionary = integrateSiteInterface("dictionary.html", readFileSync(join(__dirname, "../dictionary.html"), "utf8"));
+  const discussion = integrateSiteInterface("space-discussion.html", readFileSync(join(__dirname, "../space-discussion.html"), "utf8"));
+  const mislabeled = [undefined, "", "An external contributor"].map(author => ({ ...entries[0], author }));
+  assert.deepEqual(authorVocabulary(mislabeled), []);
+  assert.equal((collection.match(/data-author-entry=/g) || []).length, authorVocabulary(entries).length);
+  for (const slug of ["new", "horizon", "abhor", "horse"]) {
+    assert.ok(collection.includes('href="words/' + slug + '.html"'));
+    assert.ok(!home.includes('href="words/' + slug + '.html"'));
+  }
+  assert.equal((dictionary.match(/data-index-entry=/g) || []).length, 42);
+  assert.equal((dictionary.match(/data-index-candidate=/g) || []).length, 54);
+  assert.match(dictionary, /id="discussion-index"/);
+  assert.match(discussion, /No attributed community discussions/);
+  assert.doesNotMatch(discussion, /<form\b/);
+});

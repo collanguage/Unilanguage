@@ -1,3 +1,4 @@
+import { applyReaderCollections, readerCollections } from "./reader-collections.mjs";
 import { localizeLegacyMapper } from "./reader-mapper-edition.mjs";
 import { localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
 import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
@@ -29,6 +30,8 @@ import { readerGuides, readerHeadings } from "./reader-guides.mjs";
 const destinations = [
   ["index.html", "Home", "首页"],
   ["book.html", "Language Book Explorer", "语言书浏览器"],
+  ["collanguage.html", "Collanguage", "通语"],
+  ["space-discussion.html", "Space Language Discussion", "航天语言讨论版"],
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language Initiative", "航天共通语言计划"],
@@ -50,6 +53,8 @@ function bilingual(english, chinese, renderText = escapeHtml) {
 }
 
 // Only same-source destinations verified against the cited entry or chart.
+const collectionViews = readerCollections(bilingual, escapeHtml);
+
 const citationDestinations = Object.fromEntries([
   ["https://www.ccdi.gov.cn/lswhn/wenhua/wenyuan/201907/t20190719_27179.html", "https://m.ccdi.gov.cn/content/bf/8f/46779.html"],
   ["https://www.cnrtl.fr/etymologie/avance//1", "https://www.cnrtl.fr/etymologie/avance"],
@@ -203,6 +208,7 @@ function repairArchiveLinks(name, html) {
 export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
+  html = applyReaderCollections(name, html, collectionViews);
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
@@ -218,6 +224,10 @@ export function integrateSiteInterface(name, html) {
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '</span></nav>';
+  const collectionTitle = {
+    "collanguage.html": ["Collanguage", "通语"],
+    "space-discussion.html": ["Space Language Discussion", "航天语言讨论版"],
+  }[name];
   const guide = readerGuides[name];
   const overview = guide
     ? '<aside class="reader-guide" aria-labelledby="reader-guide-title"><p id="reader-guide-title"><strong>' +
@@ -252,7 +262,7 @@ export function integrateSiteInterface(name, html) {
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name === "space-language.html" || edition || word ? "" :
+  const notes = name === "space-language.html" || collectionTitle || edition || word ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
   let output = html.replace(main[0], () => main[0] + navigation + notes);
@@ -278,11 +288,12 @@ export function integrateSiteInterface(name, html) {
         bilingual("Read the original archived entry", "查看存档词条原文") + "</summary>" +
         original + "</details></main>");
   }
-  if (guide || edition || word || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
+  if (collectionTitle || guide || edition || word || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
 
-  if (guide || edition || word) {
+  if (collectionTitle) output = output.replace("<html ", "<html data-reader-full-page ");
+  if (collectionTitle || guide || edition || word) {
     const [en, zh] = name === "index.html" ? ["Semantic Language Protocol", "语义语言协议"] :
-      edition ? editionTitle : word ?
+      collectionTitle ? collectionTitle : edition ? editionTitle : word ?
       [word.primary_mapping.source.word + " · Language Book", word.primary_mapping.source.word + " · 语言书"] : guide.heading;
     output = output.replace(/<title>([\s\S]*?)<\/title>/i, (_, original) =>
       '<title data-reader-en="' + escapeHtml(en + " | Unilanguage") +
@@ -295,6 +306,12 @@ export function integrateSiteInterface(name, html) {
   if (heading && !edition) {
     output = output.replace("<h1>" + heading[0] + "</h1>", () => "<h1>" +
       bilingual(heading[0].replace("&amp;", "&"), heading[1]) + "</h1>");
+  }
+  if (name === "space-language.html") {
+    output = output.replace('<section class="book-section panel" id="heritage">',
+      () => '<p class="reader-collection-links"><a href="space-discussion.html">' +
+        bilingual("Open the Space Language Discussion index", "打开航天语言讨论版") + '</a></p>' +
+        '<section class="book-section panel" id="heritage">');
   }
   if (name === "graph.html") {
     output = output.replace("<p>Knowledge Graph</p>", () => "<p>" + bilingual("Knowledge Graph", "知识图谱") + "</p>");

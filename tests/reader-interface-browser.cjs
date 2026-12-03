@@ -613,6 +613,27 @@ async function run() {
     await methods.getByRole("button", { name: "English", exact: true }).click();
     await methods.locator("#mapperResult").getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
     assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
+    await methods.goto(base + "/index.html?ui=zh-Hans");
+    assert.equal(await methods.locator('main a[href$="words/new.html"], main a[href$="words/horizon.html"], main a[href$="words/abhor.html"], main a[href$="words/horse.html"]').count(), 0);
+    await methods.getByRole("link", { name: "通语 · 作者词汇集", exact: true }).click();
+    await methods.getByRole("heading", { name: "通语", exact: true }).waitFor();
+    assert.equal(await methods.locator("[data-author-entry]").count(), 42);
+    for (const slug of ["new", "horizon", "abhor", "horse"]) {
+      assert.equal(await methods.locator('[data-author-entry] a[href*="words/' + slug + '.html"]').count(), 1);
+    }
+    await methods.getByRole("link", { name: "浏览生产候选", exact: true }).click();
+    await methods.getByRole("heading", { name: "生产候选", exact: true }).waitFor();
+    assert.equal(await methods.locator("[data-index-candidate]").count(), 54);
+    assert.equal(await methods.locator("[data-index-entry]").count(), 42);
+    await methods.locator(".reader-navigation").getByRole("link", { name: "航天语言讨论版", exact: true }).click();
+    await methods.getByRole("heading", { name: "航天语言讨论版", exact: true }).waitFor();
+    await methods.getByText("目前尚未收录社区词汇建议。", { exact: false }).waitFor();
+    assert.equal(await methods.locator("form, [contenteditable]").count(), 0);
+    assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), 390);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await methods.getByRole("heading", { name: "Space Language Discussion", exact: true }).waitFor();
+    await methods.reload();
+    await methods.getByRole("heading", { name: "Space Language Discussion", exact: true }).waitFor();
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });
@@ -641,6 +662,10 @@ async function run() {
     await withoutScripts.getByText(/Interactive search and comparison require JavaScript/).waitFor();
     await withoutScripts.getByText(/交互检索和比较需要 JavaScript/).waitFor();
     assert.equal(await withoutScripts.getByRole("searchbox").count(), 0);
+    await withoutScripts.goto(base + "/dictionary.html");
+    await withoutScripts.locator("#vocabulary-index > summary").click();
+    assert.equal(await withoutScripts.locator("[data-index-entry]:visible").count(), 42);
+    assert.equal(await withoutScripts.locator("[data-index-candidate]:visible").count(), 54);
     await withoutScripts.goto(base + "/words/a-indefinite-article.html#references");
     await withoutScripts.locator("#references").getByText(/原 PDF 链接不可用/).waitFor();
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();

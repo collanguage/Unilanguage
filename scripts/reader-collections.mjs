@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+
+const read = name => JSON.parse(readFileSync(new URL("../data/" + name, import.meta.url), "utf8"));
+const { entries } = read("language-book.v1.0.json");
+const { records } = read("candidates/production-corpus.v0.1.json");
+const author = "Jinkai Liu";
+const bookStates = {
+  Published: ["Published", "已发表"],
+  Reviewed: ["Reviewed", "已审核"],
+  Draft: ["Draft", "草稿"],
+};
+
+const visibleCandidates = records.filter(record => record.review_status === "candidate" && record.publication_status === "not_published");
+
+export function authorVocabulary(entries) {
+  return entries.filter(entry => entry.author === author && entry.page && Object.hasOwn(bookStates, entry.entry_status));
+}
+
+const byForm = (a, b) => a.localeCompare(b, "en");
+const authorEntries = authorVocabulary(entries).sort((a, b) => byForm(a.primary_mapping.source.word, b.primary_mapping.source.word));
+
+export function readerCollections(bilingual, escapeHtml) {
+  const text = (en, zh) => bilingual(en, zh);
+  const link = (href, en, zh) => '<a href="' + escapeHtml(href) + '">' + text(en, zh) + "</a>";
+  const state = entry => text(...bookStates[entry.entry_status]);
+  const prose = (en, zh) => "<p>" + text(en, zh) + "</p>";
+  const heading = (level, en, zh) => "<h" + level + ">" + text(en, zh) + "</h" + level + ">";
+  const sectionLink = (href, en, zh) => "<li>" + link(href, en, zh) + "</li>";
+
+  const form = entry => escapeHtml(entry.primary_mapping.source.word);
+  const entryLink = entry => '<a href="' + escapeHtml(entry.page) + '">' + form(entry) + "</a>";
+  const collection = '<header class="hero">' + heading(1, "Collanguage", "通语") +
+    prose("Vocabulary by Jinkai Liu", "Jinkai Liu 的作者词汇集") +
+    prose("Browse the vocabulary entries credited to Jinkai Liu in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集语言书中署名 Jinkai Liu 的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
+    '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
+    prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。") +
+    '<ul class="reader-vocabulary-list">' + authorEntries.map(entry =>
+      '<li data-author-entry="' + escapeHtml(entry.id) + '">' + entryLink(entry) + " · " + state(entry) + "</li>").join("") + '</ul></section>' +
+    '<section class="section" id="author-candidates">' + heading(2, "Author-attributed candidates", "有明确作者归属的候选") +
+    prose("There are no separately indexed production candidates with verified attribution to Jinkai Liu. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于 Jinkai Liu 的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
+    '<ul>' + sectionLink("dictionary.html#candidate-index", "Browse production candidates", "浏览生产候选") +
+    sectionLink("space-discussion.html", "Space Language Discussion", "航天语言讨论版") + '</ul></section>';
+
+  const discussion = '<header class="hero">' + heading(1, "Space Language Discussion", "航天语言讨论版") +
+    prose("Community discussion index · Unilanguage site editors", "社区讨论汇总 · Unilanguage 站点编辑") +
+    prose("This index is for publicly shareable discussion about the Space Language Initiative and its vocabulary or symbols. Entries will identify their contributor and public source when available.", "此处汇集可以公开分享的航天共通语言计划讨论，包括词汇及符号。收录时会注明可公开的贡献者署名及来源。") + '</header>' +
+    '<section class="section" id="community-discussions">' + heading(2, "Public discussions", "公开讨论") +
+    prose("No attributed community discussions have been recorded in this index yet. The links below lead to project materials for discussion.", "目前尚未收录有署名的社区讨论。下方链接指向可供讨论的项目资料。") +
+    '<ul>' + sectionLink("space-language.html#symbol-lab", "Symbol Creation Lab", "共通符号创造实验室") +
+    sectionLink("space-language.html#heritage", "Symbol Heritage Registry", "符号遗产登记库") +
+    sectionLink("collanguage.html", "Collanguage author collection", "通语作者词汇集") + '</ul></section>' +
+    '<section class="section" id="suggestions">' + heading(2, "Vocabulary suggestions awaiting review", "待审核词汇建议") +
+    prose("No community vocabulary suggestions are indexed yet. Suggestions remain separate from Language Book entries and research evidence until individually reviewed.", "目前尚未收录社区词汇建议。建议单独登记，经逐条审核后才能进入相应词条或证据记录。") +
+    '<p>' + link("dictionary.html#discussion-index", "See how the Dictionary identifies discussion suggestions", "查看词典中讨论建议的分类") + '</p></section>' +
+    '<section class="section" id="participation">' + heading(2, "How to take part", "如何参与") +
+    prose("The site currently provides a read-only index. You can work offline and discuss findings in a public venue of your choice. You can cite a specific entry URL, state the sense or symbol you are discussing, and identify your sources and uncertainty.", "本站目前提供只读索引。你可以离线开展练习，并自主选择公开场合讨论。请附上具体词条链接，说明所讨论的义项或符号，并注明出处及不确定之处。") +
+    prose("Share only material you have permission to publish. Get separate consent before sharing volunteer feedback, and omit personal details, private notes and identifying recordings.", "只分享你有权公开的材料。公开志愿者反馈前须另行征得同意，并省略个人信息、私人笔记及可识别身份的录音或影像。") +
+    '<p>' + link("space-language.html#community", "Read the participation and privacy guidance", "阅读参与与隐私说明") + '</p></section>';
+
+  function dictionaryIndex() {
+    const byState = Object.keys(bookStates).map(key => {
+      const group = entries.filter(entry => entry.entry_status === key && entry.page)
+        .sort((a, b) => byForm(a.primary_mapping.source.word, b.primary_mapping.source.word));
+      return '<section>' + heading(3, ...bookStates[key]) + '<ul class="reader-vocabulary-list">' +
+        group.map(entry => '<li data-index-entry="' + escapeHtml(entry.id) + '">' + entryLink(entry) + "</li>").join("") + '</ul></section>';
+    }).join("");
+    const candidates = [...visibleCandidates].sort((a, b) => byForm(a.source_word, b.source_word));
+    return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes", "浏览自动汇集的词汇索引") +
+      '</summary><section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
+      '<p>' + link("collanguage.html", "Browse the Collanguage author collection", "浏览通语作者词汇集") + '</p>' + byState +
+      '</section><section id="candidate-index">' + heading(2, "Production candidates", "生产候选") +
+      prose("These candidates are unpublished and keep their recorded provenance. They have separate identities from Language Book entries.", "这些候选尚未发表，各自保留记录中的来源。候选身份与语言书词条分开。") +
+      '<ul class="reader-vocabulary-list">' + candidates.map(record => {
+        const params = new URLSearchParams({ q: record.source_word, domain: "candidate", candidateId: record.candidate_id });
+        return '<li data-index-candidate="' + escapeHtml(record.candidate_id) + '"><a href="' +
+          escapeHtml("semantic-mapper.html?" + params) + '">' + escapeHtml(record.source_word) + "</a></li>";
+      }).join("") + '</ul></section><section id="discussion-index">' + heading(2, "Community vocabulary suggestions", "社区词汇建议") +
+      prose("No suggestions are listed. Reviewed entries and unpublished candidates have their own indexes above.", "目前暂无已收录的建议。已审核词条及未发表候选分别列于上方索引。") +
+      '<p>' + link("space-discussion.html#suggestions", "Space Language Discussion suggestions", "航天语言讨论版的词汇建议") + '</p></section></details>';
+  }
+
+  const home = '<section class="section reader-collection-links" aria-labelledby="collection-links-title"><h2 id="collection-links-title">' + text("Vocabulary and discussion", "词汇与讨论") + '</h2>' +
+    '<ul>' + sectionLink("collanguage.html", "Collanguage · Author vocabulary", "通语 · 作者词汇集") +
+    sectionLink("dictionary.html", "Dictionary", "词典") +
+    sectionLink("space-discussion.html", "Space Language Discussion", "航天语言讨论版") + '</ul></section>';
+  return { collection, discussion, dictionaryIndex, home };
+}
+
+export function applyReaderCollections(name, html, views) {
+  if (name === "index.html") {
+    const promotions = /<section class="(?:section|cards)">(?:(?!<section\b)[\s\S])*?<\/section>/g;
+    html = html.replace(promotions, section =>
+      /<h2>(?:Language Book · NEW|horizon ↔|ABHOR ↔|HORSE ·)/.test(section) ? "" : section);
+    return html.replace(/(<header class="hero">[\s\S]*?<\/header>)/, (_, hero) => hero + views.home);
+  }
+  if (name === "dictionary.html") return html.replace(/(<header class="hero">[\s\S]*?<\/header>)/, (_, hero) => hero + views.dictionaryIndex());
+  if (name === "collanguage.html") return html.replace('<article data-collanguage-collection></article>',
+    () => '<article data-collanguage-collection>' + views.collection + '</article>');
+  if (name === "space-discussion.html") return html.replace('<article data-space-discussion></article>',
+    () => '<article data-space-discussion>' + views.discussion + '</article>');
+  return html;
+}
