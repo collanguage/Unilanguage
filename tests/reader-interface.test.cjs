@@ -48,7 +48,7 @@ test("primary reader destinations distinguish localized pages from archive trans
     const guide = output.match(/<aside class="reader-guide".*?<\/aside>/s)?.[0];
     assert.match(guide, /lang="en"/, name);
     assert.match(guide, /lang="zh-Hans"/, name);
-    if (["index", "search", "protocol", "translation-protocol", "hypothesis-lab", "dictionary", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
+    if (["index", "search", "protocol", "translation-protocol", "hypothesis-lab", "dictionary", "semantic-mapper", "evidence-and-references", "data-foundation", "graph"].includes(page)) assert.match(output, /data-reader-full-page/, name);
     else assert.match(output, /译文以页面所示为准/, name);
   }
 });
@@ -220,4 +220,25 @@ test("Dictionary publication localizes every card renderer and retains normal se
   assert.match(pipeline, /法定地名登记/);
   assert.match(abhor, /term\("Author dialect observation"\)/);
   assert.match(search, /production\.mapperUrl\(entry\.primary_mapping\.source\.word,identity\)/);
+});
+
+test("Mapper publication keeps evidence states and adds localized source and pilot copy", async () => {
+  const { Script, runInNewContext } = require("node:vm");
+  const { integrateMapperMessages, integrateSpecialDictionaryCard } = await import("../scripts/integrate-site-interface.mjs");
+  const source = file => readFileSync(join(__dirname, "../js", file), "utf8");
+  const mapper = integrateMapperMessages(source("semantic-mapper.js"));
+  assert.doesNotThrow(() => new Script(mapper));
+  assert.match(mapper, /organ\/speech polysemy of Latin lingua/);
+  assert.match(mapper, /尚未验证为认知规律/);
+  const context = {};
+  runInNewContext(integrateSpecialDictionaryCard(source("second-pipeline.js"), "pipeline"), context);
+  const { entries } = require("../data/language-book.v1.0.json");
+  const pipeline = context.UnilanguageSecondPipeline;
+  for (const entry of entries.filter(pipeline.isPilot)) {
+    const html = pipeline.render(entry);
+    assert.match(html, /研究记录原文、来源与反向解释/);
+    assert.match(html, /证据状态/);
+    assert.match(html, /&quot;evidence&quot;/);
+    assert.doesNotMatch(html, /\[object Object\]/);
+  }
 });

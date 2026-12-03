@@ -598,6 +598,21 @@ async function run() {
     assert.equal(await methods.locator("#dictSearch").inputValue(), "abhor");
     await methods.locator("#dictSearch").fill("language");
     await dictionary.getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
+    const mapperEntries = require("../data/language-book.v1.0.json").entries;
+    for (const entry of mapperEntries) {
+      const params = new URLSearchParams({ q: entry.primary_mapping.source.word, domain: "legacy", legacyId: entry.id, ui: "zh-Hans" });
+      await methods.goto(base + "/semantic-mapper.html?" + params);
+      const card = methods.locator("#mapperResult");
+      await card.waitFor();
+      assert.equal(new URL(methods.url()).searchParams.get("legacyId"), entry.id);
+      assert.match(await card.innerText(), new RegExp(entry.id));
+      assert.doesNotMatch(await card.innerText(), /\[object Object\]/);
+    }
+    await methods.goto(base + "/semantic-mapper.html?ui=zh-Hans&q=language&domain=legacy&legacyId=" + mapperEntries.find(entry => entry.slug === "language").id);
+    await methods.locator("#mapperResult").getByText("映射摘要", { exact: true }).waitFor();
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await methods.locator("#mapperResult").getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
+    assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });

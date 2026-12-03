@@ -1,3 +1,4 @@
+import { localizeLegacyMapper } from "./reader-mapper-edition.mjs";
 import { localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
 import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
 import { productionReaderTranslations } from "./reader-production-translations.mjs";
@@ -312,7 +313,7 @@ export function integrateSiteInterface(name, html) {
         'placeholder="at, love, sky" data-reader-en="For example: at, love, sky" data-reader-zh="例如：在、爱、天空"');
   }
   if (name === "semantic-mapper.html") {
-    output = output.replace("<html ", "<html data-mapper-reader ")
+    output = output.replace("<html ", "<html data-mapper-reader data-reader-full-page ")
       .replace('href="#mapperResult"', 'href="#mapperForm"')
       .replace('id="mapperForm"', 'id="mapperForm" tabindex="-1"')
       .replace("Skip to results · 跳到结果", () => bilingual("Skip to lookup", "跳到查询"))
@@ -338,7 +339,12 @@ export function integrateSiteInterface(name, html) {
       .replace('<section id="mapperState"', () => '<p class="reader-explorer-link"><a href="book.html#explorer">' +
         bilingual("Compare entries and evidence in the Language Book Explorer", "在语言书浏览器中比较词条与证据") +
         '</a></p><section id="mapperState"')
-      .replace('<script src="js/semantic-mapper.js?', '<script defer src="js/semantic-mapper.js?');
+      .replace('placeholder="universe, universus, 斡, 涡, Namcha Barwa…"',
+        'placeholder="universe, universus, 斡, 涡, Namcha Barwa…" data-reader-en="For example: universe, universus, Namcha Barwa" data-reader-zh="例如：宇宙、斡、涡、南迦巴瓦"')
+      .replace("JavaScript is required · 需要 JavaScript", () => bilingual("JavaScript is required", "需要 JavaScript"))
+      .replace('The canonical dataset remains available at <a href="data/language-book.v1.0.json">language-book.v1.0.json</a>. · Canonical 数据仍可通过该 JSON 文件查看.',
+        () => '<a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") + '</a>')
+      .replace('<script src="js/semantic-mapper.js?',  '<script defer src="js/semantic-mapper.js?');
   }
   return output;
 }
@@ -391,11 +397,11 @@ export function integrateMapperMessages(source) {
   );
   const version = 'Language Book v${dataset?.dataset_version || "unavailable"} · ${published} published entries · ${sources.corpus ? production.activeRecords(sources.corpus).length : "unavailable"} separate production candidates (candidate / not_published)';
   if (!source.includes(version)) throw new Error("Mapper dataset status changed");
-  return source.replace("ui.version.textContent", "ui.version.innerHTML").replace(version, () => bilingual(
+  return localizeLegacyMapper(source.replace("ui.version.textContent", "ui.version.innerHTML").replace(version, () => bilingual(
     'Language Book version: ${escapeHtml(dataset?.dataset_version || "unavailable")} · ${published} published entries · separate production candidates: ${sources.corpus ? production.activeRecords(sources.corpus).length : "unavailable"} (unpublished)',
     '语言书版本：${escapeHtml(dataset?.dataset_version || "不可用")} · 已发表词条 ${published} 条 · 独立生产候选：${sources.corpus ? production.activeRecords(sources.corpus).length : "不可用"}（未发表）',
     templateText,
-  ));
+  )), bilingual);
 }
 
 

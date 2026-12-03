@@ -1,3 +1,4 @@
+import { pipelineProse } from "./reader-pipeline-translations.mjs";
 import { legacyMeaningsEnglish } from "./reader-legacy-meaning-translations.mjs";
 
 const terms = {
@@ -11,6 +12,10 @@ const terms = {
   "Author-attested": "作者报告", "Independent evidence": "独立证据",
   Entry: "词条", Mapping: "映射", Level: "层级", "Historical relation": "历史关系",
   "Literary layer": "文学层", "Read entry": "阅读词条", "Open in Mapper": "在语义映射器中打开",
+  "Evidence Status": "证据状态", "Evidence boundaries": "证据边界",
+  "Original research record, sources and counterinterpretation": "研究记录原文、来源与反向解释",
+  "Full entry and literary layers": "完整词条与文学层", "Proper-name identity; Featured lexical mapping: Not applicable": "专名身份；词汇精选映射不适用",
+  Interpretive: "解释性", "Tested-Inconclusive": "已检验，无法判断", Literary: "文学性",
   Published: "已发表", Reviewed: "已审核", Draft: "草稿", Candidate: "候选",
   Supported: "有依据支持", Unrated: "未评级", Pending: "待定", "Not claimed": "未提出主张",
   "Not present": "未收录", "Preserved from legacy note": "保留自旧笔记",
@@ -135,5 +140,31 @@ export function localizeSpecialDictionaryCard(source, engine, bilingual) {
     }
   }
   out.replace(source.slice(before.length), card.value());
+  return engine === "pipeline" ? localizePipelineMapper(out.value(), bilingual) : out.value();
+}
+
+function localizePipelineMapper(source, bilingual) {
+  const out = editor(source);
+  const helpers = ' const pipelineProse = ' + JSON.stringify({ ...secondPipelineNotes, ...pipelineProse }) + ';\n' +
+    ' const prose = (en, zh) => { const translated = pipelineProse[en];' +
+    ' return Array.isArray(translated) ? pair(...translated) : pair(en, translated || zh || en); };\n';
+  out.replace(" function render(e,prefix", helpers + " function render(e,prefix");
+  const substitutions = [
+    ["'Proper-name identity; Featured lexical mapping: Not applicable'", 'term("Proper-name identity; Featured lexical mapping: Not applicable")'],
+    ["'Featured Mapping: Pending';", 'term("Featured Mapping: Pending");'],
+    ["`Featured Candidate: ", '`${term("Featured Candidate")}: '],
+    ["${esc(a.relation)}", "${prose(a.relation)}"],
+    ["${esc(a.status)} · Historical Relation: Not claimed", '${term(a.status)} · ${term("Historical relation")}: ${term("Not claimed")}'],
+    ["${esc(n.en)}", '${prose(n.en, n["zh-Hans"])}'],
+    ["<strong>Standard Meaning / Identity</strong>", '<strong>${term("Standard Meaning / Identity")}</strong>'],
+    ["Evidence Status: ${esc(e.mapping_status)}", '${term("Evidence Status")}: ${term(e.mapping_status)}'],
+    ["(entry mapping only). Featured selection is editorial, not an evidence grade. Pending is a valid research result.", bilingual(
+      "(entry mapping only). Featured selection is editorial. Pending is a valid research result.",
+      "（仅指词条映射）。精选由编辑选定，证据单独评级。待定是有效的研究结果。")],
+    ["Evidence boundaries / 证据边界", '${term("Evidence boundaries")}'],
+    ["Research / Evidence / Counterinterpretation", '${term("Original research record, sources and counterinterpretation")}'],
+    ["Full entry and literary layers →", '${term("Full entry and literary layers")} →'],
+  ];
+  for (const [old, value] of substitutions) out.replace(old, value);
   return out.value();
 }
