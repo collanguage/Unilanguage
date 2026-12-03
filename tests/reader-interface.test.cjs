@@ -323,3 +323,28 @@ test("FIL preserves five independent candidate or control assessments and archiv
   assert.match(html, /语音对照／已驳回/);
   assert.match(html, /Sound control \/ rejected/);
 });
+
+test("the public discussion manifest feeds the Dictionary without admitting suggestions as reviewed entries", async () => {
+  const { renderDiscussionIndex } = await import("../scripts/reader-discussion-index.mjs");
+  const index = { discussions: [{
+    id: "test-topic", public_credit: "Example public byline", public_source: "https://example.org/discussion",
+    title: { en: "Example topic", "zh-Hans": "示例主题" },
+    summary: { en: "Example public summary", "zh-Hans": "示例公开摘要" },
+  }], vocabulary_suggestions: [{
+    id: "test-form", discussion_id: "test-topic", status: "pending_review", form: "example",
+    proposed_sense: { en: "Example meaning", "zh-Hans": "示例义项" },
+  }] };
+  const text = (en, zh) => en + "｜" + zh;
+  const render = () => renderDiscussionIndex(index, [], text, value => value);
+  const output = render();
+  assert.match(output.discussions, /Example public byline/);
+  assert.match(output.suggestions, /href="#discussion-test-topic"/);
+  assert.match(output.vocabulary, /space-discussion\.html#suggestion-test-form/);
+  assert.match(output.vocabulary, /Pending review｜待审核/);
+  assert.doesNotMatch(output.vocabulary, /words\//);
+  index.vocabulary_suggestions[0].status = "reviewed";
+  assert.throws(render, /Invalid pending vocabulary suggestion/);
+  index.vocabulary_suggestions[0].status = "pending_review";
+  index.discussions[0].public_source = "javascript:alert(1)";
+  assert.throws(render, /Invalid public discussion record/);
+});

@@ -1,8 +1,10 @@
+import { renderDiscussionIndex } from "./reader-discussion-index.mjs";
 import { readFileSync } from "node:fs";
 
 const read = name => JSON.parse(readFileSync(new URL("../data/" + name, import.meta.url), "utf8"));
 const { entries } = read("language-book.v1.0.json");
 const { records } = read("candidates/production-corpus.v0.1.json");
+const discussionManifest = read("space-discussion-index.v1.json");
 const author = "Jinkai Liu";
 const bookStates = {
   Published: ["Published", "已发表"],
@@ -27,6 +29,8 @@ export function readerCollections(bilingual, escapeHtml) {
   const heading = (level, en, zh) => "<h" + level + ">" + text(en, zh) + "</h" + level + ">";
   const sectionLink = (href, en, zh) => "<li>" + link(href, en, zh) + "</li>";
 
+  const discussionFeed = renderDiscussionIndex(discussionManifest, entries, bilingual, escapeHtml);
+
   const form = entry => escapeHtml(entry.primary_mapping.source.word);
   const entryLink = entry => '<a href="' + escapeHtml(entry.page) + '">' + form(entry) + "</a>";
   const collection = '<header class="hero">' + heading(1, "Collanguage", "通语") +
@@ -45,12 +49,13 @@ export function readerCollections(bilingual, escapeHtml) {
     prose("Community discussion index · Unilanguage site editors", "社区讨论汇总 · Unilanguage 站点编辑") +
     prose("This index is for publicly shareable discussion about the Space Language Initiative and its vocabulary or symbols. Entries will identify their contributor and public source when available.", "此处汇集可以公开分享的航天共通语言计划讨论，包括词汇及符号。收录时会注明可公开的贡献者署名及来源。") + '</header>' +
     '<section class="section" id="community-discussions">' + heading(2, "Public discussions", "公开讨论") +
-    prose("No attributed community discussions have been recorded in this index yet. The links below lead to project materials for discussion.", "目前尚未收录有署名的社区讨论。下方链接指向可供讨论的项目资料。") +
+    (discussionFeed.discussions || prose("No attributed community discussions have been recorded in this index yet. The links below lead to project materials for discussion.", "目前尚未收录有署名的社区讨论。下方链接指向可供讨论的项目资料。")) +
     '<ul>' + sectionLink("space-language.html#symbol-lab", "Symbol Creation Lab", "共通符号创造实验室") +
     sectionLink("space-language.html#heritage", "Symbol Heritage Registry", "符号遗产登记库") +
     sectionLink("collanguage.html", "Collanguage author collection", "通语作者词汇集") + '</ul></section>' +
     '<section class="section" id="suggestions">' + heading(2, "Vocabulary suggestions awaiting review", "待审核词汇建议") +
-    prose("No community vocabulary suggestions are indexed yet. Suggestions remain separate from Language Book entries and research evidence until individually reviewed.", "目前尚未收录社区词汇建议。建议单独登记，经逐条审核后才能进入相应词条或证据记录。") +
+    (discussionFeed.suggestions || prose("No community vocabulary suggestions are indexed yet.", "目前尚未收录社区词汇建议。")) +
+    prose("Suggestions remain separate from Language Book entries and research evidence until individually reviewed.", "建议单独登记，经逐条审核后才能进入相应词条或证据记录。") +
     '<p>' + link("dictionary.html#discussion-index", "See how the Dictionary identifies discussion suggestions", "查看词典中讨论建议的分类") + '</p></section>' +
     '<section class="section" id="participation">' + heading(2, "How to take part", "如何参与") +
     prose("The site currently provides a read-only index. You can work offline and discuss findings in a public venue of your choice. You can cite a specific entry URL, state the sense or symbol you are discussing, and identify your sources and uncertainty.", "本站目前提供只读索引。你可以离线开展练习，并自主选择公开场合讨论。请附上具体词条链接，说明所讨论的义项或符号，并注明出处及不确定之处。") +
@@ -75,7 +80,8 @@ export function readerCollections(bilingual, escapeHtml) {
         return '<li data-index-candidate="' + escapeHtml(record.candidate_id) + '"><a href="' +
           escapeHtml("semantic-mapper.html?" + params) + '">' + escapeHtml(record.source_word) + "</a></li>";
       }).join("") + '</ul></section><section id="discussion-index">' + heading(2, "Community vocabulary suggestions", "社区词汇建议") +
-      prose("No suggestions are listed. Reviewed entries and unpublished candidates have their own indexes above.", "目前暂无已收录的建议。已审核词条及未发表候选分别列于上方索引。") +
+      (discussionFeed.vocabulary || prose("No suggestions are listed.", "目前暂无已收录的建议。")) +
+      prose("Reviewed entries and unpublished candidates have their own indexes above.", "已审核词条及未发表候选分别列于上方索引。") +
       '<p>' + link("space-discussion.html#suggestions", "Space Language Discussion suggestions", "航天语言讨论版的词汇建议") + '</p></section></details>';
   }
 
