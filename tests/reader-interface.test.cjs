@@ -348,3 +348,50 @@ test("the public discussion manifest feeds the Dictionary without admitting sugg
   index.discussions[0].public_source = "javascript:alert(1)";
   assert.throws(render, /Invalid public discussion record/);
 });
+
+test("CONVENT retains each historical stage, control and archived source in both editions", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const route = "words/convent.html";
+  const source = readFileSync(join(__dirname, "..", route), "utf8");
+  const output = integrateSiteInterface(route, source);
+  for (const locale of ["en", "zh-Hans"]) {
+    const edition = output.split('<article class="reader-word-full" data-reader-copy lang="' + locale + '">')[1];
+    assert.ok(edition);
+    const research = edition.split('id="reading-' + locale + '-research-evidence"')[1].split("</tbody>")[0];
+    assert.equal((research.match(/<tr>/g) || []).length, 6);
+    for (const form of ["会 huì", "聚 jù", "合 hé", "困 kùn", "修道院 xiūdàoyuàn"]) assert.ok(research.includes(form));
+    assert.match(edition, /conventio/);
+    assert.match(edition, /convenire/);
+  }
+  assert.match(output, /获批范围限于有条件实施/);
+  assert.match(output, /id="research-evidence"/);
+  assert.match(output, /id="word-source-archive"/);
+});
+
+test("Mapper stage cards retain forms and evidence status while offering a translated decision", async () => {
+  const { runInNewContext } = require("node:vm");
+  const { integrateDiachronicReader } = await import("../scripts/integrate-site-interface.mjs");
+  const source = readFileSync(join(__dirname, "..", "js", "diachronic-mapping.js"), "utf8");
+  const sandbox = {};
+  runInNewContext(integrateDiachronicReader(source), sandbox);
+  const render = slug => sandbox.UnilanguageDiachronic.renderCards(data.entries.find(x => x.slug === slug), "words/" + slug + ".html#research");
+  const convent = render("convent");
+  assert.equal((convent.match(/data-stage="CV2"/g) || []).length, 2);
+  assert.match(convent, /仅进入语义候选短名单，精选映射仍待定/);
+  assert.match(convent, /语音：/);
+  assert.match(convent, /未评估/);
+  assert.match(convent, /words\/convent\.html#research/);
+  assert.match(render("abandon"), /Old French pronunciation is still pending/);
+  const mapper = sandbox.UnilanguageDiachronic;
+  for (const entry of data.entries.filter(mapper.isPilot)) {
+    const model = entry.diachronic_semantic_mapping;
+    const cards = render(entry.slug);
+    for (const card of model.display_selection.stage_cards) {
+      const mapping = model.mappings.find(item => item.stage_mapping_id === card.stage_mapping_ref);
+      const candidate = mapping.candidates.find(item => item.candidate_id === card.candidate_ref);
+      const reason = candidate?.decision_reason || mapping.search.stop_reason;
+      assert.ok(reason, entry.slug);
+      assert.doesNotMatch(cards, new RegExp("<p>" + reason.replace(/[.*+?^\${}()|[\]\\]/g, "\\$&") + "</p>"), entry.slug);
+    }
+  }
+});
