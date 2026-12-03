@@ -1,3 +1,4 @@
+import { filWordEdition } from "./reader-fil-word-edition.mjs";
 import { hasPipelineWordEdition, pipelineWordEdition } from "./reader-pipeline-word-editions.mjs";
 import { hasStructuralWordEdition, structuralWordEdition } from "./reader-structural-word-editions.mjs";
 import { applyReaderCollections, readerCollections } from "./reader-collections.mjs";
@@ -284,7 +285,8 @@ export function integrateSiteInterface(name, html) {
   }
   if (word) {
     const fullEdition = hasStructuralWordEdition(word.slug) ? structuralWordEdition :
-      hasPipelineWordEdition(word.slug) ? pipelineWordEdition : null;
+      hasPipelineWordEdition(word.slug) ? pipelineWordEdition :
+      word.slug === "fil" ? archive => filWordEdition(archive, escapeHtml) : null;
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
       .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
         opener + navigation + renderReaderWord(word, escapeHtml, Boolean(fullEdition)) +

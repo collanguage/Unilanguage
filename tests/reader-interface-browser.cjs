@@ -643,6 +643,13 @@ async function run() {
     assert.equal(await methods.locator("#word-source-archive").evaluate(element => element.open), true);
     await methods.getByRole("button", { name: "English", exact: true }).click();
     await aboveBody.getByRole("heading", { name: "ABOVE full entry", exact: true }).waitFor();
+    await methods.goto(base + "/words/fil.html?ui=zh-Hans");
+    const threadEntry = methods.locator(".reader-word-full:visible");
+    await threadEntry.getByRole("heading", { name: "FIL 词条正文", exact: true }).waitFor();
+    await threadEntry.getByRole("link", { name: "研究与证据", exact: true }).first().click();
+    assert.equal(await methods.locator("#reading-zh-Hans-research-evidence tbody tr:visible").count(), 5);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await threadEntry.getByRole("heading", { name: "FIL full entry", exact: true }).waitFor();
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });

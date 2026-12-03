@@ -306,3 +306,20 @@ test("WATER and FIGURE full readers preserve research boundaries and the source 
     assert.ok(result.includes(source.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/)[0]));
   }
 });
+
+test("FIL preserves five independent candidate or control assessments and archival evidence anchors", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const path = "words/fil.html";
+  const source = readFileSync(join(__dirname, "..", path), "utf8");
+  const html = integrateSiteInterface(path, source);
+  for (const locale of ["en", "zh-Hans"]) {
+    const table = html.match(new RegExp('id="reading-' + locale + '-research-evidence"[^>]*>[\\s\\S]*?</tbody>'))[0];
+    assert.equal((table.match(/<th scope="row">/g) || []).length, 5);
+    assert.match(table, /肥 féi/);
+    assert.match(table, /细丝 xì sī/);
+  }
+  assert.match(html, /id="research-evidence"/);
+  assert.match(html, /id="word-source-archive"/);
+  assert.match(html, /语音对照／已驳回/);
+  assert.match(html, /Sound control \/ rejected/);
+});
