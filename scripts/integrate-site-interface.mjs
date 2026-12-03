@@ -1,3 +1,5 @@
+import { hasPipelineWordEdition, pipelineWordEdition } from "./reader-pipeline-word-editions.mjs";
+import { hasStructuralWordEdition, structuralWordEdition } from "./reader-structural-word-editions.mjs";
 import { applyReaderCollections, readerCollections } from "./reader-collections.mjs";
 import { localizeLegacyMapper } from "./reader-mapper-edition.mjs";
 import { localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
@@ -281,10 +283,13 @@ export function integrateSiteInterface(name, html) {
       () => '<footer class="site-footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
   }
   if (word) {
+    const fullEdition = hasStructuralWordEdition(word.slug) ? structuralWordEdition :
+      hasPipelineWordEdition(word.slug) ? pipelineWordEdition : null;
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
       .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
-        opener + navigation + renderReaderWord(word, escapeHtml) +
-        '<details class="section reader-source" data-reader-fragment-source><summary>' +
+        opener + navigation + renderReaderWord(word, escapeHtml, Boolean(fullEdition)) +
+        (fullEdition ? fullEdition(original, word.slug) : "") +
+        '<details id="word-source-archive" class="section reader-source" data-reader-fragment-source><summary>' +
         bilingual("Read the original archived entry", "查看存档词条原文") + "</summary>" +
         original + "</details></main>");
   }

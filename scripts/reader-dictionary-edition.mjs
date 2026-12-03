@@ -1,3 +1,4 @@
+import { localizeAbhorMapper } from "./reader-abhor-mapper.mjs";
 import { pipelineProse } from "./reader-pipeline-translations.mjs";
 import { legacyMeaningsEnglish } from "./reader-legacy-meaning-translations.mjs";
 
@@ -9,7 +10,7 @@ const terms = {
   "Featured Candidate": "精选候选", "Standard Meaning / Identity": "通用译义／身份",
   "Proper-name identity": "专名身份", "Modern Standard Mapping": "现代标准语义",
   "Historical stage": "历史阶段", "Author dialect observation": "作者方言观察",
-  "Author-attested": "作者报告", "Independent evidence": "独立证据",
+  "Author-attested": "作者报告", "Author-attested Dialect Usage": "作者报告的方言用法", "Pending identification": "待确认", Low: "低", "Independent evidence": "独立证据",
   Entry: "词条", Mapping: "映射", Level: "层级", "Historical relation": "历史关系",
   "Literary layer": "文学层", "Read entry": "阅读词条", "Open in Mapper": "在语义映射器中打开",
   "Evidence Status": "证据状态", "Evidence boundaries": "证据边界",
@@ -140,7 +141,7 @@ export function localizeSpecialDictionaryCard(source, engine, bilingual) {
     }
   }
   out.replace(source.slice(before.length), card.value());
-  return engine === "pipeline" ? localizePipelineMapper(out.value(), bilingual) : out.value();
+  return engine === "pipeline" ? localizePipelineMapper(out.value(), bilingual) : localizeAbhorMapper(out.value(), bilingual);
 }
 
 function localizePipelineMapper(source, bilingual) {

@@ -611,7 +611,7 @@ async function run() {
     await methods.goto(base + "/semantic-mapper.html?ui=zh-Hans&q=language&domain=legacy&legacyId=" + mapperEntries.find(entry => entry.slug === "language").id);
     await methods.locator("#mapperResult").getByText("映射摘要", { exact: true }).waitFor();
     await methods.getByRole("button", { name: "English", exact: true }).click();
-    await methods.locator("#mapperResult").getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
+    await methods.locator("#mapperResult .lexical-meaning").getByText(/organ\/speech polysemy of Latin lingua/).waitFor();
     assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
     await methods.goto(base + "/index.html?ui=zh-Hans");
     assert.equal(await methods.locator('main a[href$="words/new.html"], main a[href$="words/horizon.html"], main a[href$="words/abhor.html"], main a[href$="words/horse.html"]').count(), 0);
@@ -634,6 +634,15 @@ async function run() {
     await methods.getByRole("heading", { name: "Space Language Discussion", exact: true }).waitFor();
     await methods.reload();
     await methods.getByRole("heading", { name: "Space Language Discussion", exact: true }).waitFor();
+    await methods.goto(base + "/words/above.html?ui=zh-Hans");
+    const aboveBody = methods.locator(".reader-word-full:visible");
+    await aboveBody.getByRole("heading", { name: "ABOVE 词条正文", exact: true }).waitFor();
+    assert.equal(await aboveBody.locator(".word-section").count(), 10);
+    await aboveBody.getByText("研究／证据／反向解释", { exact: true }).click();
+    await aboveBody.getByRole("link", { name: "查看原始结构化研究记录" }).click();
+    assert.equal(await methods.locator("#word-source-archive").evaluate(element => element.open), true);
+    await methods.getByRole("button", { name: "English", exact: true }).click();
+    await aboveBody.getByRole("heading", { name: "ABOVE full entry", exact: true }).waitFor();
     await methods.close();
 
     const withoutScripts = await browser.newPage({ javaScriptEnabled: false });

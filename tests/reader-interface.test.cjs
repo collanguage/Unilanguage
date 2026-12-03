@@ -264,3 +264,45 @@ test("author ownership, automatic dictionary index, and discussion are independe
   assert.match(discussion, /No attributed community discussions/);
   assert.doesNotMatch(discussion, /<form\b/);
 });
+
+test("structured full word editions retain all ten sections and their complete archival research objects", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  for (const [slug, historicalForm, reference] of [
+    ["above", "abufan", "REF-MW-ABOVE"], ["form", "furme", "REF-MW-FARM"],
+    ["press", "premere", "REF-CNRTL-PRESSER"], ["sign", "signum", "REF-CNRTL-COGNITION"],
+  ]) {
+    const page = "words/" + slug + ".html";
+    const source = readFileSync(join(__dirname, "..", page), "utf8");
+    const result = integrateSiteInterface(page, source);
+    const editions = [...result.matchAll(/<article class="reader-word-full" data-reader-copy lang="([^"]+)">([\s\S]*?)<\/article>/g)];
+    assert.equal(editions.length, 2, slug);
+    for (const [, locale, edition] of editions) {
+      assert.equal((edition.match(/<section class="word-section section">/g) || []).length, 10, slug + " " + locale);
+      assert.ok(edition.includes(historicalForm), slug);
+      assert.ok(edition.includes(reference), slug);
+      assert.match(edition, /href="#word-source-archive"/);
+    }
+    assert.match(editions[1][2], /中国大陆纸本证据仍待核/);
+    assert.ok(result.includes(source.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/)[0]));
+  }
+});
+
+test("WATER and FIGURE full readers preserve research boundaries and the source record", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  for (const [slug, sectionCount, sourceId, scope] of [
+    ["water", 4, "SRC-EXP-002-PRIMARY", "结论不确定"],
+    ["figure", 3, "REF-CNRTL-FIGURE", "理解及结构恢复实验仍待核"],
+  ]) {
+    const page = "words/" + slug + ".html";
+    const source = readFileSync(join(__dirname, "..", page), "utf8");
+    const result = integrateSiteInterface(page, source);
+    const editions = [...result.matchAll(/<article class="reader-word-full" data-reader-copy lang="([^"]+)">([\s\S]*?)<\/article>/g)];
+    assert.equal(editions.length, 2);
+    for (const [, locale, edition] of editions) {
+      assert.equal((edition.match(/<section\b/g) || []).length, sectionCount, slug + " " + locale);
+      assert.ok(edition.includes(sourceId), slug);
+    }
+    assert.ok(editions[1][2].includes(scope), slug);
+    assert.ok(result.includes(source.match(/<pre\b[^>]*>[\s\S]*?<\/pre>/)[0]));
+  }
+});

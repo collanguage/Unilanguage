@@ -18,7 +18,6 @@ const terms = {
   "Author-proposed / Cognitive association": "作者提议／认知关联",
   "not linked": "未关联", "A–Z": "按字母顺序", "Stroke order": "按笔画顺序",
   "production candidate": "生产候选", "standard-translation": "通用译义",
-  "Chinese · 中文": "中文", "English · 英文": "英语", "French · Français": "法语",
   "Candidate / scoped comparison; legacy observations in Research": "候选／限定比较；旧观察保留于研究资料",
   "Layered: Established + Interpretive": "分层：已确立＋解释性",
   "Reviewed comparison; Featured Pending": "比较已审核；精选映射待定",
@@ -98,6 +97,10 @@ export function localizeLegacyMapper(source, bilingual) {
   source = source.replace(original, () => [
     "const readerTerms = " + JSON.stringify(Object.fromEntries([
       ...Object.entries(terms).map(([en, zh]) => [en, bilingual(en, zh)]),
+      ["English｜英语", bilingual("English", "英语")],
+      ["中文｜Chinese", bilingual("Chinese", "中文")],
+      ["Français｜法语", bilingual("French", "法语")],
+      ["新华字典式笔画序", bilingual("Xinhua-style stroke order", "按新华字典式笔画序")],
       ...semanticStructureTranslations.map(([key, [en, zh]]) => [key, bilingual(en, zh)]),
       ...[...originalChineseStructures].map(([zh, en]) => [zh, bilingual(en, zh)]),
     ])) + ";",
@@ -113,6 +116,7 @@ export function localizeLegacyMapper(source, bilingual) {
   source = source.replace("localized(mapping.meaning)", 'localized({ ...mapping.meaning, en: englishMeanings[entry.slug] || mapping.meaning.en })');
   source = source.replaceAll(/\${escapeHtml\((track\.(?:status|confidence)|item\.(?:status|confidence|primitive)|(?:literature|entry\.semantic_structure|entry\.source)\.status|mapping\.(?:source|target)\.language|group\.(?:label|sortLabel)|entry\.entry_status|value|name)\)}/g,
     (_, field) => '${term(' + field + ')}');
+  source = source.replace('${escapeHtml(entry.semantic_structure.relation)}', '${term(entry.semantic_structure.relation)}');
   source = source.replaceAll('${escapeHtml(item.status || "Not evaluated")}', '${term(item.status || "Not evaluated")}')
     .replaceAll('${escapeHtml(item.confidence || "Unknown")}', '${term(item.confidence || "Unknown")}');
   return source;

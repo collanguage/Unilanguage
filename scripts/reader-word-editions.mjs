@@ -19,7 +19,7 @@ const labels = [
   ["Mapping level", "映射等级"], ["Historical relation", "历史关系"],
 ];
 
-export function renderReaderWord(entry, escapeHtml) {
+export function renderReaderWord(entry, escapeHtml, hasFullEdition = false) {
   const e = escapeHtml;
   const fields = [entry.entry_status, entry.mapping_status, entry.mapping_level, entry.historical_relation_status];
   const map = entry.primary_mapping;
@@ -46,8 +46,8 @@ export function renderReaderWord(entry, escapeHtml) {
       '<p><strong>' + t("Recorded primary mapping", "已记录的主要映射") + '</strong> · ' +
       e(map.source.word) + " → " + e(map.target.word) + '</p><dl class="reader-record-status">' + rows + '</dl>' +
       "<h2>" + t("Evidence status by category", "各类别的证据状态") + "</h2><ul>" + tracks + "</ul>" +
-      "<p>" + t("The overview uses the recorded gloss, evidence summaries and statuses. The archived entry below preserves the detailed research, sources and author’s text in their original languages.",
-        "导览采用已收录的释义、证据摘要和状态。下方存档词条保留详细研究、来源和作者原文。") + "</p>" +
+      "<p>" + (hasFullEdition ? t("The full reading edition and original archive follow this overview.", "下方提供词条正文阅读版和原文存档。") : t("The overview uses the recorded gloss, evidence summaries and statuses. The archived entry below preserves the detailed research, sources and author’s text in their original languages.",
+        "导览采用已收录的释义、证据摘要和状态。下方存档词条保留详细研究、来源和作者原文。")) + "</p>" +
       '<p><a href="../book.html#explorer">' + t("Open Language Book Explorer", "打开语言书浏览器") + '</a></p></article>';
   }).join("\n");
 }
