@@ -48,3 +48,38 @@ diachronicReasons.push(
   ["不取 bēi 背负义；不把字母 a 的名称当 aback 发音；OC另见专项; Featured Mapping: Pending。背仅比较历史空间／back成分；蒙仅为突发失措子义候选。Pending是有效研究结果，不是页面错误。", "Excludes bēi in the sense of carrying on the back. The letter name a is not used as the pronunciation of aback. See the separate Old Chinese analysis. Featured mapping is Pending. 背 compares only the historical spatial/back component. 蒙 is a candidate only for the sudden loss of composure. Pending is a valid research result."],
   ["排除méng覆盖、měng蒙古与欺骗/瞎猜；不推成永久无知或必定昏迷; Featured Mapping: Pending。背仅比较历史空间／back成分；蒙仅为突发失措子义候选。Pending是有效研究结果，不是页面错误。", "Excludes méng meaning cover, měng as in Mongolia, and the deception or guessing senses. There is no inference of permanent ignorance or inevitable loss of consciousness. Featured mapping is Pending. 背 compares only the historical spatial/back component. 蒙 is a candidate only for the sudden loss of composure. Pending is a valid research result."],
 );
+
+export const featuredReasons = [
+  ["Featured 斡 wò 只绑定 TURN 历史成分；Semantic Fit direct，Phonetic Fit not evaluated。宇+宙为独立 Structural-Semantic Mapping。", "Featured 斡 wò applies only to the historical TURN component. Semantic Fit is direct and Phonetic Fit is not evaluated. 宇+宙 is an independent structural-semantic mapping."],
+  ["man ↔ 男 nán 比较现代男性义；语义强于声音。M–N 是独立待验证假说，不归入 b-p-m-f 或 d-t-n-l。", "man ↔ 男 nán compares the modern male sense, with stronger semantic than phonetic fit. M–N is an independent hypothesis awaiting testing, outside the b-p-m-f and d-t-n-l groups."],
+  ["沿用整词 LET GO / RELEASE → 放的编辑选择（Low）。声音只比较 abandon 词中 /b/ 与 fàng 起音；不是整词同音，也不涵盖全部现代义。历史 bandon 的权力义另列。", "The editorial whole-word choice LET GO / RELEASE → 放 remains Low. Only medial /b/ in abandon is compared with the onset of fàng. The comparison does not establish whole-word homophony or cover all modern senses. Historical bandon in the authority sense is recorded separately."],
+  ["Modern abbey = 修道院；historical abbā = father → 爸 bà Candidate。历史来源音值 Pending，不能把转写当 IPA。父／爹／爷分读义留 Research，阿比 Pending。", "Modern abbey means 修道院. Historical abbā ‘father’ → 爸 bà is a candidate. Historical source sounds are pending, and transcription is not treated as IPA. The readings and senses of 父／爹／爷 remain research, and 阿比 is pending."],
+  ["动词缩写／缩短独立记录；Featured 瘪 biě 只比较 brev-/brevi-，为 D / Low 音义＋认知候选，不是整词译法。纸本辞书 Pending。", "The verb senses abbreviate or shorten are recorded independently. Featured 瘪 biě compares only with brev-/brevi- as a D / Low phonetic-semantic and cognitive candidate. Whole-word translation and print-dictionary verification are separate, with the latter still pending."],
+  ["名词缩略形式／结果独立记录；Featured 瘪 biě 只比较 brev-/brevi-，为 D / Low 音义＋认知候选，不是整词译法。纸本辞书 Pending。", "The shortened form or result, a noun sense, is recorded independently. Featured 瘪 biě compares only with brev-/brevi- as a D / Low phonetic-semantic and cognitive candidate. Whole-word translation and print-dictionary verification are separate, with the latter still pending."],
+  ["沿用 historical-unit dic-/dicāre → 啼（D / Low）。啼为哭叫／鸣叫，只构成宽泛发声联系，不等于 DECLARE，也不是整个 abdicate 的译词。现代退位义独立保留。", "The historical-unit candidate dic-/dicāre → 啼 remains D / Low. 啼 means cry or call, with only a broad vocal association. It is not equivalent to DECLARE or to the whole word abdicate. The modern 退位 sense remains independent."],
+  ["沿用词族 ERR / ERROR 的错误义 → 讹（C / Low），声音只检验现代英语 err。它是词族比较分支，不是 aberrant 必经祖先；讹不是整个形容词的标准翻译。", "The family ERR / ERROR → 讹 comparison for the error sense remains C / Low. Only modern English err was assessed for sound. This is a comparative branch of the family and need not be an ancestor of aberrant. 讹 is outside the standard translation of the complete adjective."],
+  ["沿用火的情绪／方言候选（D / Low），不是现代标准译词。作者报告与独立方言证据分开；独立证据、地域仍 Pending。声音仅比较现代 -hor 与普通话 huǒ，不代表方言实录。", "火 remains an affective or dialect candidate at D / Low, outside the modern standard translation. Author testimony and independent dialect evidence are separate. The latter and the region remain pending. Modern -hor is compared only with Mandarin huǒ, without a dialect recording claim."],
+  ["Featured 划 huà 仅比较 historical horizein 的界定动作；Candidate，历史声音未评分。Standard Translation 地平线。火仅为 Secondary Cultural / Visual / Literary Association；旧 D/20 分不转给划。", "Featured 划 huà is limited to comparing the delimiting action of historical horizein. Its status is Candidate and historical sound is unscored. Standard translation: 地平线. 火 is solely a secondary cultural, visual or literary association. Its former D/20 score does not transfer to 划."],
+  ["Featured 马 mǎ 保留标准动物义。马→午是生肖／地支配属；午→火是另一五行分类。文化链 Candidate / D / Low，与 horse↔火弱声音观察分开；文化加分为零。", "Featured 马 mǎ retains the standard animal sense. 马→午 pairs a zodiac animal with an earthly branch. 午→火 is a separate five-phase classification. The cultural chain is Candidate / D / Low, independent of the weak horse↔火 sound observation; the cultural score contribution is zero."],
+];
+
+export const featuredLabels = [
+  ["Limited Cognitive / Phonetic-Semantic Candidate", "有限范围的认知／语音—语义候选"],
+  ["Historical-unit Phonetic-Semantic Candidate", "历史单位语音—语义候选"],
+  ["Whole-word Phonetic-Semantic Candidate", "整词语音—语义候选"],
+  ["Structural-Semantic Candidate", "结构—语义候选"],
+  ["Whole-word mapping · 整词映射 · LET GO / RELEASE → 放 · b ↔ f Candidate",
+    "整词映射 · LET GO／RELEASE → 放 · b ↔ f 候选", "Whole-word mapping · LET GO / RELEASE → 放 · b ↔ f Candidate"],
+  ["Featured Cognitive / Transformation Mapping Candidate｜特色认知／转换映射候选 · D / Low",
+    "精选认知／转换映射候选 · D 级／低", "Featured Cognitive / Transformation Mapping Candidate · D / Low"],
+  ["Featured Historical-unit Phonetic-Semantic Candidate｜特色历史单位音义候选 · D / Low",
+    "精选历史单位语音—语义候选 · D 级／低", "Featured Historical-unit Phonetic-Semantic Candidate · D / Low"],
+  ["Featured phonetic-semantic candidate · 特色音义候选", "精选语音—语义候选", "Featured phonetic-semantic candidate"],
+  ["Featured Historical-unit Phonetic-Semantic Candidate · basis: ERR / ERROR ↔ 讹（错误义；非整词翻译） · C / Low",
+    "精选历史单位语音—语义候选 · 基础：ERR／ERROR ↔ 讹（错误义，整词译义另列） · C 级／低",
+    "Featured Historical-unit Phonetic-Semantic Candidate · ERR / ERROR ↔ 讹 in the error sense only · C / Low"],
+  ["Featured Phonetic-Semantic / Dialectal-Affective Candidate · Low confidence · Level D", "精选语音—语义／方言情绪义候选 · 低置信度 · D 级"],
+  ["Featured Historical-unit Semantic-Structural Candidate", "精选历史单位语义—结构候选"],
+  ["Editorially Featured Standard / Modern Lexical Mapping", "编辑精选的通用／现代词汇映射"],
+  ["Featured intermediary semantic-bridge Candidate", "精选中介语义桥候选"],
+];

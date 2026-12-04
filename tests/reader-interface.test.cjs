@@ -407,6 +407,11 @@ test("Mapper stage cards retain forms and evidence status while offering a trans
   assert.match(render("montrer"), /法兰西学院记录的拼式自 1740 年沿用至今/);
   assert.match(render("marchand"), /商人／经销者（名词）/);
   const mapper = sandbox.UnilanguageDiachronic;
+  for (const entry of data.entries.filter(mapper.featured)) {
+    const result = mapper.renderFeatured(entry);
+    assert.match(result, /class="featured-mapping-label"><span data-reader-text>/, entry.slug);
+    assert.match(result, /class="featured-boundary"><span data-reader-text>/, entry.slug);
+  }
   for (const entry of data.entries.filter(mapper.isPilot)) {
     const model = entry.diachronic_semantic_mapping;
     const cards = render(entry.slug);

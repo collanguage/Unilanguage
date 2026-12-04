@@ -1,6 +1,7 @@
+import { legacyMeaningsEnglish } from "./reader-legacy-meaning-translations.mjs";
 import { englishStageFields, chineseStageFields } from "./reader-diachronic-fields.mjs";
 import { readFileSync } from "node:fs";
-import { diachronicReasons, englishStageReasons, sharedShortlists } from "./reader-diachronic-reasons.mjs";
+import { diachronicReasons, englishStageReasons, sharedShortlists, featuredReasons, featuredLabels } from "./reader-diachronic-reasons.mjs";
 
 const { entries } = JSON.parse(readFileSync(new URL("../data/language-book.v1.0.json", import.meta.url), "utf8"));
 const pairs = [
@@ -20,7 +21,14 @@ const pairs = [
 
 export function localizeDiachronicReader(source, bilingual) {
   const fields = new Map(pairs.map(([en, zh]) => [en, bilingual(en, zh)]));
-  for (const [zh, en] of [...diachronicReasons, ...englishStageFields]) fields.set(zh, bilingual(en, zh));
+  for (const [zh, en] of [...diachronicReasons, ...englishStageFields, ...featuredReasons]) fields.set(zh, bilingual(en, zh));
+  for (const [source, zh, en = source] of featuredLabels) fields.set(source, bilingual(en, zh));
+  for (const slug of ["acumen", "media"]) {
+    const entry = entries.find(record => record.slug === slug);
+    const prose = entry.primary_mapping.meaning["zh-Hans"];
+    const en = legacyMeaningsEnglish[slug];
+    fields.set(prose, bilingual(en, prose));
+  }
   for (const [slug, en] of sharedShortlists) {
     const model = entries.find(entry => entry.slug === slug)?.diachronic_semantic_mapping;
     for (const { candidates } of model?.mappings || []) {
@@ -40,7 +48,7 @@ export function localizeDiachronicReader(source, bilingual) {
   };
   for (const field of [
     "s.meaning.gloss", "s.language.name", "s.period.label", "c.semantic_fit.fit", "c.phonetic_fit.fit",
-    "c.decision_reason", "statusLabel(m.search.status)", "m.search.stop_reason", "f.status",
+    "c.decision_reason", "statusLabel(m.search.status)", "m.search.stop_reason", "f.status", "f.display_label",
   ]) replace('${esc(' + field + ')}', '${term(' + field + ')}');
   replace('${esc(e.legacy_migration ? e.diachronic_semantic_mapping.display_selection.reason : f.boundary[\'zh-Hans\'])}',
     '${term(e.legacy_migration ? e.diachronic_semantic_mapping.display_selection.reason : f.boundary[\'zh-Hans\'])}');
