@@ -1,5 +1,5 @@
 import { localizeDiachronicReader } from "./reader-diachronic-edition.mjs";
-import { conventWordEdition } from "./reader-convent-word-edition.mjs";
+import { focusedWordEdition } from "./reader-focused-word-editions.mjs";
 import { filWordEdition } from "./reader-fil-word-edition.mjs";
 import { hasPipelineWordEdition, pipelineWordEdition } from "./reader-pipeline-word-editions.mjs";
 import { hasStructuralWordEdition, structuralWordEdition } from "./reader-structural-word-editions.mjs";
@@ -289,7 +289,7 @@ export function integrateSiteInterface(name, html) {
     const fullEdition = hasStructuralWordEdition(word.slug) ? structuralWordEdition :
       hasPipelineWordEdition(word.slug) ? pipelineWordEdition :
       word.slug === "fil" ? archive => filWordEdition(archive, escapeHtml) :
-      word.slug === "convent" ? conventWordEdition : null;
+      ["convent", "montrer", "marchand"].includes(word.slug) ? focusedWordEdition : null;
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
       .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
         opener + navigation + renderReaderWord(word, escapeHtml, Boolean(fullEdition)) +

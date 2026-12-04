@@ -1,3 +1,5 @@
+import { marchandChinese, marchandEnglish } from "./reader-marchand-word-phrases.mjs";
+import { montrerChinese, montrerEnglish } from "./reader-montrer-word-phrases.mjs";
 // Preserve the order and markup of the frozen chapter. This overlay translates
 // its prose and assessments without editing the source record.
 const chinese = [
@@ -76,32 +78,54 @@ const english = [
   ["合拢；聚合", "closing together; joining"], ["困住；困难", "trapped; difficulty"], ["宗教团体的居所", "residence of a religious community"],
 ];
 
-export function conventWordEdition(archive) {
+const records = {
+  convent: { title: "CONVENT", source: "convent，convention。习俗从修道院而来？",
+    observation: "convent, convention. Did custom come from convents?",
+    examples: ["She lives in a convent.", "她住在一所修道院。"],
+    gloss: "修道院／女修道院", englishGloss: "convent or nunnery",
+    extraChinese: [], extraEnglish: [] },
+  montrer: { title: "MONTRER", source: "montrer显示，monitor监视器。",
+    observation: "montrer, to show; monitor, a monitoring device.",
+    examples: ["Montrez-moi le chemin.", "请给我指路。"],
+    gloss: "显示／展示／指出（依语境）", englishGloss: "show, display or point out, according to context",
+    extraChinese: montrerChinese, extraEnglish: montrerEnglish, exampleLanguage: "fr", exampleEnglish: "Show me the way." },
+  marchand: { title: "MARCHAND", source: "marchand商人，march行走。",
+    observation: "marchand, merchant; march, walking.",
+    examples: ["Un marchand de fruits.", "一位水果商贩。"],
+    gloss: "商人／商贩", englishGloss: "merchant or trader",
+    extraChinese: marchandChinese, extraEnglish: marchandEnglish, exampleLanguage: "fr", exampleEnglish: "A fruit merchant." },
+};
+
+export function focusedWordEdition(archive, slug) {
+  const entry = records[slug];
+  const [example, exampleZh] = entry.examples;
   return ["en", "zh-Hans"].map(locale => {
     const zh = locale === "zh-Hans";
-    let html = archive.replace("<h1>CONVENT</h1>", "")
+    let html = archive.replace("<h1>" + entry.title + "</h1>", "")
       .replace(/<h2>([①-⑩]) ([^<]+)<\/h2>/g, (_, number, name) =>
         "<h3>" + number + " " + name + "</h3>")
-      .replace(/<h3>(conventus[^<]+)<\/h3>/g, "<h4>$1</h4>")
+      .replace(/<h3>([^<]+ · [^<]+)<\/h3>/g, "<h4>$1</h4>")
       .replaceAll('id="research-evidence"', 'id="reading-' + locale + '-research-evidence" data-reader-fragment-source')
       .replaceAll('href="#research-evidence"', 'href="#reading-' + locale + '-research-evidence"');
-    for (const [source, translation] of zh ? chinese : english) {
-      if (!html.includes(source)) throw new Error("CONVENT archive passage changed: " + source);
+    const shared = zh ? chinese : english;
+    const extra = zh ? entry.extraChinese : entry.extraEnglish;
+    for (const [source, translation] of [...extra, ...shared.filter(([key]) => html.includes(key))]) {
       html = html.replaceAll(source, () => translation);
     }
-    html = html.replace("<p>convent，convention。习俗从修道院而来？</p>",
-      '<p lang="zh-Hans">convent，convention。习俗从修道院而来？</p>' +
-      (zh ? "" : "<p>Translation: convent, convention. Did custom come from convents?</p>"))
-      .replace("<p>She lives in a convent.</p><p>她住在一所修道院。</p>",
-        zh ? '<p>她住在一所修道院。</p><p lang="en">She lives in a convent.</p>' :
-          '<p>She lives in a convent.</p><p lang="zh-Hans">她住在一所修道院。</p>');
+    const exampleMarkup = '<p lang="' + (entry.exampleLanguage || "en") + '">' + example + "</p>";
+    html = html.replace("<p>" + entry.source + "</p>",
+      '<p lang="zh-Hans">' + entry.source + '</p>' + (zh ? "" : "<p>Translation: " + entry.observation + "</p>"))
+      .replace("<p>" + example + "</p><p>" + exampleZh + "</p>",
+        zh ? '<p>' + exampleZh + '</p>' + exampleMarkup :
+          exampleMarkup + '<p lang="zh-Hans">' + exampleZh + '</p>' +
+          (entry.exampleEnglish ? "<p>English translation: " + entry.exampleEnglish + "</p>" : ""));
     if (!zh) html = html.replace(/(<h3>[①-⑩] [^<]+)（[^<]+）(<\/h3>)/g, "$1$2")
       .replace("Original observation · 原始观察（不是已核词源）", "Original observation (etymology unverified)")
       .replace("Historical stages / 完整历史基础", "Historical stages")
       .replaceAll("Research / Evidence · 研究与证据", "Research and evidence")
-      .replaceAll("修道院／女修道院", '<span lang="zh-Hans">修道院／女修道院</span> (convent or nunnery)');
+      .replaceAll(entry.gloss, '<span lang="zh-Hans">' + entry.gloss + "</span> (" + entry.englishGloss + ")");
     return '<article class="reader-word-full" data-reader-copy lang="' + locale + '"><h2>' +
-      (zh ? "CONVENT 词条正文" : "CONVENT full entry") + "</h2><p>" +
+      entry.title + (zh ? " 词条正文" : " full entry") + "</h2><p>" +
       (zh ? "简体中文阅读版。原始研究、出处及作者观察仍可展开查看。"
         : "English reading edition. The original research, sources and author observation remain available.") +
       "</p>" + html + '<p><a href="#word-source-archive">' +

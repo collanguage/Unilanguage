@@ -1,3 +1,4 @@
+import { englishStageFields, chineseStageFields } from "./reader-diachronic-fields.mjs";
 import { readFileSync } from "node:fs";
 import { diachronicReasons, englishStageReasons, sharedShortlists } from "./reader-diachronic-reasons.mjs";
 
@@ -14,12 +15,12 @@ const pairs = [
   ["Late Latin", "晚期拉丁语"], ["Aramaic", "阿拉姆语"], ["Modern reference", "现代参照"],
   ["ASSEMBLY / GATHERING", "集会／聚集"], ["MARKET / COMMERCE", "市场／商业"],
   ["THREAD / WIRE / FILAMENT; contextual LINE / CONTINUITY", "线／金属丝／丝状物；语境中的线条／连续"],
-  ...englishStageReasons,
+  ...englishStageReasons, ...chineseStageFields,
 ];
 
 export function localizeDiachronicReader(source, bilingual) {
   const fields = new Map(pairs.map(([en, zh]) => [en, bilingual(en, zh)]));
-  for (const [zh, en] of diachronicReasons) fields.set(zh, bilingual(en, zh));
+  for (const [zh, en] of [...diachronicReasons, ...englishStageFields]) fields.set(zh, bilingual(en, zh));
   for (const [slug, en] of sharedShortlists) {
     const model = entries.find(entry => entry.slug === slug)?.diachronic_semantic_mapping;
     for (const { candidates } of model?.mappings || []) {

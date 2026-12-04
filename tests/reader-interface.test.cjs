@@ -327,21 +327,38 @@ test("FIL preserves five independent candidate or control assessments and archiv
 test("the public discussion manifest feeds the Dictionary without admitting suggestions as reviewed entries", async () => {
   const { renderDiscussionIndex } = await import("../scripts/reader-discussion-index.mjs");
   const index = { discussions: [{
-    id: "test-topic", public_credit: "Example public byline", public_source: "https://example.org/discussion",
+    id: "test-topic", publication_authorized: true, editorial_review: "confirmed", public_credit: "Example public byline", public_source: "https://example.org/discussion",
     title: { en: "Example topic", "zh-Hans": "示例主题" },
     summary: { en: "Example public summary", "zh-Hans": "示例公开摘要" },
   }], vocabulary_suggestions: [{
-    id: "test-form", discussion_id: "test-topic", status: "pending_review", form: "example",
+    id: "test-form", publication_authorized: true, editorial_review: "confirmed", discussion_id: "test-topic", status: "pending_review", form: "example",
     proposed_sense: { en: "Example meaning", "zh-Hans": "示例义项" },
   }] };
-  const text = (en, zh) => en + "｜" + zh;
-  const render = () => renderDiscussionIndex(index, [], text, value => value);
+  const escape = value => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
+  const text = (en, zh, renderText = escape) => renderText(en) + "｜" + renderText(zh);
+  const render = () => renderDiscussionIndex(index, [], text, escape);
   const output = render();
   assert.match(output.discussions, /Example public byline/);
   assert.match(output.suggestions, /href="#discussion-test-topic"/);
   assert.match(output.vocabulary, /space-discussion\.html#suggestion-test-form/);
   assert.match(output.vocabulary, /Pending review｜待审核/);
   assert.doesNotMatch(output.vocabulary, /words\//);
+  for (const field of [index.discussions[0].title, index.discussions[0].summary, index.vocabulary_suggestions[0].proposed_sense]) {
+    field.en = "<b>markup & text</b>";
+    field["zh-Hans"] = "<b>标记</b>";
+  }
+  const escaped = render();
+  assert.equal((escaped.discussions.match(/&lt;b&gt;markup &amp; text&lt;\/b&gt;/g) || []).length, 2);
+  assert.match(escaped.suggestions, /&lt;b&gt;标记&lt;\/b&gt;/);
+  assert.doesNotMatch(escaped.discussions + escaped.suggestions, /<b>/);
+  const { publicationFileAllowed } = await import("../scripts/publication-file-policy.mjs");
+  assert.equal(publicationFileAllowed("data/space-discussion-index.v1.json"), false);
+  index.discussions[0].publication_authorized = false;
+  assert.throws(render, /Invalid public discussion record/);
+  index.discussions[0].publication_authorized = true;
+  delete index.vocabulary_suggestions[0].editorial_review;
+  assert.throws(render, /Invalid pending vocabulary suggestion/);
+  index.vocabulary_suggestions[0].editorial_review = "confirmed";
   index.vocabulary_suggestions[0].status = "reviewed";
   assert.throws(render, /Invalid pending vocabulary suggestion/);
   index.vocabulary_suggestions[0].status = "pending_review";
@@ -349,23 +366,27 @@ test("the public discussion manifest feeds the Dictionary without admitting sugg
   assert.throws(render, /Invalid public discussion record/);
 });
 
-test("CONVENT retains each historical stage, control and archived source in both editions", async () => {
+test("focused reading editions retain historical stages, controls and archived source anchors", async () => {
   const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
-  const route = "words/convent.html";
-  const source = readFileSync(join(__dirname, "..", route), "utf8");
-  const output = integrateSiteInterface(route, source);
-  for (const locale of ["en", "zh-Hans"]) {
-    const edition = output.split('<article class="reader-word-full" data-reader-copy lang="' + locale + '">')[1];
-    assert.ok(edition);
-    const research = edition.split('id="reading-' + locale + '-research-evidence"')[1].split("</tbody>")[0];
-    assert.equal((research.match(/<tr>/g) || []).length, 6);
-    for (const form of ["会 huì", "聚 jù", "合 hé", "困 kùn", "修道院 xiūdàoyuàn"]) assert.ok(research.includes(form));
-    assert.match(edition, /conventio/);
-    assert.match(edition, /convenire/);
+  for (const [slug, forms, historical] of [
+    ["convent", ["会 huì", "聚 jù", "合 hé", "困 kùn", "修道院 xiūdàoyuàn"], /conventio/],
+    ["montrer", ["示 shì", "显 xiǎn", "指 zhǐ", "梦 mèng", "展示 zhǎn shì"], /monstrare/],
+    ["marchand", ["贸 mào", "商 shāng", "贩 fàn", "马 mǎ", "商人 shāng rén"], /\*mercatare \/ \*mercatantem/],
+  ]) {
+    const route = "words/" + slug + ".html";
+    const source = readFileSync(join(__dirname, "..", route), "utf8");
+    const output = integrateSiteInterface(route, source);
+    for (const locale of ["en", "zh-Hans"]) {
+      const edition = output.split('<article class="reader-word-full" data-reader-copy lang="' + locale + '">')[1];
+      const research = edition.split('id="reading-' + locale + '-research-evidence"')[1].split("</tbody>")[0];
+      assert.equal((research.match(/<tr>/g) || []).length, 6, slug);
+      for (const form of forms) assert.ok(research.includes(form), form);
+      assert.match(edition, historical);
+    }
+    assert.match(output, /获批范围限于有条件实施/);
+    assert.match(output, /id="research-evidence"/);
+    assert.match(output, /id="word-source-archive"/);
   }
-  assert.match(output, /获批范围限于有条件实施/);
-  assert.match(output, /id="research-evidence"/);
-  assert.match(output, /id="word-source-archive"/);
 });
 
 test("Mapper stage cards retain forms and evidence status while offering a translated decision", async () => {
@@ -382,6 +403,9 @@ test("Mapper stage cards retain forms and evidence status while offering a trans
   assert.match(convent, /未评估/);
   assert.match(convent, /words\/convent\.html#research/);
   assert.match(render("abandon"), /Old French pronunciation is still pending/);
+  assert.match(render("sky"), /not the cited word’s first attestation/);
+  assert.match(render("montrer"), /法兰西学院记录的拼式自 1740 年沿用至今/);
+  assert.match(render("marchand"), /商人／经销者（名词）/);
   const mapper = sandbox.UnilanguageDiachronic;
   for (const entry of data.entries.filter(mapper.isPilot)) {
     const model = entry.diachronic_semantic_mapping;

@@ -647,7 +647,9 @@ async function run() {
     const threadEntry = methods.locator(".reader-word-full:visible");
     await threadEntry.getByRole("heading", { name: "FIL 词条正文", exact: true }).waitFor();
     await threadEntry.getByRole("link", { name: "研究与证据", exact: true }).first().click();
-    assert.equal(await methods.locator("#reading-zh-Hans-research-evidence tbody tr:visible").count(), 5);
+    const threadEvidenceRows = methods.locator("#reading-zh-Hans-research-evidence tbody tr:visible");
+    await threadEvidenceRows.first().waitFor();
+    assert.equal(await threadEvidenceRows.count(), 5);
     await methods.getByRole("button", { name: "English", exact: true }).click();
     await threadEntry.getByRole("heading", { name: "FIL full entry", exact: true }).waitFor();
     await methods.close();
