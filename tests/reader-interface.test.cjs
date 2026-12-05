@@ -452,3 +452,42 @@ test("SKY readers retain tables, all candidate records, authored prose identity 
   assert.match(chinese, /站在山上向天空仰望，觉得天上的白云在游走/);
   assert.match(output, /站在山上向天空仰望，覺得天上的白雲在遊走/);
 });
+
+test("UNIVERSE, MAN, SOUND and LANGUAGE retain research structure and an exact source archive", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const words = [
+    ["universe", "UNIVERSE", /the universe is a poem/i, /作者原始假说/],
+    ["man", "MAN", /94\s*\/\s*100/, /94\s*[／/]\s*100/],
+    ["sound", "SOUND", /It was frozen music/, /那是凝固的音乐/],
+    ["language", "LANGUAGE", /lexical stream of consciousness/i, /词汇意识流/],
+  ];
+  for (const [slug, name, enText, zhText] of words) {
+    const route = "words/" + slug + ".html";
+    const source = readFileSync(join(__dirname, "..", route), "utf8");
+    const original = source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1]
+      .replaceAll("https://www.cnrtl.fr/etymologie/son/substantif", "https://www.cnrtl.fr/etymologie/son/nom")
+      .replace('<a href="human.html">Human</a>', '<a href="man.html">Human</a>')
+      .replace('<a href="knowledge.html">Knowledge</a>', "Knowledge")
+      .replace('<a href="time.html">Time</a>', "Time");
+    const output = integrateSiteInterface(route, source);
+    const [readers, archive] = output.split('<details id="word-source-archive"');
+    const withoutNotices = archive.replace(/<span data-citation-notice[^>]*>[\s\S]*?<\/time><\/span>/g, "");
+    assert.ok(withoutNotices.includes(original), name + " original with existing citation repairs");
+    const [en, zh] = readers.split('<div class="reader-word-full" data-reader-copy lang="zh-Hans" data-reader-fragment-source>');
+    assert.ok(en.includes(name + " reading edition"));
+    assert.ok(zh.includes(name + " 词条阅读版"));
+    assert.match(en, enText);
+    assert.match(zh, zhText);
+    const sourceIds = [...original.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
+    const sourceLinks = [...new Set([...original.matchAll(/href="(https:\/\/[^"]+)"/g)].map(match => match[1]))];
+    for (const [locale, body] of [["en", en], ["zh-Hans", zh]]) {
+      for (const id of sourceIds) assert.ok(body.includes('id="reading-' + locale + '-' + id + '"'), name + " " + id);
+      for (const link of sourceLinks) assert.ok(body.includes('href="' + link + '"'), name + " " + link);
+      for (const tag of ["section", "article", "table", "tr"]) {
+        const pattern = new RegExp("<" + tag + "\\b", "g");
+        assert.equal([...body.slice(body.indexOf('<div class="reader-word-full"') + 1).matchAll(pattern)].length,
+          [...original.matchAll(pattern)].length, name + " " + locale + " " + tag);
+      }
+    }
+  }
+});
