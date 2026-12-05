@@ -1,0 +1,66 @@
+// Exact source keys keep translations independent of the frozen governance records.
+export const reviewTranslations = new Map([
+  ["The Package F source packet is prepared, but no named human reviewer has signed a decision or completed the evidence-standard checklist.", "F 包的来源资料已备齐，但尚无具名人工审核员签署决定或完成证据标准清单。"],
+  ["The selected ordinary temporal sense is directly represented, but time is highly polysemous.", "所选常用时间义有直接对应，但 time 的多义性很强。"],
+  ["The source packet is prepared, but the unsigned human checklist blocks Reviewed.", "来源资料已备齐，但人工审核清单尚未签署，因此不能进入已审核状态。"],
+  ["A signed Reviewed decision, completed release checklist, and explicit publication approval are absent.", "尚缺已签署的审核决定、已完成的发布清单和明确的发布批准。"],
+  ["Initialized governance fields without making, signing, or publishing a human decision.", "已初始化治理字段，未作出、签署或发布人工决定。"],
+  ["Candidate ID and source word match the fixed Package E/F queue.", "候选编号和源词与固定的 E／F 包队列一致。"],
+  ["At least three source verifications include locators, limits, access dates, and version details.", "至少三项来源核验均含出处、适用限制、访问日期和版本详情。"],
+  ["3 source verifications", "3 项来源核验"],
+  ["The four evidence tracks are present and separately labeled.", "四条证据轨道均已记录并分别标注。"],
+  ["linguistic_etymological, phonetic, semantic_cognitive, speculative_association", "语言学与词源、语音、语义与认知、推测关联"],
+  ["Counterexamples, uncertainty, and conflicts remain visible.", "反例、不确定性和冲突仍清楚列出。"],
+  ["3 retained statements", "保留 3 条说明"],
+  ["The sense and part of speech have no unresolved Package F blocker.", "该义项和词性在 F 包中没有尚未解决的障碍。"],
+  ["Package F marks the source packet Candidate-ready for human review.", "F 包将该来源资料标为候选，可进入人工审核。"],
+  ["A named human reviewer completed and signed all review checks.", "具名人工审核员完成并签署了全部审核检查。"],
+  ["No human reviewer or signature is recorded.", "未记录人工审核员或签名。"],
+  ["Confirm every required source locator is available and matches the recorded sense.", "确认所有必需出处均可访问，且与记录义项相符。"],
+  ["Confirm a single reviewable sense and part of speech, or document an explicit split.", "确认单一且可审核的义项和词性，或明确记录拆分。"],
+  ["Confirm the Chinese and French forms with context-sensitive examples.", "用符合语境的例句核对中文和法语词形。"],
+  ["Review and retain counterexamples, uncertainty, and conflicting evidence.", "审查并保留反例、不确定性和冲突证据。"],
+  ["Confirm all four evidence-track labels and their stated limitations.", "核对四条证据轨道的标签及各自说明的限制。"],
+  ["Confirm that lexical equivalence is not presented as cognacy or a universal law.", "确认没有把词义对应表述为同源关系或普遍规律。"],
+  ["A named human reviewer signed a Reviewed decision.", "具名人工审核员签署了已审核决定。"],
+  ["Every Reviewed evidence-standard check passed without an unresolved blocker.", "已审核状态所需的各项证据标准检查均已通过，且无悬而未决的障碍。"],
+  ["A normalized canonical record and provenance references were prepared.", "已备妥规范化的正式记录及来源引用。"],
+  ["Canonical schema, dataset, and regression validation passed.", "正式模式、数据集和回归验证均已通过。"],
+  ["The release change is linked to the review decision and audit history.", "发布变更已关联审核决定和审计记录。"],
+  ["A named human publisher explicitly approved publication.", "具名人工发布人员明确批准了发布。"],
+  ["The ordinary spatial sense is supported; outer space, blank space, and available-room senses must remain separate.", "常用空间义有依据支持。外太空、空白处和可用空间三个义项须分别处理。"],
+  ["The narrower linguistic sense is supportable; the original wording also covers acts and structures and needs a reviewer to approve that extension.", "较窄的语言学义有依据支持。原表述还涉及行为和结构，这一扩展须经审核员批准。"],
+  ["The candidate uses a technical spatial-relation sense, while the general dictionary headword primarily describes control or limitation. A specialist cognitive-linguistics or topology source is required.", "该候选采用空间关系的技术义，而通用词典主要释为控制或限制。需补充认知语言学或拓扑学的专业来源。"],
+  ["An inherited Package F evidence gap and the unsigned human checklist block Reviewed.", "F 包中沿用的证据缺口和未签署的人工审核清单，使该记录无法进入已审核状态。"],
+  ["relation/process sense review", "关系义与过程义审核"],
+  ["external lexical citations", "外部词汇引文"],
+  ["Chinese is straightforward; French connaissance and savoir divide countability, domain, and construction differently.", "中文对应明确。法语 connaissance 与 savoir 在可数性、适用领域和句法构式上各有分工。"],
+  ["The intransitive/transitive split determines whether bouger or déplacer is appropriate.", "不及物和及物用法的区分决定应采用 bouger 还是 déplacer。"],
+  ["The baseline combines verb and noun. Human review must select one part of speech or split the record.", "基线合并了动词与名词。人工审核须选定一种词性，或拆分记录。"],
+  ["part-of-speech separation", "词性拆分"],
+  ["The ordinary existence sense is direct; philosophical uses should not be inferred automatically.", "常用的存在义有直接对应。哲学用法需另行核对。"],
+  ["The baseline collapses direction, location, and adjective uses.", "基线将方向义、位置义及形容词用法合并了。"],
+  ["part-of-speech and context review", "词性与语境审核"],
+  ["Frontière is favored for territorial separation; limite is broader. The category/state extension needs explicit sense selection.", "领土分隔通常用 frontière，limite 范围更宽。延伸到类别或状态时，须明确选定义项。"],
+  ["limit/frontier sense review", "界限义与边界义审核"],
+  ["The proposed forms differ by part of speech and syntactic environment.", "拟议词形在词性和句法环境上有差异。"],
+  ["part-of-speech review", "词性审核"],
+  ["Literal origin and informational-source senses are related but not interchangeable in every context.", "字面起源义与信息来源义有关联，但只能在部分语境中互换。"],
+  ["Chemin can denote a physical way; trajet emphasizes a journey or route. The protocol’s SOURCE–PATH–GOAL abstraction is broader than either headword.", "chemin 可指实体道路，trajet 侧重行程或路线。协议中 SOURCE–PATH–GOAL（起点—路径—终点）的抽象结构比任一词的词义都更宽。"],
+  ["Dictionaries support the intended-result sense, but not automatic equivalence with a physical destination. The two senses must be split or explicitly linked by a cognitive source.", "词典支持预期结果义。与实体目的地的等同关系须另行核验：两义应拆分，或由认知研究来源明确联系。"],
+  ["destination/objective sense separation", "目的地义与目标义拆分"],
+  ["The baseline combines verb and noun, and the sky ↔ cover hypothesis must remain outside ordinary lexical evidence.", "基线合并了动词和名词。sky ↔ cover 假说须与常规词汇证据分开。"],
+  ["verb/noun separation", "动词与名词拆分"],
+  ["sky-hypothesis boundary review", "sky 假说的证据边界审核"],
+  ["The spatial-course sense is supported; management and instruction senses are excluded.", "空间行进方向义有依据支持。管理义和指示义不在此范围。"],
+  ["The process/result distinction is lexical polysemy and should be recorded, not treated as cross-language identity in every context.", "过程义与结果义的区分属于词汇多义，应分别记录。跨语言是否等同须按语境判断。"],
+]);
+
+export function translateReviewText(source) {
+  const value = reviewTranslations.get(source);
+  if (value) return value;
+  const inherited = /^Package F records an unresolved evidence gap: (.+) This is an inherited preparation status, not a signed human decision\.$/.exec(source);
+  const reason = inherited && reviewTranslations.get(inherited[1]);
+  if (reason) return "F 包记录了尚未解决的证据缺口：" + reason + "此处沿用的是准备阶段状态，尚无人工签署决定。";
+  return null;
+}

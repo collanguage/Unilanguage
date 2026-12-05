@@ -6,6 +6,7 @@
   const root = document.documentElement;
   const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
+  const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const citationDestinations = {};
   const citationNotices = {};
   const validLanguages = new Set(["en", "zh-Hans"]);
@@ -54,6 +55,22 @@
     root.querySelectorAll("a[href]").forEach(updateLink);
   }
 
+  function revealFragment() {
+    if (!location.hash) return;
+    let id;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    let target = document.getElementById(id);
+    if (!target?.closest("[data-reader-fragment-source]")) return;
+    while (target) {
+      if (target.matches("details")) target.open = true;
+      target = target.parentElement;
+    }
+  }
+
   function apply() {
     root.dataset.readerLanguage = language || "";
     if (fullPage) root.lang = language;
@@ -63,6 +80,10 @@
       if (element.matches("input")) element.placeholder = text;
       else if (element.textContent !== text) element.textContent = text;
       element.lang = language;
+    }
+    for (const element of ariaLabels) {
+      if (language) element.setAttribute("aria-label", language === "zh-Hans"
+        ? element.dataset.readerAriaZh : element.dataset.readerAriaEn);
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
@@ -90,7 +111,9 @@
   for (const button of buttons) {
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
+  window.addEventListener("hashchange", revealFragment);
   window.addEventListener("pageshow", () => {
+    revealFragment();
     language = preference();
     apply();
   });
@@ -102,5 +125,6 @@
     }
   }).observe(document.body, { childList: true, subtree: true });
   apply();
+  revealFragment();
   picker.hidden = false;
 })();

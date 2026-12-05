@@ -63,6 +63,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+[data-reader-literary-single].literary-pair {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 [data-reader-language="en"] [data-reader-copy][lang="zh-Hans"],
 [data-reader-language="zh-Hans"] [data-reader-copy][lang="en"],
 [data-reader-language="en"] [data-reader-text] > :is([lang="zh-Hans"], .reader-separator),
@@ -106,4 +110,40 @@
 }
 .citation-notice time {
   white-space: nowrap;
+}
+
+.mapping-framework .reader-mapping-framework > .hero {
+    position: static;
+    width: auto;
+    height: auto;
+    display: block;
+    padding: 2rem 0 0;
+    background: transparent;
+    border-bottom: 0;
+}
+
+.reader-mapping-framework .table-wrap {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.reader-source-record {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.reader-collection-links ul,
+.reader-vocabulary-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .7rem 1.25rem;
+}
+
+.reader-vocabulary-list a {
+    overflow-wrap: anywhere;
+}
+
+.reader-vocabulary-index > summary {
+    cursor: pointer;
+    padding-block: .65rem;
 }

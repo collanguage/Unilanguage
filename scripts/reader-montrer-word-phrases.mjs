@@ -1,0 +1,31 @@
+export const montrerChinese = [
+  ["to show, display or make known", "展示、显示或让人知道"],
+  ["Lexical identity: French montrer.", "词汇身份：法语 montrer。"],
+  ["Latin; Classical Latin. SHOW / POINT OUT / MAKE KNOWN; advise/warn also documented, not an asserted sequence.", "拉丁语；古典拉丁语。展示／指出／使人知道。亦有建议／警告义的记录，各义项未据此排定先后。"],
+  ["Old / Middle French; 10th-century show attestation; Académie monstrer spelling until 1718. SHOW / EXPLAIN / MAKE KNOWN.", "古法语／中古法语；10 世纪已有展示义书证。法兰西学院使用 monstrer 拼式至 1718 年。展示／解释／使人知道。"],
+  ["French; Académie spelling from 1740 → present. SHOW / POINT OUT / MAKE VISIBLE.", "法语；1740 年起沿用法兰西学院所记拼式至今。展示／指出／使可见。"],
+  ["SHOW / POINT OUT / MAKE VISIBLE", "展示／指出／使可见"],
+  ["French · Académie spelling from 1740 → present", "法语 · 法兰西学院所记拼式自 1740 年沿用至今"],
+  ["Semantic: direct · Phonetic: weak", "语义：直接 · 语音：弱"],
+  ["Semantic: partial · Phonetic: weak", "语义：部分 · 语音：弱"],
+  ["weak —", "弱 —"],
+  ["/m/ versus Mandarin /ʂ/; /ɔ̃,e/ versus apical vowel; /tʀ/ unmatched; two source syllables versus one.", "/m/ 与普通话 /ʂ/ 有别，/ɔ̃,e/ 与舌尖元音有别，/tʀ/ 无对应。源词两个音节，候选一个音节。"],
+  ["/m/ versus /ɕ/; /jɛn/ is not /ɔ̃/; /tʀe/ unmatched.", "/m/ 与 /ɕ/ 有别，/jɛn/ 与 /ɔ̃/ 有别，/tʀe/ 无对应。"],
+  ["/m/ versus /ʈʂ/; no shared vowel sequence; /tʀ/ not a Mandarin initial correspondence.", "/m/ 与 /ʈʂ/ 有别，无共享元音序列；/tʀ/ 无相应普通话声母。"],
+  ["Shared /m/ and broad nasal association only; /əŋ/ not /ɔ̃/; /tʀe/ absent.", "仅共享 /m/ 及广义鼻音特征；/əŋ/ 与 /ɔ̃/ 有别，无 /tʀe/。"],
+  ["No aligned /mɔ̃tʀe/ sequence despite two syllables.", "虽为双音节，但与 /mɔ̃tʀe/ 序列无对应。"],
+  ["Focused direct online Word History review 2026-09-20: English monitor from Latin monitor / monere; separate from montrer.",
+    "2026-09-20 直接在网上专项核查词史：英语 monitor 源于拉丁语 monitor／monere，与 montrer 分属不同分支。"],
+];
+
+export const montrerEnglish = [
+  ["montrer 延续 monstrare；monstrare 由 monstrum 构成，与 monere 有较深拉丁词族关系。monitor 经 Latin monitor / monere，是旁支而不是 montrer 的祖先或直接后代。SHOW、WARN、WATCH 不排成一条假的年代链。", "montrer continues monstrare, formed from monstrum and related at a deeper Latin family level to monere. monitor, from Latin monitor / monere, is a parallel branch outside the direct ancestry or descent of montrer. SHOW, WARN and WATCH do not constitute a single chronology."],
+  ["取显示义；不将祭祀字源或古读 qí 倒推比较", "The comparison uses the display sense. The ritual etymology and historical reading qí are not projected back into the comparison."],
+  ["显得明显与使别人看见的及物行为不完全相同", "Being evident differs from the transitive act of making something visible to someone."],
+  ["只对 POINT OUT，不把所有 SHOW 都理解为指手势", "Limited to POINT OUT. SHOW does not always involve a pointing gesture."],
+  ["梦中看见不能证明 MAKE VISIBLE", "Seeing something in a dream does not establish MAKE VISIBLE."],
+  ["对应陈示义，不自动覆盖 montrer 全部义项", "Matches display for viewing, with limited coverage of other montrer senses."],
+  ["表明；把事物拿出或指出使人知道", "make clear; present or indicate something so others know about it"],
+  ["表现；露出", "manifest; become visible"], ["指向；点明、告知", "point toward; indicate or inform"],
+  ["睡眠中的梦", "a dream during sleep"], ["把事物陈列出来供观看", "arrange objects for others to view"],
+];

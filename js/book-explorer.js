@@ -121,6 +121,18 @@
     }
 
     function showResearch(record, parent) {
+        const english = nonEmptyText(record?.en);
+        const translation = locale() === "zh-Hans" && english === record?.["zh-Hans"]
+            ? globalThis.UnilanguageEvidenceTranslations?.get(english) : null;
+        if (translation) {
+            const paragraph = element("p", "简体中文译文 · ", parent);
+            element("span", translation, paragraph).lang = "zh-Hans";
+            const original = element("details", "", parent);
+            original.className = "reader-source";
+            element("summary", "查看英文原文", original);
+            element("p", english, original).lang = "en";
+            return;
+        }
         const { text, code } = recordedText(record, "", true);
         if (!text) return;
         const paragraph = element("p", "", parent);
