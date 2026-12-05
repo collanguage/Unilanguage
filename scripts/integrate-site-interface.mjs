@@ -1,3 +1,4 @@
+import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { localizeDiachronicReader } from "./reader-diachronic-edition.mjs";
 import { focusedWordEdition } from "./reader-focused-word-editions.mjs";
 import { filWordEdition } from "./reader-fil-word-edition.mjs";
@@ -288,6 +289,7 @@ export function integrateSiteInterface(name, html) {
   if (word) {
     const fullEdition = hasStructuralWordEdition(word.slug) ? structuralWordEdition :
       hasPipelineWordEdition(word.slug) ? pipelineWordEdition :
+      word.slug === "sky" ? skyWordEdition :
       word.slug === "fil" ? archive => filWordEdition(archive, escapeHtml) :
       ["convent", "montrer", "marchand"].includes(word.slug) ? focusedWordEdition : null;
     output = html.replace(/<html\b/i, "<html data-reader-full-page")

@@ -424,3 +424,31 @@ test("Mapper stage cards retain forms and evidence status while offering a trans
     }
   }
 });
+
+test("SKY readers retain tables, all candidate records, authored prose identity and archived anchors", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const route = "words/sky.html";
+  const source = readFileSync(join(__dirname, "..", route), "utf8");
+  const output = integrateSiteInterface(route, source);
+  const current = output.split('<details id="word-source-archive"')[0];
+  const [english, chinese] = current.split('<div class="reader-word-full" data-reader-copy lang="zh-Hans">');
+  const original = source.match(/<main\b[^>]*>([\s\S]+?)<\/main>/)[1];
+  const count = (text, pattern) => [...text.matchAll(pattern)].length;
+  for (const [locale, edition] of [["en", english], ["zh-Hans", chinese]]) {
+    assert.equal(count(edition, /<tr>/g), count(original, /<tr>/g), locale + " table rows");
+    for (const number of ["01", "02", "03", "04", "05", "06", "07", "08"]) {
+      assert.match(edition, new RegExp("SKY-" + number + " "), locale);
+    }
+    for (const landmark of ["archive-literary", "archive-yijing", "archive-evidence", "research", "references"]) {
+      assert.ok(edition.includes('id="reading-' + locale + '-' + landmark + '"'));
+      assert.ok(output.includes('id="' + landmark + '"'));
+    }
+    assert.match(edition, /TC3-SKY-SRC-11/);
+    assert.match(edition, /UNI-SKY-001/);
+  }
+  assert.match(english, /English literary translation/);
+  assert.match(english, /Standing on a mountain/);
+  assert.match(chinese, /作者原文 · 简体字转写/);
+  assert.match(chinese, /站在山上向天空仰望，觉得天上的白云在游走/);
+  assert.match(output, /站在山上向天空仰望，覺得天上的白雲在遊走/);
+});
