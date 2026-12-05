@@ -465,6 +465,8 @@ async function run() {
     for (const [slug, title, archiveId] of [
         ["advance", "ADVANCE", "research"], ["light", "LIGHT", "literary"],
         ["at", "AT", "manuscript"], ["a-indefinite-article", "A/AN", "research"],
+        ...["aback", "abandon", "abash", "abbey", "abbreviate", "abbreviation",
+            "abdicate", "abdomen", "abdominal", "aberrant"].map(slug => [slug, slug.toUpperCase(), "research"]),
     ]) {
         await editionPage.goto(base + "/words/" + slug + ".html?ui=zh-Hans");
         const zh = editionPage.locator('.reader-word-full[lang="zh-Hans"]');

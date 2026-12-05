@@ -4,10 +4,21 @@ import { soundCopy } from "./reader-sound-word-copy.mjs";
 import { languageCopy } from "./reader-language-word-copy.mjs";
 import { advanceCopy, articleCopy } from "./reader-advance-article-word-copy.mjs";
 import { atCopy, lightCopy } from "./reader-at-light-word-copy.mjs";
+import { abackCopy } from "./reader-lexical-aback-copy.mjs";
+import { abandonCopy } from "./reader-lexical-abandon-copy.mjs";
+import { abashCopy, abbeyCopy } from "./reader-lexical-abash-abbey-copy.mjs";
+import { abbreviateCopy, abbreviationCopy } from "./reader-lexical-abbreviate-copy.mjs";
+import { abdomenCopy, abdominalCopy } from "./reader-lexical-abdomen-copy.mjs";
+import { abdicateCopy } from "./reader-lexical-abdicate-copy.mjs";
+import { aberrantCopy } from "./reader-lexical-aberrant-copy.mjs";
 
 const copies = new Map([
   ["universe", universeCopy], ["human", manCopy], ["sound", soundCopy], ["language", languageCopy],
   ["advance", advanceCopy], ["light", lightCopy], ["at", atCopy], ["a-indefinite-article", articleCopy],
+  ["aback", abackCopy], ["abandon", abandonCopy], ["abash", abashCopy], ["abbey", abbeyCopy],
+  ["abbreviate", abbreviateCopy], ["abbreviation", abbreviationCopy],
+  ["abdomen", abdomenCopy], ["abdominal", abdominalCopy],
+  ["abdicate", abdicateCopy], ["aberrant", aberrantCopy],
 ]);
 
 const researchLabels = {

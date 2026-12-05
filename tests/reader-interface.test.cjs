@@ -532,3 +532,40 @@ test("ADVANCE, LIGHT, AT and A/AN retain literary versions and research provenan
     assert.match(archive, zhText.source === "条件异形" ? /<details/ : zhText);
   }
 });
+
+test("Ten early A entries retain both readings, archival anchors and evidence structure", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const entries = [
+    ["aback", /you are the bearers of civilization/, /文明在你背后/, "A12"],
+    ["abandon", /Full author addendum/, /作者补充全文/, "REF-CNRTL-ABANDON"],
+    ["abash", /By building bridges between languages/, /架起語言之間的橋梁/, "B2-A-PA"],
+    ["abbey", /rosebuds grow/, /生长出玫瑰蓓蕾/, "B2-B-BA"],
+    ["abbreviate", /a tangible change of shape/, /可感的形态变化/, "LATIN-BREVIS"],
+    ["abbreviation", /the act or result of shortening/, /缩略行为或结果/, "LATIN-BREVIS"],
+    ["abdicate", /one gives orders/, /在位者发号施令/, "REF-MW-ABDICATE"],
+    ["abdomen", /holding hunger, breath, growth/, /收藏着饥饿、呼吸、成长/, "LATIN-ABDOMEN"],
+    ["abdominal", /a related literary proposition/, /关联文学命题/, "REF-CAMBRIDGE-ABDOMINAL"],
+    ["aberrant", /a goose’s mistaken call/, /家鹅的讹音/, "REF-MW-ERR"],
+  ];
+  for (const [slug, english, chinese, reference] of entries) {
+    const path = "words/" + slug + ".html";
+    const frozen = readFileSync(join(__dirname, "..", path), "utf8");
+    const original = frozen.match(/<main\b[^>]*>([\s\S]+?)<\/main>/)[1];
+    const [readers, archive] = integrateSiteInterface(path, frozen).split('<details id="word-source-archive"');
+    const [, en, zh] = readers.split(/<div class="reader-word-full" data-reader-copy lang="(?:en|zh-Hans)" data-reader-fragment-source>/);
+    assert.match(en, english);
+    assert.match(zh, chinese);
+    for (const [locale, body] of [["en", en], ["zh-Hans", zh]]) {
+      assert.ok(body.includes(reference), slug + " source " + reference);
+      for (const [, id] of original.matchAll(/\bid="([^"]+)"/g)) {
+        assert.ok(body.includes('id="reading-' + locale + '-' + id + '"'), slug + " reader " + id);
+        assert.ok(archive.includes('id="' + id + '"'), slug + " archive " + id);
+      }
+      for (const tag of ["section", "article", "details", "table", "tr"]) {
+        const pattern = new RegExp("<" + tag + "\\b", "g");
+        assert.equal([...body.matchAll(pattern)].length, [...original.matchAll(pattern)].length, slug + " " + tag);
+      }
+    }
+    if (slug === "abash") assert.match(zh, /lang="zh-Hant"/);
+  }
+});
