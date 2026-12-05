@@ -491,3 +491,44 @@ test("UNIVERSE, MAN, SOUND and LANGUAGE retain research structure and an exact s
     }
   }
 });
+
+test("ADVANCE, LIGHT, AT and A/AN retain literary versions and research provenance", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const rows = [
+    ["advance", "ADVANCE", /Research Candidate, limited to going/, /朝另一个位置移动/],
+    ["light", "LIGHT", /Music of Heaven, Like Light/, /我在念诵那永远不落幕的光明/],
+    ["at", "AT", /When I first met you, you shimmered with light/, /第一次遇见你的时候，你闪闪地发着光/],
+    ["a-indefinite-article", "A/AN", /conditioned allomorphs/, /条件异形/],
+  ];
+  for (const [slug, title, enText, zhText] of rows) {
+    const route = "words/" + slug + ".html";
+    const source = readFileSync(join(__dirname, "..", route), "utf8");
+    const original = source.match(/<main\b[^>]*>([\s\S]*?)<\/main>/)[1];
+    const [readers, archive] = integrateSiteInterface(route, source).split('<details id="word-source-archive"');
+    const [, en, zh] = readers.split(/<div class="reader-word-full" data-reader-copy lang="(?:en|zh-Hans)" data-reader-fragment-source>/);
+    for (const [locale, body, sample] of [["en", en, enText], ["zh-Hans", zh, zhText]]) {
+      assert.ok(body.startsWith("<h2>" + title));
+      assert.match(body, sample);
+      for (const [, id] of original.matchAll(/\bid="([^"]+)"/g)) {
+        assert.ok(body.includes('id="reading-' + locale + '-' + id + '"'), slug + " " + id);
+        assert.ok(archive.includes('id="' + id + '"'), slug + " source " + id);
+      }
+      for (const tag of ["section", "article", "table", "tr", "figure", "img"]) {
+        const pattern = new RegExp("<" + tag + "\\b", "g");
+        assert.equal([...body.matchAll(pattern)].length, [...original.matchAll(pattern)].length, slug + " " + tag);
+      }
+      for (const [pre] of original.matchAll(/<pre\b[^>]*>[\s\S]*?<\/pre>/g)) {
+        assert.ok(body.includes(pre), slug + " raw evidence retained");
+      }
+      const pairCount = [...original.matchAll(/class="literary-pair\b/g)].length;
+      assert.equal([...body.matchAll(/data-reader-literary-single/g)].length, pairCount, slug + " complete literary pairs");
+      for (const [pair] of original.matchAll(/<div class="literary-pair[^"]*">\s*<div lang="zh-Hans">[\s\S]*?<\/div>\s*<div lang="en">[\s\S]*?<\/div>\s*<\/div>/g)) {
+        const selected = pair.match(new RegExp('<div lang="' + locale + '">([\\s\\S]*?)</div>'))[1];
+        for (const [paragraph] of selected.matchAll(/<p(?: class="literary-lede")?>[\s\S]*?<\/p>/g)) {
+          assert.ok(body.includes(paragraph), slug + " " + locale + " literary paragraph or verse");
+        }
+      }
+    }
+    assert.match(archive, zhText.source === "条件异形" ? /<details/ : zhText);
+  }
+});

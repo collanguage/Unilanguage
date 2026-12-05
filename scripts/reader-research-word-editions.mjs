@@ -2,9 +2,12 @@ import { universeCopy } from "./reader-universe-word-copy.mjs";
 import { manCopy } from "./reader-man-word-copy.mjs";
 import { soundCopy } from "./reader-sound-word-copy.mjs";
 import { languageCopy } from "./reader-language-word-copy.mjs";
+import { advanceCopy, articleCopy } from "./reader-advance-article-word-copy.mjs";
+import { atCopy, lightCopy } from "./reader-at-light-word-copy.mjs";
 
 const copies = new Map([
   ["universe", universeCopy], ["human", manCopy], ["sound", soundCopy], ["language", languageCopy],
+  ["advance", advanceCopy], ["light", lightCopy], ["at", atCopy], ["a-indefinite-article", articleCopy],
 ]);
 
 const researchLabels = {
@@ -52,15 +55,32 @@ const groupRoles = {
 const normalize = text => text.trim().replace(/\s+/g, " ");
 export const hasResearchWordEdition = slug => copies.has(slug);
 
+// The author pages already provide complete parallel literary passages.
+// Preserve the authored markup in the chosen language, including verse breaks.
+function selectLiteraryPairs(html, zh) {
+  return html.replace(
+    /<div class="literary-pair[^"]*">\s*<div lang="zh-Hans">([\s\S]*?)<\/div>\s*<div lang="en">([\s\S]*?)<\/div>\s*<\/div>/g,
+    (original, chinese, english) => {
+      const opening = original.slice(0, original.indexOf(">"));
+      return opening + ' data-reader-literary-single><div lang="' + (zh ? "zh-Hans" : "en") + '">' +
+        (zh ? chinese : english) + "</div></div>";
+    }
+  );
+}
+
 export function researchWordEdition(archive, slug) {
   const copy = copies.get(slug);
   const ids = [...archive.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   return ["en", "zh-Hans"].map(locale => {
     const zh = locale === "zh-Hans";
-    let body = copy.parallel(archive, zh);
+    let body = copy.parallel(selectLiteraryPairs(archive, zh), zh);
     const phrases = new Map(copy[locale]);
     const parts = copy.parts[locale];
-    body = body.replace(/>([^<>]+)</g, (node, source) => {
+    body = body.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>|>([^<>]+)(?=<)/g, (node, source) => {
+      if (source === undefined) {
+        return '<p class="small" data-reader-source-note>' + (zh ? "原始结构化记录（保留源语言）" :
+          "Original structured record (source languages retained)") + "</p>" + node;
+      }
       const key = normalize(source);
       let translated = phrases.get(key);
       if (translated === undefined) {
@@ -68,10 +88,14 @@ export function researchWordEdition(archive, slug) {
         for (const [from, to] of parts) translated = translated.replaceAll(from, to);
         if (zh) translated = localizeResearchLabel(translated);
       }
-      return translated === key ? node : ">" + source.replace(/\S[\s\S]*\S|\S/, () => translated) + "<";
+      return translated === key ? node : ">" + source.replace(/\S[\s\S]*\S|\S/, () => translated);
     });
     body = body.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi, "")
       .replace(/(<\/?)(h[2-5])\b/gi, (_, open, level) => open + "h" + (Number(level[1]) + 1));
+    if (copy.imageLabels && zh) {
+      body = body.replace(/\balt="([^"]+)"/g, (attribute, label) =>
+        copy.imageLabels.has(label) ? 'alt="' + copy.imageLabels.get(label) + '"' : attribute);
+    }
     for (const id of ids) {
       const localized = "reading-" + locale + "-" + id;
       body = body.replaceAll('id="' + id + '"', 'id="' + localized + '"')

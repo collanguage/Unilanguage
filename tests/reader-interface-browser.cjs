@@ -462,6 +462,29 @@ async function run() {
         await editionPage.goto(base + "/words/" + slug + ".html?ui=en#research");
         assert.equal(await editionPage.locator("#word-source-archive").getAttribute("open"), "");
     }
+    for (const [slug, title, archiveId] of [
+        ["advance", "ADVANCE", "research"], ["light", "LIGHT", "literary"],
+        ["at", "AT", "manuscript"], ["a-indefinite-article", "A/AN", "research"],
+    ]) {
+        await editionPage.goto(base + "/words/" + slug + ".html?ui=zh-Hans");
+        const zh = editionPage.locator('.reader-word-full[lang="zh-Hans"]');
+        const en = editionPage.locator('.reader-word-full[lang="en"]');
+        await zh.getByRole("heading", { name: title + " 词条阅读版" }).waitFor();
+        assert.equal(await en.isVisible(), false);
+        for (const width of [390, 1280]) {
+            await editionPage.setViewportSize({ width, height: 844 });
+            assert.equal(await editionPage.evaluate(() => document.documentElement.scrollWidth), width, title);
+        }
+        const english = editionPage.getByRole("button", { name: "English", exact: true });
+        await english.focus();
+        await editionPage.keyboard.press("Enter");
+        await en.getByRole("heading", { name: title + " reading edition" }).waitFor();
+        await editionPage.reload();
+        assert.equal(await editionPage.locator("html").getAttribute("lang"), "en");
+        await editionPage.goto(base + "/words/" + slug + ".html?ui=en#" + archiveId);
+        assert.equal(await editionPage.locator("#word-source-archive").getAttribute("open"), "");
+    }
+    await editionPage.setViewportSize({ width: 390, height: 844 });
     await editionPage.goto(base + "/experiments/002/implementation-status.html?ui=zh-Hans");
     await editionPage.getByRole("heading", { name: "实施冻结 v1.0", exact: true }).waitFor();
     await editionPage.getByText("方向一致的功效：", { exact: false }).waitFor();

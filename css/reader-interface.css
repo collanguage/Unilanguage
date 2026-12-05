@@ -63,6 +63,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+[data-reader-literary-single].literary-pair {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 [data-reader-language="en"] [data-reader-copy][lang="zh-Hans"],
 [data-reader-language="zh-Hans"] [data-reader-copy][lang="en"],
 [data-reader-language="en"] [data-reader-text] > :is([lang="zh-Hans"], .reader-separator),
