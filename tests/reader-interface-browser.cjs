@@ -629,11 +629,6 @@ async function verifyHistoricalHeritage(browser, base) {
             family: "Anatolian Heritage Sample", file: "anatolian-heritage-sample.woff2",
             urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U14400.pdf",
                 "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-11/", base + "/fonts/noto-heritage-OFL.txt"] },
-        { id: "tangut", level: 3, en: "Tangut", zh: "西夏文",
-            glyph: "𗀀", points: ["U+17000–U+187FF", "U+17000"], name: "TANGUT IDEOGRAPH-17000",
-            family: "Tangut Heritage Sample", file: "tangut-heritage-sample.woff2",
-            urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U17000.pdf",
-                "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/", base + "/fonts/noto-heritage-OFL.txt"] },
     ];
     for (const javaScriptEnabled of [true, false]) {
         const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
@@ -643,6 +638,10 @@ async function verifyHistoricalHeritage(browser, base) {
             await cdp.send("CSS.enable");
             for (const mode of javaScriptEnabled ? ["en", "zh-Hans", "bilingual"] : ["bilingual"]) {
                 await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi-yunnan");
+                const registry = page.locator("#heritage");
+                assert.equal(await registry.locator("#heritage-tangut, .tangut-glyph, a[href*='U17000']").count(), 0);
+                assert.equal(await registry.getByRole("heading", { name: /Egyptian hieroglyph D010|埃及圣书体 D010/ }).count(), 1);
+                assert.equal(await registry.getByRole("heading", { name: /Cuneiform sign AN|楔形文字符号 AN/ }).count(), 1);
                 for (const record of records) {
                     const selector = "#heritage-" + record.id;
                     const card = page.locator(selector);
