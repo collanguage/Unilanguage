@@ -1,0 +1,99 @@
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: #08192b;
+    color: #f0f6ff;
+    font: 1rem/1.6 system-ui, sans-serif;
+}
+
+.app {
+    width: min(100%, 45rem);
+    margin-inline: auto;
+    padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(2rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+    overflow-wrap: anywhere;
+}
+
+.app-header, .app-input-row {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+}
+
+.app-header img { flex: none; border-radius: .8rem; }
+.app-header h1 { margin: 0; font-size: clamp(1.45rem, 7vw, 2.2rem); }
+
+.app .reader-language {
+    margin-block: 1rem;
+}
+
+.app-panel, .app-links a {
+    border: 1px solid #4d708b;
+    border-radius: .85rem;
+    background: #102942;
+    padding: .85rem 1rem;
+}
+
+.app-panel h2 { margin: 0 0 .45rem; font-size: 1.2rem; }
+
+.app-input-row {
+    margin-top: .25rem;
+    gap: .45rem;
+}
+
+.app input[type="search"] {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: .45rem .65rem;
+    border: 1px solid #92b2cb;
+    border-radius: .45rem;
+    background: #08192b;
+    color: #f0f6ff;
+    font: inherit;
+}
+
+.app input::placeholder { color: #a8bdd0; opacity: 1; }
+
+.app-panel button {
+    min-height: 44px;
+    padding: .4rem .65rem;
+    border: 1px solid transparent;
+    border-radius: .45rem;
+    background: #a8e6ff;
+    color: #08192b;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.app-panel button:disabled { opacity: .72; cursor: default; }
+.app :focus-visible { outline: 3px solid #ffd46b; outline-offset: 3px; }
+
+.app-links {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .6rem;
+    margin-top: .65rem;
+}
+
+.app-links a {
+    display: flex;
+    justify-content: space-between;
+    gap: .65rem;
+    min-height: 52px;
+    align-items: center;
+    color: #b5eaff;
+    text-decoration: none;
+}
+
+.app-links a:hover strong { text-decoration: underline; }
+
+.app-connection, #app-install-status { color: #cfdeee; font-size: .925rem; }
+#app-connection[data-offline] { color: #ffda86; }
+#app-install-status { margin: 0 0 .45rem; }
+.app-install summary { padding-block: .55rem; min-height: 44px; cursor: pointer; color: #b5eaff; }
+.app-install details p { margin: .4rem 0 .65rem; }
+#app-update { margin-top: .65rem; }
+#app-update-status { margin-block: 0 .4rem; }
