@@ -620,7 +620,8 @@ async function verifyYiHeritage(browser, base) {
 async function verifyHistoricalHeritage(browser, base) {
     const records = [
         { id: "yi-yunnan", level: 4, en: "Yunnan Yi resources", zh: "云南规范彝文资料",
-            urls: ["https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
+            urls: ["https://www.yizuren.com/book/sxdt/46353.html",
+                "https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
                 "https://mzzj.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
                 "https://journal.xidian.edu.cn/dzkj/CN/abstract/abstract8895.shtml"] },
         { id: "anatolian", level: 3, en: "Anatolian Hieroglyphs", zh: "安纳托利亚象形文字",
@@ -649,8 +650,17 @@ async function verifyHistoricalHeritage(browser, base) {
                     await card.getByRole("heading", { name: heading, level: record.level, exact: true }).waitFor();
                     assert.deepEqual(await card.locator("a").evaluateAll(links => links.map(a => a.href)), record.urls);
                     if (!record.glyph) {
-                        assert.equal(await card.getByText(/Direct access was blocked/).isVisible(), mode !== "zh-Hans");
-                        assert.equal(await card.getByText(/核验时无法直达/).isVisible(), mode !== "en");
+                        const statuses = [
+                            ["Article text verified", "已核验文章正文"],
+                            ["Original: cloud connection blocked", "原公告：云端连接受限"],
+                            ["Indexed notice text was readable", "已核对公告索引正文"],
+                            ["The journal abstract was readable", "已通过网页索引核对期刊摘要"],
+                        ];
+                        for (const [en, zh] of statuses) {
+                            assert.equal(await card.getByText(new RegExp(en)).isVisible(), mode !== "zh-Hans");
+                            assert.equal(await card.getByText(new RegExp(zh)).isVisible(), mode !== "en");
+                        }
+                        assert.equal(await card.locator("li").count(), 3);
                         continue;
                     }
                     assert.deepEqual(await card.locator("code").allTextContents(), record.points);
