@@ -11,6 +11,16 @@ const pairs = [
   ["None found (within recorded scope)", "在记录范围内未找到"], ["Candidates recorded", "已记录候选"],
   ["direct", "直接"], ["partial", "部分"], ["weak", "弱"], ["strong", "强"],
   ["not_evaluated", "未评估"], ["Low", "低"], ["Medium", "中"], ["Candidate", "候选"],
+  ["Candidate · Medium partial sound", "候选 · 部分语音吻合度中等"],
+  ["Candidate; semantic and phonetic evidence independently graded", "候选；语义证据与语音证据独立评级"],
+  ["Candidate · Phonetic Fit = Low; historical sound not_evaluated", "候选 · 语音吻合度低；历史读音未评估"],
+  ["Phonetic-Semantic Candidate · Low confidence", "音义候选 · 低置信度"],
+  ["Candidate · Low confidence", "候选 · 低置信度"],
+  ["Candidate · Phonetic Fit = Low (modern reference); historical sound not_evaluated", "候选 · 现代参照语音吻合度低；历史读音未评估"],
+  ["Candidate · semantic support; historical sound Pending", "候选 · 有语义支持；历史读音待核"],
+  ["Supported (translation only); cultural candidate separately D / Low", "有依据支持（仅译义）；文化候选另定为 D／低"],
+  ["Candidate · Low confidence · phonetic fit weak; no evidence promotion", "候选 · 低置信度 · 语音吻合度弱，证据等级未提升"],
+  ["yī + classifier + noun (dictionary forms; connected speech varies)", "yī ＋ 量词 ＋ 名词（词典词形；实际连读可变）"],
   ["Latin", "拉丁语"], ["Classical Latin", "古典拉丁语"], ["Greek", "希腊语"], ["Old Norse", "古诺尔斯语"],
   ["Modern English", "现代英语"], ["English", "英语"], ["French", "法语"], ["Old French", "古法语"],
   ["Late Latin", "晚期拉丁语"], ["Aramaic", "阿拉姆语"], ["Modern reference", "现代参照"],
@@ -57,6 +67,10 @@ export function localizeDiachronicReader(source, bilingual) {
     ["Historical Relation: Not claimed", "Historical relation: not claimed"], ["Chinese Mapping: ", "Chinese Mapping:"],
     ["Research / Evidence · 研究与证据", "Research and evidence"],
   ]) replace(original, fields.get(label) + (original.endsWith(" ") ? " " : ""));
+  const stageLink = '<a href="${esc(researchUrl)}">' + fields.get("Research and evidence") + "</a>";
+  replace(stageLink, '<details><summary>' + bilingual("Original stage wording", "阶段记录原文") + '</summary>' +
+    '<p>${esc(s.meaning.gloss)} · ${esc(s.language.name)} · ${esc(s.period.label)}</p>' +
+    '<p class="source-wording">${esc(c ? c.decision_reason : m.search.stop_reason)}</p></details>' + stageLink);
   replace("  function renderFeatured", "  const translated = " + JSON.stringify(Object.fromEntries(fields)) + ";\n" +
     "  const term = value => Object.hasOwn(translated, value) ? translated[value] : esc(value);\n  function renderFeatured");
   return source;

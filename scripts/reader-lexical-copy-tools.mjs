@@ -11,6 +11,8 @@ const commonEn = [
   [editorialPrinciple, "Entries can be published, hypotheses must be graded, literature can develop freely, and evidence must be checked independently."],
   [freezeNote, "The following bounded search records are frozen. Where historical sound values are unfrozen, modern reference ratings are not transferred to those historical stages."],
   ...phrasePairs(`
+Featured is optional. 原Mapping Level Unrated保持；Featured编辑选择不提升证据。 | Featured is optional. The original Mapping Level remains Unrated. Editorial selection does not upgrade evidence.
+Featured is optional. 原Mapping Level C保持；Featured编辑选择不提升证据。 | Featured is optional. The original Mapping Level remains C. Editorial selection does not upgrade evidence.
 Featured Mapping is optional. Pending 是有效研究状态，不是页面错误。 | Featured Mapping is optional. Pending is a valid research state.
 Featured 是编辑选择，不是证据等级。Historical Relation: Not claimed。 | Featured is an editorial selection with separately recorded evidence grades. Historical Relation: Not claimed.
 研究与证据 | Research and evidence
@@ -30,6 +32,29 @@ Discovery候选完整记录 | Complete discovery records
 const commonZh = [
   [publishedStatus, "词条：已发布 · 发布状态：已发布 · 精选：待定 · 证据分项评级，纸本待核。"],
   ...phrasePairs(`
+① Literary / Author Layer | ① 文学／作者层
+② Basic Meaning | ② 基本词义
+③ Multilingual Mapping | ③ 多语言映射
+④ Etymology | ④ 词源
+⑤ Unilanguage Mapping / Level | ⑤ 通语映射及等级
+⑥ Mapping Justification | ⑥ 映射论证
+⑦ Protocol References | ⑦ 协议依据
+⑧ Translation Protocol | ⑧ 翻译协议
+⑨ Usage | ⑨ 用法
+⑩ Community | ⑩ 社区共创
+Research / Evidence | 研究与证据
+Author’s Literary / Semantic Creation | 作者文学／语义创作
+Evidence boundaries / 证据边界 | 证据边界
+Discovery / Creation / Transformation | 发现／创造／转换
+Related Media · External Creative Work | 相关媒体 · 外部创作
+Runway related creative work | Runway 相关创作
+Approved concrete online sense; mediated-HDC; print original Pending. | 已批准的具体在线义项；经转引取得《汉语大词典》资料；纸本原条待核。
+Approved concrete online sense; online-entry; print original Pending. | 已批准的具体在线词典义项；纸本原条待核。
+Mainland print original, edition/page and earliest attestation not obtained. | 未取得大陆纸本原条及版本、页码和最早书证。
+Approved online / mediated concrete sense; no upgrade during migration. | 已批准的具体在线或间接义项，迁移期间证据等级未提升。
+historical phonetics not_evaluated; modern tone is not English stress. | 历史语音未评估；现代声调与英语重音分别记录。
+historical phonetics not evaluated; modern tone is not English stress. | 历史语音未评估；现代声调与英语重音分别记录。
+z-c-s same s at genuine solvere unit, not expansion gain · Semantic control · Priority: Medium | z-c-s：实际 solvere 单位有相同的 s，与扩组不构成新增命中 · 语义对照 · 优先级：中
 Featured Mapping is optional. Pending 是有效研究状态，不是页面错误。 | 精选映射为可选项，待定是有效的研究状态。
 Featured 是编辑选择，不是证据等级。 | 精选是编辑选择，证据等级独立记录。
 Language Book · Author: Jinkai Liu | 语言书 · 作者：Jinkai Liu

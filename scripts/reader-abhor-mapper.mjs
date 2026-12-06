@@ -50,6 +50,12 @@ export function localizeAbhorMapper(source, bilingual) {
   }
   replaceAll('${esc(a.reported_meaning)}',
     '${pair("holding a grievance against someone, feeling dissatisfied with them, reacting with aversion, or detesting them", a.reported_meaning)}');
+  const regionLine = '<p>' + bilingual("Region:", "地区：") +
+    ' ${term(a.region)}<br>' + bilingual("Independent dialect evidence:", "独立方言证据：") +
+    ' ${term(d.independent_dialect_evidence.status)}</p>';
+  replaceAll(regionLine, regionLine + '<details><summary>' +
+    bilingual("Original author wording", "作者记录原文") +
+    '</summary><p lang="zh-Hans">${esc(a.reported_meaning)}</p></details>');
   replaceAll(" · Level ", " · " + bilingual("Level", "层级") + " ");
   replaceAll(" · Evidence ", " · " + bilingual("Evidence confidence", "证据置信度") + " ");
   replaceAll('Historical Relation: ', bilingual("Historical relation:", "历史关系：") + " ");

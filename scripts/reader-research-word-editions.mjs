@@ -11,6 +11,16 @@ import { abbreviateCopy, abbreviationCopy } from "./reader-lexical-abbreviate-co
 import { abdomenCopy, abdominalCopy } from "./reader-lexical-abdomen-copy.mjs";
 import { abdicateCopy } from "./reader-lexical-abdicate-copy.mjs";
 import { aberrantCopy } from "./reader-lexical-aberrant-copy.mjs";
+import { abeyanceCopy } from "./reader-lexical-abeyance-copy.mjs";
+import { abhorCopy } from "./reader-lexical-abhor-copy.mjs";
+import { aboundCopy, abridgeCopy } from "./reader-lexical-abound-abridge-copy.mjs";
+import { absoluteCopy, generateCopy } from "./reader-lexical-absolute-generate-copy.mjs";
+import { acumenCopy, alimentCopy } from "./reader-lexical-acumen-aliment-copy.mjs";
+import { horizonCopy } from "./reader-lexical-horizon-copy.mjs";
+import { horseCopy } from "./reader-lexical-horse-copy.mjs";
+import { newCopy } from "./reader-lexical-new-copy.mjs";
+import { mediaCopy } from "./reader-lexical-media-copy.mjs";
+import { namchaCopy } from "./reader-lexical-namcha-copy.mjs";
 
 const copies = new Map([
   ["universe", universeCopy], ["human", manCopy], ["sound", soundCopy], ["language", languageCopy],
@@ -19,6 +29,10 @@ const copies = new Map([
   ["abbreviate", abbreviateCopy], ["abbreviation", abbreviationCopy],
   ["abdomen", abdomenCopy], ["abdominal", abdominalCopy],
   ["abdicate", abdicateCopy], ["aberrant", aberrantCopy],
+  ["abeyance", abeyanceCopy], ["abhor", abhorCopy], ["abound", aboundCopy], ["abridge", abridgeCopy],
+  ["absolute", absoluteCopy], ["acumen", acumenCopy], ["aliment", alimentCopy], ["generate", generateCopy],
+  ["horizon", horizonCopy], ["horse", horseCopy], ["new", newCopy],
+  ["media", mediaCopy], ["namcha-barwa", namchaCopy],
 ]);
 
 const researchLabels = {
@@ -85,8 +99,8 @@ export function researchWordEdition(archive, slug) {
   return ["en", "zh-Hans"].map(locale => {
     const zh = locale === "zh-Hans";
     let body = copy.parallel(selectLiteraryPairs(archive, zh), zh);
-    const phrases = new Map(copy[locale]);
     const parts = copy.parts[locale];
+    const phrases = new Map([...parts].reverse().concat(copy[locale]));
     body = body.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>|>([^<>]+)(?=<)/g, (node, source) => {
       if (source === undefined) {
         return '<p class="small" data-reader-source-note>' + (zh ? "原始结构化记录（保留源语言）" :
@@ -97,13 +111,13 @@ export function researchWordEdition(archive, slug) {
       if (translated === undefined) {
         translated = key;
         for (const [from, to] of parts) translated = translated.replaceAll(from, to);
-        if (zh) translated = localizeResearchLabel(translated);
       }
+      if (zh) translated = localizeResearchLabel(translated);
       return translated === key ? node : ">" + source.replace(/\S[\s\S]*\S|\S/, () => translated);
     });
     body = body.replace(/<h1\b[^>]*>[\s\S]*?<\/h1>/gi, "")
       .replace(/(<\/?)(h[2-5])\b/gi, (_, open, level) => open + "h" + (Number(level[1]) + 1));
-    if (copy.imageLabels && zh) {
+    if (copy.imageLabels && !zh) {
       body = body.replace(/\balt="([^"]+)"/g, (attribute, label) =>
         copy.imageLabels.has(label) ? 'alt="' + copy.imageLabels.get(label) + '"' : attribute);
     }
@@ -111,7 +125,7 @@ export function researchWordEdition(archive, slug) {
       const localized = "reading-" + locale + "-" + id;
       body = body.replaceAll('id="' + id + '"', 'id="' + localized + '"')
         .replaceAll('href="#' + id + '"', 'href="#' + localized + '"')
-        .replace(/\b(aria-labelledby|aria-describedby)="([^"]+)"/g, (_, attribute, references) =>
+        .replace(/\b(aria-labelledby|aria-describedby|aria-controls)="([^"]+)"/g, (_, attribute, references) =>
           attribute + '="' + references.split(/\s+/).map(reference => reference === id ? localized : reference).join(" ") + '"');
     }
     return '<div class="reader-word-full" data-reader-copy lang="' + locale + '" data-reader-fragment-source><h2>' +

@@ -23,6 +23,31 @@ const terms = {
   "Source material / Active Association": "来源资料／主动联系", "Related literature in abdomen entry": "相关文学材料见 abdomen 词条",
   "Author text preserved": "保留作者文本", "Source material": "来源资料",
   "Author-proposed / Cognitive association": "作者提议／认知关联",
+  "Individual Phonetic-Semantic Candidate": "单项语音—语义候选",
+  "Limited Structural-Semantic Candidate": "有限结构—语义候选",
+  "Phonetic Candidate": "语音候选",
+  "Association source wording": "关联记录原文",
+};
+
+const associationHeadings = {
+  INDIVIDUAL: ["Individual comparison", "单项比较"],
+  HYPOTHESIS: ["Hypothesis", "假说"],
+  EXPERIMENT: ["Experiment", "实验"],
+  LEXICAL: ["Lexical meaning", "词汇意义"],
+  LITERARY: ["Literary layer", "文学层"],
+  STRUCTURAL: ["Structural comparison", "结构比较"],
+  RELATION: ["Semantic relation", "语义关系"],
+  PROTOCOL: ["Protocol", "协议"],
+  SENSES: ["Recorded senses", "记录义项"],
+  TRANSFORMATION: ["Transformation", "转换"],
+  IDENTITY: ["Identity", "身份"],
+  NAME: ["Name analysis", "名称分析"],
+  PHONETIC: ["Phonetic observation", "语音观察"],
+  CULTURAL: ["Cultural association", "文化关联"],
+  AUTHOR: ["Author interpretation", "作者解释"],
+  PHYSICAL: ["Physical sense", "物理义"],
+  ABSTRACT: ["Abstract sense", "抽象义"],
+  SYMBOLIC: ["Symbolic association", "符号关联"],
 };
 
 const secondPipelineNotes = {
@@ -147,6 +172,9 @@ export function localizeSpecialDictionaryCard(source, engine, bilingual) {
 function localizePipelineMapper(source, bilingual) {
   const out = editor(source);
   const helpers = ' const pipelineProse = ' + JSON.stringify({ ...secondPipelineNotes, ...pipelineProse }) + ';\n' +
+    ' const associationHeadings = ' + JSON.stringify(Object.fromEntries(
+      Object.entries(associationHeadings).map(([id, labels]) => [id, bilingual(...labels)]),
+    )) + ';\n' +
     ' const prose = (en, zh) => { const translated = pipelineProse[en];' +
     ' return Array.isArray(translated) ? pair(...translated) : pair(en, translated || zh || en); };\n';
   out.replace(" function render(e,prefix", helpers + " function render(e,prefix");
@@ -154,7 +182,11 @@ function localizePipelineMapper(source, bilingual) {
     ["'Proper-name identity; Featured lexical mapping: Not applicable'", 'term("Proper-name identity; Featured lexical mapping: Not applicable")'],
     ["'Featured Mapping: Pending';", 'term("Featured Mapping: Pending");'],
     ["`Featured Candidate: ", '`${term("Featured Candidate")}: '],
+    ['${esc(f.display_label)}', '${term(f.display_label)}'],
+    ['${esc(a.association_id.split(\'-\').at(-1))}', '${associationHeadings[a.association_id.split(\'-\').at(-1)] || esc(a.association_id)}'],
     ["${esc(a.relation)}", "${prose(a.relation)}"],
+    ['${esc(a.status)} · Historical Relation: Not claimed</p></section>', '${esc(a.status)} · Historical Relation: Not claimed</p>' +
+      '<details><summary>${term("Association source wording")}</summary><p>${esc(a.relation)}</p></details></section>'],
     ["${esc(a.status)} · Historical Relation: Not claimed", '${term(a.status)} · ${term("Historical relation")}: ${term("Not claimed")}'],
     ["${esc(n.en)}", '${prose(n.en, n["zh-Hans"])}'],
     ["<strong>Standard Meaning / Identity</strong>", '<strong>${term("Standard Meaning / Identity")}</strong>'],

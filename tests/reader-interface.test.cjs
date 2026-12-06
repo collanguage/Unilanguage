@@ -569,3 +569,71 @@ test("Ten early A entries retain both readings, archival anchors and evidence st
     if (slug === "abash") assert.match(zh, /lang="zh-Hant"/);
   }
 });
+
+test("The final thirteen readings preserve source anchors and localize poem controls", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const slugs = [
+    "abeyance", "abhor", "abound", "abridge", "absolute", "acumen", "aliment",
+    "generate", "horizon", "horse", "media", "namcha-barwa", "new",
+  ];
+  const corpus = JSON.parse(readFileSync(join(__dirname, "../data/language-book.v1.0.json"), "utf8"));
+  assert.equal(corpus.entries.length, 42);
+  for (const { page } of corpus.entries) {
+    const source = readFileSync(join(__dirname, "..", page), "utf8");
+    const localized = integrateSiteInterface(page, source);
+    assert.deepEqual([...localized.matchAll(/class="reader-word-full" data-reader-copy lang="([^"]+)"/g)]
+      .map(match => match[1]), ["en", "zh-Hans"], page);
+  }
+  for (const slug of slugs) {
+    const path = "words/" + slug + ".html";
+    const frozen = readFileSync(join(__dirname, "..", path), "utf8");
+    const original = frozen.match(/<main\b[^>]*>([\s\S]+?)<\/main>/)[1];
+    const [readers, archive] = integrateSiteInterface(path, frozen).split('<details id="word-source-archive"');
+    const [, en, zh] = readers.split(/<div class="reader-word-full" data-reader-copy lang="(?:en|zh-Hans)" data-reader-fragment-source>/);
+    assert.ok(en && zh && archive, slug);
+    for (const [, id] of original.matchAll(/\bid="([^"]+)"/g)) {
+      assert.ok(en.includes('id="reading-en-' + id + '"'), slug + " English " + id);
+      assert.ok(zh.includes('id="reading-zh-Hans-' + id + '"'), slug + " Chinese " + id);
+      assert.ok(archive.includes('id="' + id + '"'), slug + " archive " + id);
+    }
+    if (slug === "namcha-barwa") {
+      assert.match(en, /id="reading-en-poem-tab-en"[^>]+aria-selected="true" aria-controls="reading-en-poem-panel-en"/);
+      assert.match(zh, /id="reading-zh-Hans-poem-tab-zh"[^>]+aria-selected="true" aria-controls="reading-zh-Hans-poem-panel-zh"/);
+      assert.match(archive, /aria-controls="poem-panel-zh"/);
+    }
+    if (slug === "new") {
+      assert.match(en, /<p lang="en">Build bridges between languages/);
+      assert.doesNotMatch(en, /<p lang="zh-Hans">架起语言之间的桥梁/);
+      assert.match(zh, /<p lang="zh-Hans">架起语言之间的桥梁/);
+      assert.doesNotMatch(zh, /<p(?: lang="en")?>Build bridges between languages/);
+    }
+  }
+});
+
+test("Specialized Mapper associations localize headings and disclose original wording", async () => {
+  const { runInNewContext } = require("node:vm");
+  const { integrateSpecialDictionaryCard, integrateDiachronicReader } = await import("../scripts/integrate-site-interface.mjs");
+  const root = join(__dirname, "..");
+  const dataset = JSON.parse(readFileSync(join(root, "data/language-book.v1.0.json"), "utf8"));
+  const source = readFileSync(join(root, "js/second-pipeline.js"), "utf8");
+  const runtime = {};
+  runInNewContext(integrateSpecialDictionaryCard(source, "pipeline"), runtime);
+  const namcha = dataset.entries.find(entry => entry.slug === "namcha-barwa");
+  const rendered = runtime.UnilanguageSecondPipeline.render(namcha);
+  assert.match(rendered, /<h3>.*lang="en">Name analysis<.*lang="zh-Hans">名称分析</);
+  assert.match(rendered, /<details><summary>.*关联记录原文.*<\/summary><p>/);
+  assert.ok(rendered.includes(namcha.semantic_associations[0].relation));
+  assert.match(rendered, /<pre style="white-space:pre-wrap;overflow-wrap:anywhere">/);
+  const abhor = dataset.entries.find(entry => entry.slug === "abhor");
+  const abhorSource = readFileSync(join(root, "js/abhor-reader-layers.js"), "utf8");
+  runInNewContext(integrateSpecialDictionaryCard(abhorSource, "abhor"), runtime);
+  const abhorResult = runtime.UnilanguageAbhorReader.render(abhor, "mapper");
+  assert.match(abhorResult, /<details><summary>.*作者记录原文.*<\/summary><p lang="zh-Hans">/);
+  assert.ok(abhorResult.includes(abhor.dialectal_affective_semantic_candidate.author_attested_usage.reported_meaning));
+  const stagesSource = readFileSync(join(root, "js/diachronic-mapping.js"), "utf8");
+  runInNewContext(integrateDiachronicReader(stagesSource), runtime);
+  const abeyance = dataset.entries.find(entry => entry.slug === "abeyance");
+  const stages = runtime.UnilanguageDiachronic.renderCards(abeyance, "words/abeyance.html#research");
+  assert.match(stages, /<details><summary>.*阶段记录原文.*<\/summary>/);
+  assert.match(stages, /href="words\/abeyance\.html#research"/);
+});

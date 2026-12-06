@@ -467,6 +467,11 @@ async function run() {
         ["at", "AT", "manuscript"], ["a-indefinite-article", "A/AN", "research"],
         ...["aback", "abandon", "abash", "abbey", "abbreviate", "abbreviation",
             "abdicate", "abdomen", "abdominal", "aberrant"].map(slug => [slug, slug.toUpperCase(), "research"]),
+        ...["abound", "abridge", "absolute", "acumen", "aliment", "generate", "media"]
+            .map(slug => [slug, slug.toUpperCase(), "research"]),
+        ...["abeyance", "abhor", "horizon", "horse", "new"]
+            .map(slug => [slug, slug.toUpperCase(), "literature"]),
+        ["namcha-barwa", "NAMCHA BARWA", "poem"],
     ]) {
         await editionPage.goto(base + "/words/" + slug + ".html?ui=zh-Hans");
         const zh = editionPage.locator('.reader-word-full[lang="zh-Hans"]');
@@ -481,6 +486,15 @@ async function run() {
         await english.focus();
         await editionPage.keyboard.press("Enter");
         await en.getByRole("heading", { name: title + " reading edition" }).waitFor();
+        if (slug === "namcha-barwa") {
+            const englishPoem = en.getByRole("tab", { name: "English", selected: true });
+            await englishPoem.focus();
+            assert.equal(await en.getByRole("tabpanel").getAttribute("lang"), "en");
+            await editionPage.keyboard.press("ArrowRight");
+            assert.equal(await en.getByRole("tabpanel").getAttribute("lang"), "fr");
+            await editionPage.keyboard.press("End");
+            assert.equal(await en.getByRole("tabpanel").getAttribute("lang"), "bo");
+        }
         await editionPage.reload();
         assert.equal(await editionPage.locator("html").getAttribute("lang"), "en");
         await editionPage.goto(base + "/words/" + slug + ".html?ui=en#" + archiveId);
