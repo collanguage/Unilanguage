@@ -651,3 +651,17 @@ test("Specialized Mapper associations localize headings and disclose original wo
   assert.match(stages, /<details><summary>.*阶段记录原文.*<\/summary>/);
   assert.match(stages, /href="words\/abeyance\.html#research"/);
 });
+
+test("SOUND reading editions distinguish the verified scope of the twenty named sources", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const route = "words/sound.html";
+  const output = integrateSiteInterface(route, readFileSync(join(__dirname, "..", route), "utf8"));
+  const firstSource = /<p data-sound-source-scope>([^<]+)<\/p><p><a [^>]+>Merriam-Webster: sound<\/a> · PF-SOUND-01<\/p>/g;
+  const notes = [...output.matchAll(firstSource)].map(match => match[1]);
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /PF-SOUND-02 covers the modern auditory noun/);
+  assert.match(notes[1], /PF-SOUND-06 为线上辞书摘要/);
+  assert.match(notes[1], /纸本、历史音值及拟议英汉词根关系均未在本次核查中验证/);
+  assert.doesNotMatch(output, /href="https:\/\/www\.cnrtl\.fr\/etymologie\/son\/substantif"/);
+  assert.match(output, /href="https:\/\/www\.cnrtl\.fr\/etymologie\/son\/nom">CNRTL: son<\/a> · PF-SOUND-03/);
+});
