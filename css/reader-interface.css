@@ -297,3 +297,10 @@
 #author-entries .dictionary-card-group {
   margin-block-start: 1.5rem;
 }
+
+:root:not([data-reader-language="fr"]) [data-reader-fr-copy],
+[data-reader-language="fr"] [data-reader-has-fr][data-reader-copy],
+[data-reader-language="fr"] [data-reader-text]:has(> [data-reader-fr-copy]) > :not([lang="fr"]),
+[data-reader-language="fr"] [data-reader-text]:has(> [lang="en"]) > :is([lang="zh-Hans"], .reader-separator) {
+  display: none;
+}

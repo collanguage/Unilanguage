@@ -7,9 +7,10 @@
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
   const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const readerRoutes = null;
+  const frenchPhrases = {};
   const citationDestinations = {};
   const citationNotices = {};
-  const validLanguages = new Set(["bilingual", "en", "zh-Hans"]);
+  const validLanguages = new Set(["bilingual", "en", "zh-Hans", "fr"]);
   const preferenceKey = "unilanguage-reader-language";
   let language;
 
@@ -29,7 +30,12 @@
     return "bilingual";
   }
 
-  function text(en, zh) {
+  function french(en) {
+    return Object.hasOwn(frenchPhrases, en) ? frenchPhrases[en] : undefined;
+  }
+
+  function text(en, zh, fr) {
+    if (language === "fr") return fr ?? french(en) ?? en;
     if (language === "zh-Hans") return zh;
     if (language === "en" || en === zh) return en;
     return en + " · " + zh;
@@ -85,7 +91,12 @@
 
   function updateTranslatedText(element) {
     const { readerEn: en, readerZh: zh } = element.dataset;
-    const label = text(en, zh);
+    const titleSuffix = element.matches("title") ? en.match(/^(.*?)( [|·] Unilanguage)$/) : null;
+    const translatedTitle = titleSuffix && (french(titleSuffix[1]) ||
+      (titleSuffix[1].endsWith(" · Language Book") &&
+        titleSuffix[1].slice(0, -"Language Book".length) + french("Language Book")));
+    const fr = element.dataset.readerFr || (translatedTitle ? translatedTitle + titleSuffix[2] : french(en));
+    const label = text(en, zh, fr);
     if (element.matches("input")) {
       element.placeholder = label;
     } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
@@ -104,16 +115,44 @@
     } else if (element.childElementCount || element.textContent !== label) {
       element.textContent = label;
     }
-    element.lang = root.lang;
+    element.lang = language === "fr" && !fr ? "en" : root.lang;
+  }
+
+  // Only explicitly localized reader copy participates. Unmatched source text is untouched.
+  function localizeFrench(root) {
+    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"]';
+    const elements = root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll(selector);
+    for (const element of elements) {
+      if (element.hasAttribute("data-reader-has-fr")) continue;
+      const inline = element.hasAttribute("data-reader-text");
+      const english = inline ? element.querySelector(':scope > [lang="en"]') : element;
+      if (!english || (!inline && english.childElementCount)) continue;
+      const key = english.textContent.trim().replace(/\s+/g, " ");
+      const translation = french(key);
+      if (!translation) continue;
+      const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
+      alternative.lang = "fr";
+      alternative.textContent = translation;
+      alternative.setAttribute("data-reader-fr-copy", "");
+      element.setAttribute("data-reader-has-fr", "");
+      if (inline) {
+        element.append(alternative);
+      } else {
+        const chinese = element.nextElementSibling;
+        if (chinese?.matches('[data-reader-copy][lang="zh-Hans"]')) chinese.setAttribute("data-reader-has-fr", "");
+        element.after(alternative);
+      }
+    }
   }
 
   function apply() {
     root.dataset.readerLanguage = language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
-    root.lang = language === "zh-Hans" ? "zh-Hans" : "en";
+    root.lang = language === "bilingual" ? "en" : language;
+    if (language === "fr") localizeFrench(document);
     translatedText.forEach(updateTranslatedText);
     for (const element of ariaLabels) {
-      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh));
+      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh, element.dataset.readerAriaFr));
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
@@ -180,7 +219,9 @@
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === Node.ELEMENT_NODE) updateLinks(node);
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        updateLinks(node);
+        if (language === "fr") localizeFrench(node);
       }
     }
   }).observe(document.body, { childList: true, subtree: true });

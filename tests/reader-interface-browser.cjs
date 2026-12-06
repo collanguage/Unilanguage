@@ -417,7 +417,7 @@ async function verifyMobileNavigation(browser, base) {
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
                 assert.equal(await navigation.getByRole("link").count(), 0);
-                assert.equal(await picker.getByRole("button").count(), 3);
+                assert.equal(await picker.getByRole("button").count(), 4);
                 const title = await page.locator("main h1").boundingBox();
                 assert.ok(title && title.y + title.height < 844, "Collanguage title fits in the first viewport");
                 await toggle.focus();
@@ -487,6 +487,84 @@ async function verifyMobileNavigation(browser, base) {
         await fallback.close();
     }
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
+}
+
+async function verifyFrenchReader(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        await page.goto(base + "/index.html?ui=en");
+        const toggle = page.locator(".reader-navigation-toggle");
+        await toggle.focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("button", { name: "Français", exact: true }).focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+        assert.equal(await page.title(), "Protocole linguistique sémantique | Unilanguage");
+        await page.getByRole("navigation", { name: "Navigation de lecture", exact: true })
+            .getByRole("link", { name: "Explorateur du Livre des langues", exact: true }).click();
+        await page.waitForURL("**/book.html?ui=fr");
+        const query = page.getByRole("searchbox", { name: "Mot ou forme attestée" });
+        await query.fill("ciel");
+        await page.locator("#book-status").getByText(/fiche.*correspondante/).waitFor();
+        await page.locator("#book-left").selectOption({ label: "SKY · 天空" });
+        const result = page.locator("#book-comparison article").first();
+        await result.getByText("Traduction usuelle", { exact: false }).first().waitFor();
+        await result.getByText("Éléments de preuve par catégorie", { exact: true }).click();
+        await result.getByText("Lire le texte original (sans traduction française)", { exact: true }).first().waitFor();
+        await query.fill("zzzz-not-recorded");
+        await page.getByText(/Aucune fiche correspondante/).waitFor();
+        const bookSelection = await page.locator("#book-left").inputValue();
+        await toggle.click();
+        await page.getByRole("button", { name: "English", exact: true }).click();
+        await page.getByRole("button", { name: "Français", exact: true }).click();
+        assert.equal(await query.inputValue(), "zzzz-not-recorded");
+        assert.equal(await page.locator("#book-left").inputValue(), bookSelection);
+        await page.reload();
+        await query.waitFor();
+        await page.goto(base + "/dictionary.html");
+        await page.getByRole("heading", { name: "Dictionnaire", level: 1 }).waitFor();
+        await page.getByRole("textbox", { name: "Recherche dans le dictionnaire" }).fill("sky");
+        await page.locator("#dictMessage").getByText(/Fiches du Livre des langues/).waitFor();
+        await page.goto(base + "/collanguage.html");
+        await page.getByRole("heading", { name: "Fiches du Livre des langues de cet auteur" }).waitFor();
+        await page.getByText("Jinkai Liu", { exact: true }).first().waitFor();
+        await page.goto(base + "/semantic-mapper.html?q=zzzz-not-recorded&ui=fr");
+        await page.getByText("Aucun candidat actif ni fiche du Livre des langues pour « zzzz-not-recorded ».", { exact: true }).waitFor();
+        await page.locator("#languageBrowseTitle").getByText("Parcourir par langue", { exact: true }).waitFor();
+        await page.goto(base + "/space-language.html?ui=fr");
+        await page.getByRole("heading", { name: "Registre du patrimoine des symboles" }).waitFor();
+        await page.getByLabel("Relation proposée").selectOption("inside");
+        await page.getByRole("combobox", { name: "Marque", exact: true }).selectOption("▲");
+        await page.locator("#symbol-description").getByText("Symbole candidat original, non testé. Triangle à l’intérieur d’un cadre.").waitFor();
+        await page.getByText(/Consultable dans un navigateur/).waitFor();
+        const modes = ["en", "zh-Hans", "bilingual", "fr"];
+        for (const path of ["/book.html", "/dictionary.html", "/collanguage.html", "/semantic-mapper.html"]) {
+            await page.goto(base + path + "?ui=fr");
+            for (const width of [320, 390, 1280]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path);
+            }
+        }
+        for (const mode of modes) {
+            await page.goto(base + "/space-language.html?ui=" + mode);
+            assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
+            for (const width of [320, 390, 1280]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/book.html?ui=fr");
+        await fallback.getByText(/La recherche et la comparaison interactives nécessitent JavaScript/).waitFor();
+        assert.equal(await fallback.getByRole("button", { name: "Français", exact: true }).count(), 0);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: French interface, keyboard, four modes, persistence, original research, Explorer, Dictionary, Mapper, Space lab and no-script.");
 }
 
 async function verifySpaceLanguageNavigation(browser, base) {
@@ -1659,6 +1737,7 @@ async function run() {
     await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
+    await verifyFrenchReader(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);

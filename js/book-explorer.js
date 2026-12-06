@@ -69,9 +69,9 @@
         "chinese-name": "中文名称", "short-chinese-name": "中文简称",
     };
 
-    const locale = () => window.UnilanguageInterface?.language === "zh-Hans" ? "zh-Hans" : "en";
+    const locale = () => bilingual() ? "en" : window.UnilanguageInterface.language;
     const bilingual = () => !window.UnilanguageInterface || window.UnilanguageInterface.language === "bilingual";
-    const t = (en, zh) => window.UnilanguageInterface?.text(en, zh) ?? (en === zh ? en : en + " · " + zh);
+    const t = (en, zh, fr) => window.UnilanguageInterface?.text(en, zh, fr) ?? (en === zh ? en : en + " · " + zh);
 
     function element(tag, text, parent) {
         const node = document.createElement(tag);
@@ -80,14 +80,14 @@
         return node;
     }
 
-    function writePhrase(node, en, zh) {
+    function writePhrase(node, en, zh, fr) {
         node.replaceChildren();
         if (bilingual() && en !== zh && node.tagName !== "OPTION") {
             element("span", en, node).lang = "en";
             node.append(" · ");
             element("span", zh, node).lang = "zh-Hans";
         } else {
-            node.textContent = t(en, zh);
+            node.textContent = t(en, zh, fr);
         }
     }
 
@@ -141,7 +141,7 @@
         original.className = "reader-source";
         original.dataset.bookOriginal = parent.dataset.bookEvidence ?? "gloss";
         original.open = originalDisclosures.get(parent.closest("article").dataset.entryId)?.has(original.dataset.bookOriginal) ?? false;
-        element("summary", t("Read the Chinese original", "查看英文原文"), original);
+        element("summary", t("Read the Chinese original", "查看英文原文", "Lire le texte original (sans traduction française)"), original);
         element("p", text, original).lang = code;
     }
 
@@ -335,7 +335,7 @@
     function translateMatches() {
         const count = matchedEntries.length;
         if (count) {
-            writePhrase(status, count + (count === 1 ? " record" : " records"), count + " 条匹配词条");
+            writePhrase(status, count + (count === 1 ? " record" : " records"), count + " 条匹配词条", count + (count === 1 ? " fiche correspondante" : " fiches correspondantes"));
         } else {
             writePhrase(status, "No matching records. Try another form or language.", "没有匹配词条。请尝试其他词形或语言。");
         }

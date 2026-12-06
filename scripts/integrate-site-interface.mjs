@@ -1,3 +1,4 @@
+import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { hasResearchWordEdition, researchWordEdition } from "./reader-research-word-editions.mjs";
 import { localizeDiachronicReader } from "./reader-diachronic-edition.mjs";
@@ -53,10 +54,10 @@ function escapeHtml(value) {
   return value.replace(/[&<>"]/g, (character) => entities[character]);
 }
 
-function bilingual(english, chinese, renderText = escapeHtml) {
+function bilingual(english, chinese, renderText = escapeHtml, french) {
   return '<span data-reader-text><span lang="en">' + renderText(english) +
     '</span><span class="reader-separator"> · </span><span lang="zh-Hans">' +
-    renderText(chinese) + '</span></span>';
+    renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
 }
 
 // Only same-source destinations verified against the cited entry or chart.
@@ -133,7 +134,8 @@ export function integrateReaderRoutes(source, publishedFiles) {
       if (!files.has(alias)) routes.add(alias);
     }
   }
-  return source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");");
+  return source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");")
+    .replace("const frenchPhrases = {};", () => "const frenchPhrases = " + JSON.stringify(frenchPhrases) + ";");
 }
 
 export function integrateCitationDestinations(source) {
@@ -257,7 +259,9 @@ export function integrateSiteInterface(name, html) {
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
-    '</span></nav>';
+    '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
+    '</span></nav>' +
+    '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>';
   const collectionTitle = {
     "collanguage.html": ["Collanguage", "通语"],
     "space-discussion.html": ["Space Language Discussion", "航天语言讨论版"],
@@ -412,7 +416,8 @@ export function integrateMapperMessages(source) {
     ["No schema or classified word record · 暂无 schema／分类词条", "No schema or classified word record", "未找到已分类的词条"],
     ["No active production candidate or Language Book record for “${escapeHtml(query)}”.",
       "No active production candidate or Language Book record for “${escapeHtml(query)}”.",
-      "未找到与「${escapeHtml(query)}」匹配的活跃候选或语言书词条。"],
+      "未找到与「${escapeHtml(query)}」匹配的活跃候选或语言书词条。",
+      "Aucun candidat actif ni fiche du Livre des langues pour « ${escapeHtml(query)} »."],
     ["No result is generated from missing data. Pending research objects outside Active Corpus are not resolved here or promoted. · 缺失数据不生成结论；Active 以外的 Pending 研究对象不在此升级。",
       "No result is generated from missing data. Pending research outside the active corpus remains pending.",
       "缺失数据不会生成结果。活跃语料库之外的待审研究仍保留原状态。"],
@@ -421,10 +426,10 @@ export function integrateMapperMessages(source) {
     ["Enter a recorded form. · 请输入已记录形式。", "Enter a recorded form.", "请输入已收录的词形。"],
     ["Dataset unavailable · 数据暂不可用", "Dataset unavailable", "数据暂不可用"],
   ];
-  for (const [original, en, zh] of messages) {
+  for (const [original, en, zh, fr] of messages) {
     if (!source.includes(original)) throw new Error("Mapper reader message changed: " + original);
     // These strings also occur in single-quoted JavaScript HTML literals.
-    source = source.replace(original, () => bilingual(en, zh, templateText));
+    source = source.replace(original, () => bilingual(en, zh, templateText, fr));
   }
   const resultLabels = [
     ["Entry Status", "词条"], ["Translation Status", "翻译"], ["Mapping Summary", "映射摘要"],
@@ -454,6 +459,7 @@ export function integrateMapperMessages(source) {
     'Language Book version: ${escapeHtml(dataset?.dataset_version || "unavailable")} · ${published} published entries · separate production candidates: ${sources.corpus ? production.activeRecords(sources.corpus).length : "unavailable"} (unpublished)',
     '语言书版本：${escapeHtml(dataset?.dataset_version || "不可用")} · 已发表词条 ${published} 条 · 独立生产候选：${sources.corpus ? production.activeRecords(sources.corpus).length : "不可用"}（未发表）',
     templateText,
+    'Version du Livre des langues : ${escapeHtml(dataset?.dataset_version || "indisponible")} · Fiches publiées : ${published} · Candidats distincts non publiés : ${sources.corpus ? production.activeRecords(sources.corpus).length : "indisponible"}',
   )), bilingual);
 }
 
@@ -486,6 +492,7 @@ export function integrateSearchNavigation(source) {
         '${entries.length} Language Book records · separate unpublished candidates: ${sources.corpus ? records.length : "unavailable"}',
         '语言书词条 ${entries.length} 条 · 独立未发表候选：${sources.corpus ? records.length : "不可用"}',
         templateText,
+        'Fiches du Livre des langues : ${entries.length} · Candidats distincts non publiés : ${sources.corpus ? records.length : "indisponible"}',
       ) + '`')
     .replace("Dataset unavailable · 数据暂不可用", () => bilingual("Dataset unavailable", "数据暂不可用")), bilingual);
 }

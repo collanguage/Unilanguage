@@ -38,7 +38,7 @@
         const label = (lang, value) => Object.assign(document.createElement("span"), { lang, textContent: value });
         element.replaceChildren(...(language === "bilingual"
             ? [label("en", en), " · ", label("zh-Hans", zh)]
-            : [language === "en" ? label("en", en) : label("zh-Hans", zh)]));
+            : [language === "en" ? label("en", en) : label(language, window.UnilanguageInterface.text(en, zh))]));
     }
 
     function refresh() {
