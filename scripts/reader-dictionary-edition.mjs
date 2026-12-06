@@ -95,7 +95,84 @@ export function localizeDictionaryPage(html, bilingual) {
     '<noscript><p class="boundary">' + bilingual("The interactive index requires JavaScript.", "交互式目录需要 JavaScript。") +
     ' <a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") +
     '</a></p></noscript>');
+  out.replace('id="dictionaryGrid" aria-live="polite"', 'id="dictionaryGrid"');
   return out.value().replace("<html ", "<html data-reader-full-page ");
+}
+
+function dictionaryLetter(word) {
+  const initial = word.match(/\p{L}/u)?.[0];
+  const folded = initial?.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
+  return initial && /\p{Script=Latin}/u.test(initial) && /^[A-Z]$/.test(folded) ? folded : "other";
+}
+
+function dictionaryLabel(en, zh) {
+  return `<span data-reader-text><span lang="en">${en}</span><span class="reader-separator"> · </span><span lang="zh-Hans">${zh}</span></span>`;
+}
+
+function renderDictionaryGroups(cards) {
+  const dictionaryAlphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "other"];
+  const dictionaryOrder = new Intl.Collator("en", { sensitivity: "base" });
+  const groups = new Map(dictionaryAlphabet.map(letter => [letter, []]));
+  for (const card of cards) groups.get(dictionaryLetter(card.word)).push(card);
+
+  const title = dictionaryLabel("Full cards by letter", "按字母浏览完整卡片");
+  if (!cards.length) return `<section class="dictionary-card-navigation"><h2>${title}</h2>
+    <p role="status">${dictionaryLabel("No matching cards.", "没有匹配的卡片。")}</p></section>`;
+
+  const label = letter => letter === "other" ? dictionaryLabel("Other", "其他") : letter;
+  const nav = `<nav class="dictionary-letter-nav dictionary-card-navigation" aria-labelledby="dictionary-card-nav-title">
+    <h2 id="dictionary-card-nav-title">${title}</h2><ul>${dictionaryAlphabet.map(letter =>
+      `<li>${groups.get(letter).length
+        ? `<a href="#dictionary-cards-${letter}">${label(letter)}</a>`
+        : `<span>${label(letter)}</span>`}</li>`).join("")}</ul></nav>`;
+
+  const sections = [...groups].filter(([, cards]) => cards.length).map(([letter, cards]) => {
+    const ordered = cards.sort((a, b) =>
+      (letter !== "other" ? dictionaryOrder.compare(a.word, b.word) : 0) || a.id.localeCompare(b.id, "en"));
+    const partitions = [
+      ["candidate", dictionaryLabel("Production candidates", "未发表生产候选")],
+      ["legacy", dictionaryLabel("Language Book entries", "语言书词条")],
+    ];
+    return `<section class="dictionary-card-group" aria-labelledby="dictionary-cards-${letter}">
+      <h3 id="dictionary-cards-${letter}" tabindex="-1">${label(letter)}</h3>${partitions.map(([type, name]) => {
+        const matching = ordered.filter(card => card.type === type);
+        return matching.length ? `<div class="dictionary-card-partition"><h4>${name}</h4>
+          <div class="cards">${matching.map(card => card.html.replace("<h2>", "<h5>").replace("</h2>", "</h5>")).join("")}</div></div>` : "";
+      }).join("")}</section>`;
+  });
+  return nav + sections.join("");
+}
+
+
+export function integrateDictionaryCardGroups(source) {
+  const out = editor(source);
+  const signature = "  function renderDictionary(entries, records, query, sources) {";
+  out.replace(signature, "  " + dictionaryLetter.toString() + "\n" + dictionaryLabel.toString() + "\n" +
+    renderDictionaryGroups.toString() + "\n" +
+    "  function renderDictionary(entries, records, query, normalizedQuery, sources) {");
+  out.replace('grid.innerHTML = production.availability(sources) + records.map(record => production.renderCandidate(record, true)).join("") + entries.map((entry) => {',
+    `const candidates = records.map(record => ({
+      word: record.source_word, id: record.candidate_id, type: "candidate",
+      html: production.renderCandidate(record, true),
+    }));
+    const views = entries.map(entry => UnilanguageData.queryView(entry, normalizedQuery));
+    const legacy = views.map((entry) => {`);
+  out.replace('const entry = entries[index], identity', 'const entry = views[index], identity');
+  out.replace('return html.replace(/href=', 'const markup = html.replace(/href=');
+  out.replace('    }).join("");\n  }\n\n  async function filterDictionary',
+    `      return { word: entries[index].primary_mapping.source.word, id: entry.id, type: "legacy", html: markup };
+    });
+    grid.innerHTML = production.availability(sources) + renderDictionaryGroups([...candidates, ...legacy]);
+  }
+
+  async function filterDictionary`);
+  out.replace('renderDictionary(entries.map(entry => UnilanguageData.queryView(entry, term)), records, query, sources);',
+    'renderDictionary(entries, records, query, term, sources);');
+  out.replace('filterDictionary(); }); filterDictionary(); }', `filterDictionary(); }); filterDictionary().then(() => {
+      const hash = location.hash;
+      if (/^#dictionary-cards-(?:[A-Z]|other)$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }); }`);
+  return out.value();
 }
 
 export function localizeDictionaryScript(source, bilingual) {

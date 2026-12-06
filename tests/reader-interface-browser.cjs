@@ -1145,37 +1145,97 @@ async function run() {
     });
     const orderedCandidates = order(dictionaryCandidates, record => record.source_word, record => record.candidate_id);
     const orderedEntries = order(dictionaryEntries, entry => entry.primary_mapping.source.word, entry => entry.id);
-    const readCards = () => dictionary.locator(":scope > article.word-card").evaluateAll(cards => cards.map(card => {
+    const readCards = () => dictionary.locator("article.word-card").evaluateAll(cards => cards.map(card => {
         const link = card.querySelector("a[href*=legacyId]");
         return {
             id: card.dataset.candidateId || new URL(link.href).searchParams.get("legacyId"),
-            heading: card.querySelector("h2").innerText,
+            heading: card.querySelector("h5").innerText,
+            group: card.closest(".dictionary-card-group").querySelector("h3").id.slice("dictionary-cards-".length),
         };
     }));
     const cards = await readCards();
     const candidateIds = orderedCandidates.map(record => record.candidate_id);
     const entryIds = orderedEntries.map(entry => entry.id);
-    assert.deepEqual(cards.map(card => card.id), [...candidateIds, ...entryIds]);
+    const letter = word => {
+        const initial = word.match(/\p{L}/u)?.[0];
+        const key = initial?.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
+        return initial && /\p{Script=Latin}/u.test(initial) && /^[A-Z]$/.test(key) ? key : "other";
+    };
+    const orderedRecords = [
+        ...orderedCandidates.map(record => [record.candidate_id, record.source_word]),
+        ...orderedEntries.map(entry => [entry.id, entry.primary_mapping.source.word]),
+    ];
+    const expected = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "other"].flatMap(group =>
+        orderedRecords.filter(([, word]) => letter(word) === group));
+    assert.deepEqual(cards.map(card => card.id), expected.map(([id]) => id));
+    assert.equal(new Set(cards.map(card => card.id)).size, 96);
+    assert.equal(await dictionary.locator("article[data-candidate-id]").filter({ has: methods.locator("details summary") }).count(), 54);
+    assert.equal(await dictionary.locator("article[data-candidate-id] a[href*=candidateId]").count(), 54);
+    assert.equal(await dictionary.locator("article[data-candidate-id]").filter({ hasText: "未发表" }).count(), 54);
     assert.deepEqual(await methods.locator("[data-index-candidate]").evaluateAll(rows => rows.map(row => row.dataset.indexCandidate)), candidateIds);
     const normalizeHeading = value => value.toLowerCase().replaceAll("-", " ");
-    const displayedForms = [...orderedCandidates.map(record => record.source_word), ...orderedEntries.map(entry => entry.primary_mapping.source.word)];
+    const displayedForms = expected.map(([, word]) => word);
     for (const [index, card] of cards.entries()) {
+        assert.equal(card.group, letter(displayedForms[index]));
         assert.ok(normalizeHeading(card.heading).startsWith(normalizeHeading(displayedForms[index])), card.heading);
     }
     assert.ok(cards.findIndex(card => /^containment\b/i.test(card.heading)) <
         cards.findIndex(card => /^time\b/i.test(card.heading)));
     const dictQuery = methods.locator("#dictSearch");
     await dictQuery.fill("a");
-    await methods.waitForFunction(() => document.querySelectorAll("#dictionaryGrid > article.word-card").length < 96);
+    await methods.waitForFunction(() => document.querySelectorAll("#dictionaryGrid article.word-card").length < 96);
     const filtered = (await readCards()).map(card => card.id);
     assert.ok(filtered.length > 2);
-    assert.deepEqual(filtered, [...candidateIds, ...entryIds].filter(id => filtered.includes(id)));
+    assert.deepEqual(filtered, cards.map(card => card.id).filter(id => filtered.includes(id)));
     for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
         await methods.setViewportSize({ width, height: 844 });
         await methods.locator('button[data-reader-language="' + mode + '"]').click();
         assert.deepEqual((await readCards()).map(card => card.id), filtered);
         assert.equal(await dictQuery.inputValue(), "a");
         assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await dictQuery.fill("unlikely-unilanguage-card-query");
+    await dictionary.getByText("没有匹配的卡片。", { exact: true }).waitFor();
+    assert.equal(await dictionary.locator("article.word-card").count(), 0);
+    assert.equal(await dictionary.locator(".dictionary-letter-nav a").count(), 0);
+    await dictQuery.fill("containment");
+    const activeLetters = dictionary.locator(".dictionary-letter-nav a");
+    await activeLetters.first().waitFor();
+    const activeGroups = await dictionary.locator(".dictionary-card-group h3").evaluateAll(headings => headings.map(heading => "#" + heading.id));
+    assert.ok(activeGroups.includes("#dictionary-cards-C"));
+    assert.deepEqual(await activeLetters.evaluateAll(links => links.map(link => link.getAttribute("href"))), activeGroups);
+    await dictQuery.fill("");
+    await methods.waitForFunction(() => document.querySelectorAll("#dictionaryGrid article.word-card").length === 96);
+    const mobileCards = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    try {
+        await mobileCards.goto(base + "/dictionary.html?ui=zh-Hans");
+        const fullNav = mobileCards.locator("#dictionaryGrid .dictionary-letter-nav");
+        for (const [initial, word] of [["C", "containment"], ["T", "time"]]) {
+            const jump = fullNav.getByRole("link", { name: initial, exact: true });
+            const target = mobileCards.locator("#dictionary-cards-" + initial);
+            await jump.waitFor();
+            const bounds = await jump.boundingBox();
+            assert.ok(bounds.width >= 44 && bounds.height >= 44);
+            if (initial === "C") await jump.tap();
+            else await jump.press("Enter");
+            await mobileCards.waitForURL("**#dictionary-cards-" + initial);
+            assert.ok(await target.evaluate(heading => document.activeElement === heading));
+            const record = dictionaryCandidates.find(record => record.source_word === word);
+            const article = target.locator("..").locator('article[data-candidate-id="' + record.candidate_id + '"]');
+            assert.match(await article.locator("h5").innerText(), new RegExp("^" + word));
+            const link = new URL(await article.locator("a[href*=candidateId]").getAttribute("href"));
+            assert.equal(link.searchParams.get("candidateId"), record.candidate_id);
+            assert.equal(link.searchParams.get("q"), word);
+            await article.locator("details summary").first().click();
+            assert.ok(await article.locator("details").first().evaluate(details => details.open));
+            assert.match(await article.innerText(), /未发表/);
+            assert.ok(await article.locator("details li").count() > 0);
+        }
+        await mobileCards.reload();
+        await mobileCards.locator("#dictionary-cards-T").waitFor();
+        assert.equal(new URL(mobileCards.url()).hash, "#dictionary-cards-T");
+    } finally {
+        await mobileCards.close();
     }
     await methods.setViewportSize({ width: 390, height: 844 });
     console.log("PASS: Dictionary cards and candidate index use A–Z order, preserving 54 candidate and 42 entry identities across filtering and locale changes.");
@@ -1274,6 +1334,8 @@ async function run() {
     assert.equal(await withoutScripts.locator('noscript a[href="data/language-book.v1.0.json"]:visible').count(), 1);
     assert.equal(await withoutScripts.locator(".mapper-letter-nav").count(), 0);
     await withoutScripts.goto(base + "/dictionary.html");
+    assert.equal(await withoutScripts.locator("#dictionaryGrid .dictionary-letter-nav").count(), 0);
+    assert.equal(await withoutScripts.locator('noscript a[href="data/language-book.v1.0.json"]:visible').count(), 1);
     await withoutScripts.locator("#vocabulary-index > summary").click();
     assert.equal(await withoutScripts.locator("[data-index-entry]:visible").count(), 42);
     assert.equal(await withoutScripts.locator("[data-index-candidate]:visible").count(), 54);

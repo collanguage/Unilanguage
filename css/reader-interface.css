@@ -151,7 +151,7 @@
   list-style: none;
 }
 
-:is(.dictionary-letter-nav, .mapper-letter-nav) :is(a, span):not([hidden]) {
+:is(.dictionary-letter-nav, .mapper-letter-nav) li > :is(a, span):not([hidden]) {
   display: grid;
   min-height: 44px;
   place-items: center;
@@ -162,7 +162,7 @@
   border-radius: .35rem;
 }
 
-:is(.dictionary-letter-nav, .mapper-letter-nav) span {
+:is(.dictionary-letter-nav, .mapper-letter-nav) li > span {
   opacity: .55;
 }
 
@@ -270,4 +270,26 @@
 .reader-vocabulary-index > summary {
     cursor: pointer;
     padding-block: .65rem;
+}
+
+.dictionary-card-navigation,
+.dictionary-card-group {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.dictionary-card-group h3 {
+  scroll-margin-block-start: 1rem;
+}
+
+.dictionary-card-group .word-card h5 {
+  color: #ffd46b;
+  margin: .4rem 0 14px;
+  font-size: 1.25rem;
+}
+
+.dictionary-card-navigation :focus-visible,
+.dictionary-card-group :focus-visible {
+  outline: 3px solid #ffd46b;
+  outline-offset: 2px;
 }
