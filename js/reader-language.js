@@ -80,16 +80,35 @@
     }
   }
 
+  function updateTranslatedText(element) {
+    const { readerEn: en, readerZh: zh } = element.dataset;
+    const label = text(en, zh);
+    if (element.matches("input")) {
+      element.placeholder = label;
+    } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
+      const english = document.createElement("span");
+      english.lang = "en";
+      english.textContent = en;
+      const separator = document.createElement("span");
+      separator.className = "reader-separator";
+      separator.textContent = " · ";
+      const chinese = document.createElement("span");
+      chinese.lang = "zh-Hans";
+      chinese.textContent = zh;
+      element.replaceChildren(english, separator, chinese);
+      element.removeAttribute("lang");
+      return;
+    } else if (element.childElementCount || element.textContent !== label) {
+      element.textContent = label;
+    }
+    element.lang = root.lang;
+  }
+
   function apply() {
     root.dataset.readerLanguage = language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
     root.lang = language === "zh-Hans" ? "zh-Hans" : "en";
-    for (const element of translatedText) {
-      const label = text(element.dataset.readerEn, element.dataset.readerZh);
-      if (element.matches("input")) element.placeholder = label;
-      else if (element.textContent !== label) element.textContent = label;
-      element.lang = root.lang;
-    }
+    translatedText.forEach(updateTranslatedText);
     for (const element of ariaLabels) {
       element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh));
     }

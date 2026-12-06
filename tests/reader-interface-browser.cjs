@@ -43,6 +43,9 @@ async function verifyMobileNavigation(browser, base) {
                 await page.keyboard.press("Space");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "true");
                 assert.equal(await navigation.getByRole("link").count(), 7);
+                assert.equal(await toggle.locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
+                assert.equal(await links.first().locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
+                assert.equal(await links.first().locator('span[lang="en"]:visible').count(), mode === "zh-Hans" ? 0 : 1);
                 assert.match(await navigation.locator('a[aria-current="page"]').getAttribute("href"), /collanguage[.]html/);
                 await page.keyboard.press("Tab");
                 assert.ok(await links.first().evaluate(link => link === document.activeElement));
@@ -65,6 +68,30 @@ async function verifyMobileNavigation(browser, base) {
         await page.setViewportSize({ width: 1280, height: 844 });
         assert.equal(await toggle.isVisible(), false);
         assert.equal(await navigation.getByRole("link").count(), 7);
+
+        await page.route("**/collanguage.html?ui=bilingual&fixture=1", async route => {
+            const response = await route.fetch();
+            const html = (await response.text()).replace("</main>", `
+                <p><label id="reader-test-label" for="reader-test-query"
+                    data-reader-en="Read &lt;example&gt;" data-reader-zh="阅读示例">Read example</label>
+                <input id="reader-test-query" data-reader-en="Type here" data-reader-zh="在此输入"></p>
+                <select aria-label="Example"><option value="example"
+                    data-reader-en="Example" data-reader-zh="示例">Example</option></select></main>`);
+            await route.fulfill({ response, body: html });
+        });
+        await page.goto(base + "/collanguage.html?ui=bilingual&fixture=1");
+        const label = page.locator("#reader-test-label");
+        assert.deepEqual(await label.locator(":scope > span").allTextContents(), ["Read <example>", " · ", "阅读示例"]);
+        assert.equal(await label.locator('[lang="zh-Hans"]').innerText(), "阅读示例");
+        assert.equal(await page.locator("#reader-test-query").getAttribute("placeholder"), "Type here · 在此输入");
+        assert.equal(await page.locator('option[value="example"]').innerText(), "Example · 示例");
+        assert.equal(await page.locator("head title *, option[value=example] *").count(), 0);
+        await picker.locator('[data-reader-language="zh-Hans"]').click();
+        assert.equal(await label.getAttribute("lang"), "zh-Hans");
+        assert.equal(await label.textContent(), "阅读示例");
+        assert.equal(await label.locator("span").count(), 0);
+        await picker.locator('[data-reader-language="bilingual"]').click();
+        assert.equal(await label.locator('[lang="zh-Hans"]').count(), 1);
     } finally {
         await page.close();
     }
@@ -78,7 +105,7 @@ async function verifyMobileNavigation(browser, base) {
     } finally {
         await fallback.close();
     }
-    console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop and no-script fallback.");
+    console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
 }
 
 async function verifyReaderModes(browser, base) {
