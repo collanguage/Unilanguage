@@ -1,5 +1,10 @@
 const pairs = text => text.trim().split("\n").map(row => row.split(" | "));
 
+const sourceScope = {
+  en: "The sources below were checked on 2026-12-06. The shared reference IDs on the research cards have different scopes. PF-SOUND-02 covers the modern auditory noun. PF-SOUND-03 links to the CNRTL entry for French son and its Latin history. Use the separate Merriam-Webster and Etymonline senses (PF-SOUND-01, 04) for the English histories of healthy, depth probing and waterway. PF-SOUND-05–20 support the stated Chinese dictionary senses or controls. PF-SOUND-06 is an online dictionary summary. Print editions, historical sound values and proposed Chinese–English root links remain outside this check.",
+  "zh-Hans": "下列来源核于 2026-12-06。研究卡片共列的来源编号各有适用范围。PF-SOUND-02 仅支持现代英语听觉名词。PF-SOUND-03 链接至 CNRTL 的法语 son 名词词源及其拉丁语沿革。英语的健康、测深和水道义各自的词史，见韦氏和 Etymonline（PF-SOUND-01、04）的分义条目。PF-SOUND-05–20 支持所列汉语辞书义项或对照，其中 PF-SOUND-06 为线上辞书摘要。纸本、历史音值及拟议英汉词根关系均未在本次核查中验证。",
+};
+
 export const soundCopy = {
   title: ["SOUND reading edition", "SOUND 词条阅读版"],
   parallel(html, zh) {
@@ -10,7 +15,9 @@ export const soundCopy = {
         if (!label || (!label[1] && !label[2] && !label[3].startsWith("Rule"))) return node;
         return ">" + (zh && label[1] ? "研究存档 · " : label[1] || "") + (label[2] || "") +
           (zh ? (label[3].match(/^Rule (\d+) · /)?.[1] ? "规则 " + label[3].match(/^Rule (\d+) · /)[1] + " · " : "") + label[4] : label[3]) + "<";
-      });
+      })
+      .replace(/<p><a [^>]+>Merriam-Webster: sound<\/a> · PF-SOUND-01<\/p>/,
+        firstSource => '<p data-sound-source-scope>' + sourceScope[zh ? "zh-Hans" : "en"] + "</p>" + firstSource);
   },
   en: pairs(`
 历史阶段、完整候选、控制与校准原因 | Historical stages, complete candidate inventory, controls and calibration
