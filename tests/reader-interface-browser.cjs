@@ -489,6 +489,56 @@ async function verifyMobileNavigation(browser, base) {
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
 }
 
+async function verifyHomeIntroduction(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const descriptions = {
+        en: ["English", "Unilanguage builds rules, validated data and evaluation standards for cross-language semantic mapping."],
+        "zh-Hans": ["中文", "Unilanguage 为跨语言语义映射建立规则、可验证数据与评测标准。"],
+        fr: ["Français", "Unilanguage élabore des règles, constitue des jeux de données validés et définit des normes d’évaluation pour la mise en correspondance sémantique entre les langues."],
+    };
+    try {
+        const intro = page.locator(".hero .home-introduction");
+        for (const theme of ["navy", "light", "warm", "abstract"]) {
+            await page.goto(base + "/index.html?theme=" + theme + "&ui=bilingual");
+            for (const mode of ["bilingual", "fr", "en", "zh-Hans"]) {
+                await page.locator('button[data-reader-language="' + mode + '"]').click();
+                assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
+                assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+                const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
+                assert.deepEqual(await intro.locator(":scope > div:visible").evaluateAll(panels =>
+                    panels.map(panel => panel.lang)), languages);
+                for (const lang of languages) {
+                    const panel = intro.locator(':scope > div[lang="' + lang + '"]');
+                    const [label, description] = descriptions[lang];
+                    await panel.getByText(label, { exact: true }).waitFor();
+                    await panel.getByText(description, { exact: true }).waitFor();
+                }
+                if (mode === "fr") {
+                    await page.locator(".hero").getByRole("link", { name: "Saisir un mot →", exact: true }).waitFor();
+                    assert.equal(await page.title(), "Protocole linguistique sémantique | Unilanguage");
+                }
+                for (const width of [320, 390, 1280, 1920]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
+                    assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
+                }
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/index.html?ui=fr");
+        assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
+            panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: homepage introduction in four language modes and palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+}
+
 async function verifyReaderAppearance(browser, base) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
     const modes = [
@@ -1863,6 +1913,7 @@ async function run() {
     await verifySpaceLanguageNavigation(browser, base);
     await verifyFrenchReader(browser, base);
     await verifyReaderAppearance(browser, base);
+    await verifyHomeIntroduction(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);
