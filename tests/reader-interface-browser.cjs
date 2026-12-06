@@ -1701,7 +1701,9 @@ async function run() {
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
     await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
     await withoutScripts.locator("#community").getByText(/Agreeing to take part does not mean agreeing to public sharing/).waitFor();
-    assert.equal(await withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]').count(), 2);
+    const fixedHeritageCharts = withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]');
+    assert.deepEqual(await fixedHeritageCharts.evaluateAll(links => links.map(link => new URL(link.href).pathname.split("/").at(-1))),
+        ["U13000.pdf", "U12000.pdf", "U14400.pdf"]);
     await withoutScripts.getByText(/If the controls are unavailable/).waitFor();
     assert.equal(await withoutScripts.getByRole("combobox").count(), 0);
     await withoutScripts.goto(base + "/search.html?ui=zh-Hans");
