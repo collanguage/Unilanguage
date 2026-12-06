@@ -383,8 +383,9 @@ export function integrateSiteInterface(name, html) {
           "一个英语词对应一个主要中文映射。词源、假说和实验各自记录，各层的证据状态彼此独立。"))
       .replace("Browse by Language｜按语言浏览", () => bilingual("Browse by language", "按语言浏览"))
       .replace("Different language forms may resolve to the same semantic record｜不同语言形式可映射到同一语义记录。<br>English and French: A–Z. Chinese: one concise form per record, in Xinhua-style stroke order｜英法词汇按字母排列；中文每条只显示一个简明解释，并按新华字典式笔画序排列。", () =>
-        bilingual("Different forms can identify the same record. English and French use alphabetical order. Chinese displays one form per record, sorted by stroke count.",
-          "不同词形可能对应同一条记录。英法词形按字母顺序排列。中文每条显示一个词形，按笔画顺序排列。"))
+        bilingual("Different forms can identify the same record. English and French are listed A–Z. Chinese uses recorded pinyin A–Z, ignoring tones for sorting and filing ü after u. Forms without a recorded reading are listed separately.",
+          "不同词形可能对应同一条记录。英语和法语按 A–Z 排列。中文按已有拼音 A–Z 排列，声调不影响排序，ü 排在 u 后。没有已记录读音的词形单列。"))
+      .replace(/(<div class="language-browse"[\s\S]*?)(\s*<\/form>)/, (_, browse, close) => close + browse)
       .replace("Semantic Mapper v1.0 · Entry, mapping, evidence, hypothesis, experiment and literature remain independent.", () =>
         bilingual("Semantic Mapper v1.0 · Entry, mapping, evidence, hypothesis, experiment and literature remain independent.",
           "语义映射器 v1.0 · 词条、映射、证据、假说、实验和文学内容分别记录。"))

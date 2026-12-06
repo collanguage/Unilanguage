@@ -112,6 +112,39 @@
   min-width: 0;
 }
 
+[data-mapper-reader] .language-browse {
+  grid-column: 1 / -1;
+}
+
+[data-mapper-reader] .language-form-list button small {
+  color: var(--text);
+  font-weight: 400;
+}
+
+[data-mapper-reader] .language-missing {
+  margin-block-start: 1rem;
+}
+
+.reader-sound-index ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.reader-sound-index a {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.reader-sound-index a:focus-visible {
+  outline: 3px solid #ffd46b;
+  outline-offset: 2px;
+}
+
 [data-mapper-reader] .mapper-hero > *,
 [data-mapper-reader] .language-form-list button {
   min-width: 0;

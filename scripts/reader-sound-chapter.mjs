@@ -22,6 +22,7 @@ export const soundChapter = `
     <p><a href="protocol.space.html">Space Protocol</a> explains the field in which sound is located and propagated.</p>
     <p>The <a href="../words/sound.html">SOUND Language Book entry</a> preserves the extended literary and lexical discussion.</p>
     <p>Evaluate sound comparisons in relation to meaning, context and evidence status. Resemblance alone does not establish a claim.</p>
+    <p><a href="../hypothesis-lab.html">Browse sound research by letter in the Hypothesis Lab</a></p>
     <p><a href="../protocol.html">Back to the Protocol Index</a></p>
   </section>
 </article>
@@ -46,6 +47,7 @@ export const soundChapter = `
     <p><a href="protocol.space.html">空间协议</a>说明声音定位和传播的空间。</p>
     <p><a href="../words/sound.html">语言书 SOUND 词条</a>保留了更完整的文学和词汇讨论。</p>
     <p>评估声音比较时，应结合意义、语境和证据状态。相似性本身不足以确立主张。</p>
+    <p><a href="../hypothesis-lab.html">在假说实验室按字母浏览声音研究</a></p>
     <p><a href="../protocol.html">返回协议目录</a></p>
   </section>
 </article>`;
