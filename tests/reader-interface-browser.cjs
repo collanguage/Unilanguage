@@ -570,6 +570,17 @@ async function verifyYiHeritage(browser, base) {
                 await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi");
                 const article = page.locator("#heritage-yi");
                 await article.getByRole("heading", { name: labels[mode], exact: true }).waitFor();
+                assert.deepEqual(await article.locator(":scope > h3, :scope > section").evaluateAll(
+                    elements => elements.map(element => element.id || element.tagName)),
+                ["H3", "heritage-yi-yunnan", "heritage-yi-encoding"]);
+                const encoding = article.locator("#heritage-yi-encoding");
+                const encodingLabel = mode === "en" ? "Liangshan Yi encoding and glyphs"
+                    : mode === "zh-Hans" ? "凉山彝文编码与字形参考" : /Liangshan Yi encoding and glyphs.*凉山彝文编码与字形参考/;
+                await encoding.getByRole("heading", { name: encodingLabel, level: 4, exact: true }).waitFor();
+                assert.equal(await article.getByText(/changing the position of components/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/部件易位、增添笔画/).isVisible(), mode !== "en");
+                await encoding.locator('a[href="https://software.sil.org/nuosu/"]').waitFor();
+                await encoding.locator('a[href="fonts/yi-heritage-OFL.txt"]').waitFor();
                 assert.deepEqual(await article.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
                 assert.deepEqual(await article.locator(".yi-samples code").allTextContents(), ["U+A000", "U+A001", "U+A002"]);
                 assert.deepEqual(await article.locator(".yi-samples [lang=en]").allTextContents(),
