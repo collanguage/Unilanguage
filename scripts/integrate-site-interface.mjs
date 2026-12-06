@@ -5,9 +5,9 @@ import { focusedWordEdition } from "./reader-focused-word-editions.mjs";
 import { filWordEdition } from "./reader-fil-word-edition.mjs";
 import { hasPipelineWordEdition, pipelineWordEdition } from "./reader-pipeline-word-editions.mjs";
 import { hasStructuralWordEdition, structuralWordEdition } from "./reader-structural-word-editions.mjs";
-import { applyReaderCollections, readerCollections, sortVocabulary, syncDictionaryAlphabet } from "./reader-collections.mjs";
+import { applyReaderCollections, readerCollections, syncDictionaryAlphabet } from "./reader-collections.mjs";
 import { localizeLegacyMapper } from "./reader-mapper-edition.mjs";
-import { localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
+import { integrateDictionaryCardGroups, localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
 import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
 import { productionReaderTranslations } from "./reader-production-translations.mjs";
 import { localizeCandidateReviewPage, localizeCandidateReviewScript } from "./reader-candidate-review-edition.mjs";
@@ -470,11 +470,9 @@ export function integrateSearchNavigation(source) {
   if (!source.includes(original)) throw new Error("Search shortcut changed");
   const dictionaryRenderer = "  function renderDictionary(entries, records, query, sources) {";
   if (!source.includes(dictionaryRenderer)) throw new Error("Dictionary renderer changed");
-  source = source.replace(dictionaryRenderer, () => "  " + sortVocabulary.toString() + "\n" + syncDictionaryAlphabet.toString() + "\n" + dictionaryRenderer + `
-    entries = sortVocabulary(entries, entry => entry.primary_mapping.source.word, entry => entry.id);
-    records = sortVocabulary(records, record => record.source_word, record => record.candidate_id);
+  source = source.replace(dictionaryRenderer, () => "  " + syncDictionaryAlphabet.toString() + "\n" + dictionaryRenderer + `
     syncDictionaryAlphabet(entries, records, query);`);
-  return localizeDictionaryScript(source.replace(original,
+  return localizeDictionaryScript(integrateDictionaryCardGroups(source).replace(original,
     "route ? (globalThis.UnilanguageInterface?.url(route.page) ?? route.page) : production.mapperUrl(query)")
     .replace('const input = document.getElementById("searchInput"), message = document.getElementById("searchMessage");',
       'const input = document.getElementById("searchInput");')
