@@ -5,19 +5,7 @@
     unicode-range: U+14400;
 }
 
-@font-face {
-    font-family: "Tangut Heritage Sample";
-    src: url("../fonts/tangut-heritage-sample.woff2") format("woff2");
-    font-display: swap;
-    unicode-range: U+17000;
-}
-
 .anatolian-glyph {
     font-family: "Anatolian Heritage Sample", "Noto Sans Anatolian Hieroglyphs", sans-serif;
-    font-size: 1.5em;
-}
-
-.tangut-glyph {
-    font-family: "Tangut Heritage Sample", "Noto Serif Tangut", serif;
     font-size: 1.5em;
 }

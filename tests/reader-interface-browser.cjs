@@ -620,7 +620,8 @@ async function verifyYiHeritage(browser, base) {
 async function verifyHistoricalHeritage(browser, base) {
     const records = [
         { id: "yi-yunnan", level: 4, en: "Yunnan Yi resources", zh: "云南规范彝文资料",
-            urls: ["https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
+            urls: ["https://www.yizuren.com/book/sxdt/46353.html",
+                "https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
                 "https://mzzj.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
                 "https://journal.xidian.edu.cn/dzkj/CN/abstract/abstract8895.shtml"] },
         { id: "anatolian", level: 3, en: "Anatolian Hieroglyphs", zh: "安纳托利亚象形文字",
@@ -628,11 +629,6 @@ async function verifyHistoricalHeritage(browser, base) {
             family: "Anatolian Heritage Sample", file: "anatolian-heritage-sample.woff2",
             urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U14400.pdf",
                 "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-11/", base + "/fonts/noto-heritage-OFL.txt"] },
-        { id: "tangut", level: 3, en: "Tangut", zh: "西夏文",
-            glyph: "𗀀", points: ["U+17000–U+187FF", "U+17000"], name: "TANGUT IDEOGRAPH-17000",
-            family: "Tangut Heritage Sample", file: "tangut-heritage-sample.woff2",
-            urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U17000.pdf",
-                "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/", base + "/fonts/noto-heritage-OFL.txt"] },
     ];
     for (const javaScriptEnabled of [true, false]) {
         const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
@@ -642,6 +638,10 @@ async function verifyHistoricalHeritage(browser, base) {
             await cdp.send("CSS.enable");
             for (const mode of javaScriptEnabled ? ["en", "zh-Hans", "bilingual"] : ["bilingual"]) {
                 await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi-yunnan");
+                const registry = page.locator("#heritage");
+                assert.equal(await registry.locator("#heritage-tangut, .tangut-glyph, a[href*='U17000']").count(), 0);
+                assert.equal(await registry.getByRole("heading", { name: /Egyptian hieroglyph D010|埃及圣书体 D010/ }).count(), 1);
+                assert.equal(await registry.getByRole("heading", { name: /Cuneiform sign AN|楔形文字符号 AN/ }).count(), 1);
                 for (const record of records) {
                     const selector = "#heritage-" + record.id;
                     const card = page.locator(selector);
@@ -649,8 +649,20 @@ async function verifyHistoricalHeritage(browser, base) {
                     await card.getByRole("heading", { name: heading, level: record.level, exact: true }).waitFor();
                     assert.deepEqual(await card.locator("a").evaluateAll(links => links.map(a => a.href)), record.urls);
                     if (!record.glyph) {
-                        assert.equal(await card.getByText(/Direct access was blocked/).isVisible(), mode !== "zh-Hans");
-                        assert.equal(await card.getByText(/核验时无法直达/).isVisible(), mode !== "en");
+                        const statuses = [
+                            ["Article text verified on the independent cultural platform", "已在民间文化平台核验文章正文"],
+                            ["Original: cloud connection blocked", "原公告：云端连接受限"],
+                            ["Indexed notice text was readable", "已核对公告索引正文"],
+                            ["Readable in a browser", "浏览器可读"],
+                            ["The automated cloud request returned 403", "云端自动请求返回 403"],
+                        ];
+                        for (const [en, zh] of statuses) {
+                            assert.equal(await card.getByText(new RegExp(en)).isVisible(), mode !== "zh-Hans");
+                            assert.equal(await card.getByText(new RegExp(zh)).isVisible(), mode !== "en");
+                        }
+                        assert.equal(await card.locator("li").count(), 3);
+                        assert.equal(await card.getByText(/credited to the Yunnan Provincial Ethnic Languages Office/).isVisible(), mode !== "zh-Hans");
+                        assert.equal(await card.getByText(/彝族人网刊载，署名云南省民语委办公室/).isVisible(), mode !== "en");
                         continue;
                     }
                     assert.deepEqual(await card.locator("code").allTextContents(), record.points);
