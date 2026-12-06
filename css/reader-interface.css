@@ -22,6 +22,13 @@
   flex-wrap: wrap;
   gap: .35rem;
 }
+.reader-navigation-links {
+  display: contents;
+}
+.reader-navigation-toggle {
+  display: none;
+}
+.reader-navigation-toggle,
 .reader-language button {
   min-height: 44px;
   padding: .25rem .65rem;
@@ -39,6 +46,21 @@
 .reader-navigation :focus-visible {
   outline: 3px solid #ffd46b;
   outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .reader-navigation-toggle:not([hidden]) {
+    display: inline-block;
+  }
+  .reader-navigation-links {
+    display: grid;
+    flex-basis: 100%;
+  }
+  .reader-navigation-toggle:not([hidden])[aria-expanded="false"] + .reader-navigation-links {
+    display: none;
+  }
+  .reader-language:not([hidden]) {
+    flex-basis: 100%;
+  }
 }
 .reader-guide,
 .reader-original {

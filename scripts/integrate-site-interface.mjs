@@ -225,8 +225,11 @@ export function integrateSiteInterface(name, html) {
     return '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh) + '</a>';
   });
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
-    '<span id="reader-navigation-label" class="reader-visually-hidden">' + bilingual("Reader navigation", "读者导航") + '</span>' +
-    links.join("\n") + '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
+    '<span id="reader-navigation-label" class="reader-visually-hidden">' + bilingual("Reading navigation", "阅读导航") + '</span>' +
+    '<button type="button" class="reader-navigation-toggle" aria-expanded="false" aria-controls="reader-navigation-links" hidden>' +
+    bilingual("Reading navigation", "阅读导航") + '</button>' +
+    '<div id="reader-navigation-links" class="reader-navigation-links">' + links.join("\n") + '</div>' +
+    '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
     '<span id="reader-language-label" class="reader-visually-hidden">' + bilingual("Reading language", "阅读语言") + '</span>' +
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +

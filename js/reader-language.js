@@ -119,6 +119,23 @@
     apply();
   }
 
+  function enableReadingNavigation() {
+    const toggle = document.querySelector(".reader-navigation-toggle");
+    if (!toggle) return;
+    const navigation = toggle.closest("nav");
+    const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+    toggle.addEventListener("click", () => {
+      toggle.setAttribute("aria-expanded", String(!isOpen()));
+    });
+    navigation.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !isOpen() || !toggle.getClientRects().length) return;
+      event.preventDefault();
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
+    });
+    toggle.hidden = false;
+  }
+
   // Mapper links and lookup history share the current reader preference.
   window.UnilanguageInterface = { get language() { return language; }, url: readerUrl, text };
   language = preference();
@@ -148,4 +165,5 @@
   apply();
   revealFragment();
   if (picker) picker.hidden = false;
+  enableReadingNavigation();
 })();

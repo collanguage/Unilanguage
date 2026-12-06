@@ -21,6 +21,66 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+async function verifyMobileNavigation(browser, base) {
+    const page = await browser.newPage();
+    const navigation = page.locator(".reader-navigation");
+    const toggle = navigation.locator(".reader-navigation-toggle");
+    const links = navigation.locator("#reader-navigation-links a");
+    const picker = navigation.locator(".reader-language");
+    try {
+        for (const width of [320, 390]) {
+            await page.setViewportSize({ width, height: 844 });
+            for (const mode of ["bilingual", "en", "zh-Hans"]) {
+                await page.goto(base + "/collanguage.html?ui=" + mode + "&check=kept");
+                await toggle.waitFor();
+                assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
+                assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+                assert.equal(await navigation.getByRole("link").count(), 0);
+                assert.equal(await picker.getByRole("button").count(), 3);
+                const title = await page.locator("main h1").boundingBox();
+                assert.ok(title && title.y + title.height < 844, "Collanguage title fits in the first viewport");
+                await toggle.focus();
+                await page.keyboard.press("Space");
+                assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+                assert.equal(await navigation.getByRole("link").count(), 7);
+                assert.match(await navigation.locator('a[aria-current="page"]').getAttribute("href"), /collanguage[.]html/);
+                await page.keyboard.press("Tab");
+                assert.ok(await links.first().evaluate(link => link === document.activeElement));
+                await page.keyboard.press("Escape");
+                assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+                assert.ok(await toggle.evaluate(button => button === document.activeElement));
+                await page.keyboard.press("Enter");
+                const next = mode === "en" ? "zh-Hans" : "en";
+                await picker.locator('[data-reader-language="' + next + '"]').click();
+                assert.equal(await toggle.getAttribute("aria-expanded"), "true");
+                assert.equal(new URL(page.url()).searchParams.get("check"), "kept");
+                assert.ok((await links.evaluateAll(items => items.map(link => new URL(link.href).searchParams.get("ui"))))
+                    .every(value => value === next));
+                await links.first().focus();
+                await page.keyboard.press("Enter");
+                await page.waitForURL("**/index.html?ui=" + next);
+                assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+            }
+        }
+        await page.setViewportSize({ width: 1280, height: 844 });
+        assert.equal(await toggle.isVisible(), false);
+        assert.equal(await navigation.getByRole("link").count(), 7);
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+    try {
+        await fallback.goto(base + "/collanguage.html");
+        assert.equal(await fallback.locator(".reader-navigation-toggle").isVisible(), false);
+        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 7);
+        await fallback.locator(".reader-navigation a[href='index.html']").click();
+        await fallback.waitForURL("**/index.html");
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop and no-script fallback.");
+}
+
 async function verifyReaderModes(browser, base) {
     const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
     page.setDefaultTimeout(5000);
@@ -35,6 +95,7 @@ async function verifyReaderModes(browser, base) {
         assert.equal(await switcher.getByRole("button", { pressed: true }).getAttribute("data-reader-language"), "bilingual");
         await switcher.getByRole("button", { name: "简体中文", exact: true }).focus();
         await page.keyboard.press("Space");
+        await page.locator(".reader-navigation-toggle").click();
         await page.locator(".reader-navigation").getByRole("link", { name: "通语", exact: true }).click();
         await page.waitForURL("**/collanguage.html?ui=zh-Hans");
         await choose("bilingual");
@@ -162,6 +223,7 @@ async function run() {
     await page.keyboard.press("Enter");
     assert.equal(await chinese.getAttribute("aria-pressed"), "true");
     await page.locator(".reader-guide").getByText("探索 Unilanguage", { exact: true }).waitFor();
+    await page.locator(".reader-navigation-toggle").click();
     await navigation.getByRole("link", { name: "学习导览", exact: true }).click();
     await page.waitForURL("**/book.html?ui=zh-Hans#learning-title");
     await page.locator(".reader-original").getByText(/操作界面和学习导览随语言切换/).waitFor();
@@ -799,6 +861,7 @@ async function run() {
     await methods.getByRole("heading", { name: "生产候选", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-index-candidate]").count(), 54);
     assert.equal(await methods.locator("[data-index-entry]").count(), 42);
+    await methods.locator(".reader-navigation-toggle").click();
     await methods.locator(".reader-navigation").getByRole("link", { name: "航天语言讨论版", exact: true }).click();
     await methods.getByRole("heading", { name: "航天语言讨论版", exact: true }).waitFor();
     await methods.getByText("目前尚未收录社区词汇建议。", { exact: false }).waitFor();
@@ -863,6 +926,7 @@ async function run() {
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
+    await verifyMobileNavigation(browser, base);
     await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();
