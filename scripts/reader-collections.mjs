@@ -1,3 +1,4 @@
+import { dictionaryLetter, renderCardLetterNavigation } from "./reader-dictionary-edition.mjs";
 import { renderDiscussionIndex } from "./reader-discussion-index.mjs";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -141,13 +142,41 @@ export function readerCollections(bilingual, escapeHtml) {
 
   const form = entry => escapeHtml(entry.primary_mapping.source.word);
   const entryLink = entry => '<a href="' + escapeHtml(entry.page) + '">' + form(entry) + "</a>";
+  const authorAlphabet = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ", "other"];
+  const authorGroups = new Map(authorAlphabet.map(letter => [letter, []]));
+  for (const entry of authorEntries) authorGroups.get(dictionaryLetter(entryForm(entry))).push(entry);
+  const authorLabel = letter => letter === "other" ? text("Other", "其他") : letter;
+  const authorNavigation = renderCardLetterNavigation("collanguage-cards", authorAlphabet, authorGroups,
+    text("Full cards by letter", "按字母浏览完整卡片"), authorLabel);
+  const evidenceLabels = {
+    Historical: "历史证据", "Phonetic-Semantic": "语音—语义证据", Cognitive: "认知证据", Speculative: "推测性证据",
+    Established: "已确立", Candidate: "候选", Interpretive: "解释性", "Not evaluated": "未评估",
+    "Not claimed": "未提出主张", Supported: "有依据支持", Unestablished: "尚未确立", Rejected: "已拒绝",
+  };
+  const evidenceTerm = value => Object.hasOwn(evidenceLabels, value) ? text(value, evidenceLabels[value]) : escapeHtml(value);
+  const authorCard = entry => {
+    const { source, target, gloss } = entry.primary_mapping;
+    const tracks = Object.entries(entry.evidence).map(([name, track]) =>
+      `<li><strong>${evidenceTerm(name)}</strong> · ${evidenceTerm(track.status)}
+        ${prose(track.summary.en, track.summary["zh-Hans"])}</li>`).join("");
+    return `<article class="card word-card" data-author-entry="${escapeHtml(entry.id)}">
+      <h4>${escapeHtml(source.word)} ↔ ${escapeHtml(target.word)}</h4>
+      <p class="label">${escapeHtml(entry.author)} · ${state(entry)}</p>
+      ${prose(gloss.en, gloss["zh-Hans"])}
+      <details><summary>${text("Evidence tracks", "证据分类")}</summary><ul>${tracks}</ul></details>
+      <p>${link(entry.page, "Read entry and sources →", "阅读词条与来源 →")}</p>
+    </article>`;
+  };
+  const authorCards = [...authorGroups].filter(([, group]) => group.length).map(([letter, group]) =>
+    `<section class="dictionary-card-group" aria-labelledby="collanguage-cards-${letter}">
+      <h3 id="collanguage-cards-${letter}" tabindex="-1">${authorLabel(letter)}</h3>
+      <div class="cards">${group.map(authorCard).join("")}</div></section>`).join("");
   const collection = '<header class="hero">' + heading(1, "Collanguage", "通语") +
     prose("Vocabulary by Jinkai Liu", "Jinkai Liu 的作者词汇集") +
     prose("Browse the vocabulary entries credited to Jinkai Liu in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集语言书中署名 Jinkai Liu 的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
     '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
     prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。") +
-    '<ul class="reader-vocabulary-list">' + authorEntries.map(entry =>
-      '<li data-author-entry="' + escapeHtml(entry.id) + '">' + entryLink(entry) + " · " + state(entry) + "</li>").join("") + '</ul></section>' +
+    authorNavigation + authorCards + '</section>' +
     '<section class="section" id="author-candidates">' + heading(2, "Author-attributed candidates", "有明确作者归属的候选") +
     prose("There are no separately indexed production candidates with verified attribution to Jinkai Liu. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于 Jinkai Liu 的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
     '<ul>' + sectionLink("dictionary.html#candidate-index", "Browse production candidates", "浏览生产候选") +

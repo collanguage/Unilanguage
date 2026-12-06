@@ -99,7 +99,7 @@ export function localizeDictionaryPage(html, bilingual) {
   return out.value().replace("<html ", "<html data-reader-full-page ");
 }
 
-function dictionaryLetter(word) {
+export function dictionaryLetter(word) {
   const initial = word.match(/\p{L}/u)?.[0];
   const folded = initial?.normalize("NFD").replace(/\p{M}/gu, "").toUpperCase();
   return initial && /\p{Script=Latin}/u.test(initial) && /^[A-Z]$/.test(folded) ? folded : "other";
@@ -107,6 +107,14 @@ function dictionaryLetter(word) {
 
 function dictionaryLabel(en, zh) {
   return `<span data-reader-text><span lang="en">${en}</span><span class="reader-separator"> · </span><span lang="zh-Hans">${zh}</span></span>`;
+}
+
+export function renderCardLetterNavigation(prefix, alphabet, groups, title, label) {
+  return `<nav class="dictionary-letter-nav dictionary-card-navigation" aria-labelledby="${prefix}-nav-title">
+    <h2 id="${prefix}-nav-title">${title}</h2><ul>${alphabet.map(letter =>
+      `<li>${groups.get(letter).length
+        ? `<a href="#${prefix}-${letter}">${label(letter)}</a>`
+        : `<span>${label(letter)}</span>`}</li>`).join("")}</ul></nav>`;
 }
 
 function renderDictionaryGroups(cards) {
@@ -120,11 +128,7 @@ function renderDictionaryGroups(cards) {
     <p role="status">${dictionaryLabel("No matching cards.", "没有匹配的卡片。")}</p></section>`;
 
   const label = letter => letter === "other" ? dictionaryLabel("Other", "其他") : letter;
-  const nav = `<nav class="dictionary-letter-nav dictionary-card-navigation" aria-labelledby="dictionary-card-nav-title">
-    <h2 id="dictionary-card-nav-title">${title}</h2><ul>${dictionaryAlphabet.map(letter =>
-      `<li>${groups.get(letter).length
-        ? `<a href="#dictionary-cards-${letter}">${label(letter)}</a>`
-        : `<span>${label(letter)}</span>`}</li>`).join("")}</ul></nav>`;
+  const nav = renderCardLetterNavigation("dictionary-cards", dictionaryAlphabet, groups, title, label);
 
   const sections = [...groups].filter(([, cards]) => cards.length).map(([letter, cards]) => {
     const ordered = cards.sort((a, b) =>
@@ -148,7 +152,7 @@ export function integrateDictionaryCardGroups(source) {
   const out = editor(source);
   const signature = "  function renderDictionary(entries, records, query, sources) {";
   out.replace(signature, "  " + dictionaryLetter.toString() + "\n" + dictionaryLabel.toString() + "\n" +
-    renderDictionaryGroups.toString() + "\n" +
+    renderCardLetterNavigation.toString() + "\n" + renderDictionaryGroups.toString() + "\n" +
     "  function renderDictionary(entries, records, query, normalizedQuery, sources) {");
   out.replace('grid.innerHTML = production.availability(sources) + records.map(record => production.renderCandidate(record, true)).join("") + entries.map((entry) => {',
     `const candidates = records.map(record => ({
