@@ -125,6 +125,56 @@
   margin-block-start: 1rem;
 }
 
+#dictionary-alphabet {
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.dictionary-index-language {
+  margin-block: .6rem;
+  padding: .7rem;
+  border: 1px solid #567991;
+  border-radius: .55rem;
+}
+
+.dictionary-index-language summary {
+  min-height: 44px;
+  padding-block: .35rem;
+  cursor: pointer;
+}
+
+.dictionary-letter-nav ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: .25rem;
+  padding: 0;
+  list-style: none;
+}
+
+.dictionary-letter-nav :is(a, span):not([hidden]) {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+}
+
+.dictionary-letter-nav a {
+  border: 1px solid #567991;
+  border-radius: .35rem;
+}
+
+.dictionary-letter-nav span {
+  opacity: .55;
+}
+
+#dictionary-alphabet :focus-visible {
+  outline: 3px solid #ffd46b;
+  outline-offset: 2px;
+}
+
+[data-dictionary-letter-group] h4 {
+  scroll-margin-block-start: 1rem;
+}
+
 .reader-sound-index ul {
   display: flex;
   flex-wrap: wrap;

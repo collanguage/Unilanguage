@@ -86,7 +86,7 @@ const interfaceLabels = [
   ["Sources / original observations · 来源与原始观察", "Sources and original observations", "来源与原始观察"],
 ];
 
-function recordedPinyin(entry, term) {
+export function recordedPinyin(entry, term) {
   const historical = entry.legacy?.primary_chinese_mapping;
   const featured = entry.featured_mapping;
   const readings = [
@@ -107,7 +107,7 @@ function recordedPinyin(entry, term) {
   return "";
 }
 
-function pinyinKey(reading) {
+export function pinyinKey(reading) {
   const key = reading.toLowerCase().normalize("NFD")
     .replace(/u\u0308/g, "v")
     .replace(/[\u0300-\u036f]/g, "")
