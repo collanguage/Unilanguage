@@ -570,6 +570,17 @@ async function verifyYiHeritage(browser, base) {
                 await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi");
                 const article = page.locator("#heritage-yi");
                 await article.getByRole("heading", { name: labels[mode], exact: true }).waitFor();
+                assert.deepEqual(await article.locator(":scope > h3, :scope > section").evaluateAll(
+                    elements => elements.map(element => element.id || element.tagName)),
+                ["H3", "heritage-yi-yunnan", "heritage-yi-encoding"]);
+                const encoding = article.locator("#heritage-yi-encoding");
+                const encodingLabel = mode === "en" ? "Liangshan Yi encoding and glyphs"
+                    : mode === "zh-Hans" ? "凉山彝文编码与字形参考" : /Liangshan Yi encoding and glyphs.*凉山彝文编码与字形参考/;
+                await encoding.getByRole("heading", { name: encodingLabel, level: 4, exact: true }).waitFor();
+                assert.equal(await article.getByText(/changing the position of components/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/部件易位、增添笔画/).isVisible(), mode !== "en");
+                await encoding.locator('a[href="https://software.sil.org/nuosu/"]').waitFor();
+                await encoding.locator('a[href="fonts/yi-heritage-OFL.txt"]').waitFor();
                 assert.deepEqual(await article.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
                 assert.deepEqual(await article.locator(".yi-samples code").allTextContents(), ["U+A000", "U+A001", "U+A002"]);
                 assert.deepEqual(await article.locator(".yi-samples [lang=en]").allTextContents(),
@@ -604,6 +615,72 @@ async function verifyYiHeritage(browser, base) {
         }
     }
     console.log("PASS: Yi heritage in three modes and without scripts, Unicode sources and code points, three rendered local glyphs and 320/390/1280px.");
+}
+
+async function verifyHistoricalHeritage(browser, base) {
+    const records = [
+        { id: "yi-yunnan", level: 4, en: "Yunnan Yi resources", zh: "云南规范彝文资料",
+            urls: ["https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
+                "https://mzzj.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
+                "https://journal.xidian.edu.cn/dzkj/CN/abstract/abstract8895.shtml"] },
+        { id: "anatolian", level: 3, en: "Anatolian Hieroglyphs", zh: "安纳托利亚象形文字",
+            glyph: "𔐀", points: ["U+14400–U+1467F", "U+14400"], name: "ANATOLIAN HIEROGLYPH A001",
+            family: "Anatolian Heritage Sample", file: "anatolian-heritage-sample.woff2",
+            urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U14400.pdf",
+                "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-11/", base + "/fonts/noto-heritage-OFL.txt"] },
+        { id: "tangut", level: 3, en: "Tangut", zh: "西夏文",
+            glyph: "𗀀", points: ["U+17000–U+187FF", "U+17000"], name: "TANGUT IDEOGRAPH-17000",
+            family: "Tangut Heritage Sample", file: "tangut-heritage-sample.woff2",
+            urls: ["https://www.unicode.org/Public/17.0.0/charts/PDF/U17000.pdf",
+                "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/", base + "/fonts/noto-heritage-OFL.txt"] },
+    ];
+    for (const javaScriptEnabled of [true, false]) {
+        const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+        try {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("DOM.enable");
+            await cdp.send("CSS.enable");
+            for (const mode of javaScriptEnabled ? ["en", "zh-Hans", "bilingual"] : ["bilingual"]) {
+                await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi-yunnan");
+                for (const record of records) {
+                    const selector = "#heritage-" + record.id;
+                    const card = page.locator(selector);
+                    const heading = mode === "en" ? record.en : mode === "zh-Hans" ? record.zh : new RegExp(record.en + ".*" + record.zh);
+                    await card.getByRole("heading", { name: heading, level: record.level, exact: true }).waitFor();
+                    assert.deepEqual(await card.locator("a").evaluateAll(links => links.map(a => a.href)), record.urls);
+                    if (!record.glyph) {
+                        assert.equal(await card.getByText(/Direct access was blocked/).isVisible(), mode !== "zh-Hans");
+                        assert.equal(await card.getByText(/核验时无法直达/).isVisible(), mode !== "en");
+                        continue;
+                    }
+                    assert.deepEqual(await card.locator("code").allTextContents(), record.points);
+                    await card.getByText(record.name, { exact: true }).waitFor();
+                    const glyph = "." + record.id + "-glyph";
+                    assert.equal(await card.locator(glyph).textContent(), record.glyph);
+                    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+                    const { root } = await cdp.send("DOM.getDocument");
+                    const { nodeId } = await cdp.send("DOM.querySelector", { nodeId: root.nodeId, selector: selector + " " + glyph });
+                    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+                    assert.ok(fonts.some(font => font.isCustomFont && font.familyName === record.family && font.glyphCount === 1));
+                    assert.ok((await page.request.get(base + "/fonts/" + record.file)).ok());
+                }
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                }
+                await page.setViewportSize({ width: 390, height: 844 });
+                if (javaScriptEnabled) {
+                    await page.locator('nav[aria-labelledby="initiative-sections-nav"] a[href*="space-discussion"]').click();
+                    await page.waitForURL("**/space-discussion.html?ui=" + mode);
+                    await page.reload();
+                    await page.locator('button[data-reader-language="' + mode + '"][aria-pressed=true]').waitFor();
+                }
+            }
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("PASS: historical registry links, scope, rendered glyphs, three modes, reload, no-script, and 320/390/1280px.");
 }
 
 async function verifyReaderModes(browser, base) {
@@ -1571,6 +1648,7 @@ async function run() {
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
     await verifyYiHeritage(browser, base);
+    await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();
