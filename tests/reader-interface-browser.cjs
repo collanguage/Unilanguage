@@ -185,7 +185,7 @@ async function verifyDictionaryLetterNavigation(browser, base) {
 }
 
 async function verifyAlphabeticalReaderIndexes(browser, base) {
-    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
     try {
         // Blank just one recorded reading in the fixture to exercise the missing-reading group.
         await page.route("**/data/language-book.v1.0.json", async route => {
@@ -197,7 +197,7 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
         });
         await page.goto(base + "/semantic-mapper.html?ui=zh-Hans&q=sky");
         const chinese = page.locator("#language-zh-Hans").locator("..");
-        const ordered = chinese.locator(":scope > .language-form-list button");
+        const ordered = chinese.locator(":scope > .mapper-letter-group .language-form-list button");
         await ordered.first().waitFor();
         assert.equal(await chinese.getByText("按拼音 A–Z", { exact: true }).isVisible(), true);
         assert.equal(await chinese.getByRole("group", { name: "待补读音" }).locator('[data-language-form="南迦巴瓦"]').count(), 1);
@@ -210,10 +210,34 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
         assert.equal(await pronunciation("斡"), "wò");
         assert.equal(await pronunciation("籁"), "lài");
         assert.equal(await pronunciation("女修道院"), "nǚxiūdàoyuàn");
+        const chineseNav = chinese.locator(".mapper-letter-nav");
+        assert.equal(await chineseNav.locator("li").count(), 26);
+        assert.equal(await chineseNav.getByRole("link", { name: "B", exact: true }).count(), 0);
+        const initialIdentity = new URL(page.url()).searchParams.get("legacyId");
+        assert.ok(initialIdentity);
+        const g = chineseNav.getByRole("link", { name: "G", exact: true });
+        await g.tap();
+        await page.waitForURL("**#mapper-letter-zh-Hans-G");
+        const groupG = chinese.locator("#mapper-letter-zh-Hans-G");
+        assert.ok(await groupG.evaluate(element => element === document.activeElement));
+        assert.ok((await g.boundingBox()).height >= 44);
+        assert.equal(await groupG.locator("..").locator('[data-language-form="盖"]').count(), 1);
+        const m = chineseNav.getByRole("link", { name: "M", exact: true });
+        await m.focus();
+        await page.keyboard.press("Enter");
+        await page.waitForURL("**#mapper-letter-zh-Hans-M");
+        assert.ok(await chinese.locator("#mapper-letter-zh-Hans-M").evaluate(element => element === document.activeElement));
+        await page.reload();
+        await chinese.locator("#mapper-letter-zh-Hans-M").waitFor();
+        assert.equal(new URL(page.url()).hash, "#mapper-letter-zh-Hans-M");
+        assert.equal(new URL(page.url()).searchParams.get("legacyId"), initialIdentity);
         const orderedTerms = await ordered.evaluateAll(buttons => buttons.map(button => button.dataset.languageForm));
         for (const code of ["en", "fr"]) {
             const forms = await page.locator('#language-' + code).locator("..").locator("button")
                 .evaluateAll(buttons => buttons.map(button => button.dataset.languageForm));
+            const navigation = page.locator('#language-' + code).locator("..").locator(".mapper-letter-nav");
+            assert.equal(await navigation.locator("li").count(), 26);
+            assert.equal(await navigation.getByRole("link", { name: "A", exact: true }).getAttribute("href"), "#mapper-letter-" + code + "-A");
             assert.deepEqual(forms, [...forms].sort(new Intl.Collator(code, { sensitivity: "base" }).compare));
         }
         const french = page.locator('#language-fr').locator("..").locator('[data-language-form="abandonner"]');
@@ -221,6 +245,8 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
             await page.setViewportSize({ width, height: 844 });
             await page.locator('button[data-reader-language="' + mode + '"]').click();
             assert.equal(await page.locator("#mapperInput").inputValue(), "sky");
+            assert.equal(new URL(page.url()).hash, "#mapper-letter-zh-Hans-M");
+            assert.equal(new URL(page.url()).searchParams.get("legacyId"), initialIdentity);
             assert.deepEqual(await ordered.evaluateAll(buttons => buttons.map(button => button.dataset.languageForm)), orderedTerms);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
             assert.equal(await french.evaluate(button => {
@@ -233,6 +259,19 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
         await page.keyboard.press("Enter");
         assert.equal(await page.locator("#mapperInput").inputValue(), "abandonner");
         assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
+        await chinese.locator('[data-language-form="修道院"]').click();
+        const duplicate = page.locator("#mapperState a[href*=legacyId]");
+        assert.equal(await duplicate.count(), 2);
+        const choice = duplicate.filter({ hasText: "LB-en-convent-convention-023" });
+        await choice.click();
+        await page.waitForURL(url => url.searchParams.get("legacyId") === "LB-en-convent-convention-023");
+        await page.locator('button[data-reader-language="bilingual"]').click();
+        assert.equal(new URL(page.url()).searchParams.get("domain"), "legacy");
+        assert.equal(new URL(page.url()).searchParams.get("legacyId"), "LB-en-convent-convention-023");
+        assert.equal(await page.locator("#mapperInput").inputValue(), "修道院");
+        await page.locator('#language-en').locator("..").locator('[data-language-form="containment"]').click();
+        assert.equal(new URL(page.url()).searchParams.get("domain"), "candidate");
+        assert.ok(new URL(page.url()).searchParams.get("candidateId"));
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(base + "/hypothesis-lab.html?ui=zh-Hans");
         for (const mode of ["zh-Hans", "en", "bilingual"]) {
@@ -260,7 +299,7 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
     } finally {
         await page.close();
     }
-    console.log("PASS: Mapper pinyin and pending readings, unbroken French buttons, real sound-letter groups, keyboard jumps and original anchors.");
+    console.log("PASS: Mapper A–Z touch and keyboard jumps, reload, duplicate identities, pinyin and pending readings, unbroken French buttons, real sound-letter groups, keyboard jumps and original anchors.");
 }
 
 async function verifyMobileNavigation(browser, base) {
@@ -1231,6 +1270,9 @@ async function run() {
     await withoutScripts.getByText(/Interactive search and comparison require JavaScript/).waitFor();
     await withoutScripts.getByText(/交互检索和比较需要 JavaScript/).waitFor();
     assert.equal(await withoutScripts.getByRole("searchbox").count(), 0);
+    await withoutScripts.goto(base + "/semantic-mapper.html");
+    assert.equal(await withoutScripts.locator('noscript a[href="data/language-book.v1.0.json"]:visible').count(), 1);
+    assert.equal(await withoutScripts.locator(".mapper-letter-nav").count(), 0);
     await withoutScripts.goto(base + "/dictionary.html");
     await withoutScripts.locator("#vocabulary-index > summary").click();
     assert.equal(await withoutScripts.locator("[data-index-entry]:visible").count(), 42);
