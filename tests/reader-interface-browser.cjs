@@ -10,16 +10,108 @@ const dist = path.resolve(__dirname, "../dist");
 const mime = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json" };
 const server = http.createServer(async (req, res) => {
   try {
-    const pathname = new URL(req.url, "http://127.0.0.1").pathname;
-    const file = path.resolve(dist, "." + (pathname === "/" ? "/index.html" : pathname));
+    const base = "http://127.0.0.1";
+    const { pathname } = new URL(req.url, base);
+    const pretty = req.headers["x-test-pretty-links"] === "1";
+    let file = path.resolve(dist, "." + (pathname === "/" ? "/index.html" : pathname));
     if (!file.startsWith(dist + path.sep)) throw new Error("Invalid path");
-    const body = await fs.readFile(file);
+    if (pretty && pathname.endsWith("/") && pathname !== "/") file = path.join(file, "index.html");
+    if (pretty && !(await fs.stat(file).catch(() => null))?.isFile()) file += ".html";
+    let body = await fs.readFile(file);
+    if (pretty && path.extname(file) === ".html") {
+        body = body.toString().replace(/href="([^"]+\.html)([?#][^"]*)?"/g, (original, href, suffix = "") => {
+            if (href.startsWith("//") || /^[a-z]+:/i.test(href)) return original;
+            const target = new URL(href, base + pathname).pathname;
+            const clean = target.endsWith("/index.html") ? target.slice(0, -"index.html".length) : target.slice(0, -5);
+            return 'href="' + clean + suffix + '"';
+        });
+    }
     res.writeHead(200, { "Content-Type": (mime[path.extname(file)] || "application/octet-stream") + "; charset=utf-8" });
     res.end(body);
   } catch {
     res.writeHead(404).end();
   }
 });
+
+async function verifyCleanReaderRoutes(browser, base) {
+    const page = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+        extraHTTPHeaders: { "X-Test-Pretty-Links": "1" },
+    });
+    await page.addInitScript(() => {
+        Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
+    });
+    const toggle = page.locator(".reader-navigation-toggle");
+    const readerMode = () => page.locator("html").getAttribute("data-reader-language");
+    try {
+        for (const mode of ["bilingual", "en", "zh-Hans"]) {
+            await page.goto(base + "/?ui=" + mode);
+            await toggle.click();
+            const book = page.locator('.reader-navigation a[href*="/book?"]').first();
+            assert.equal(new URL(await book.getAttribute("href")).searchParams.get("ui"), mode);
+            await book.click();
+            await page.waitForURL("**/book?ui=" + mode);
+            assert.equal(await readerMode(), mode);
+            await page.reload();
+            assert.equal(await readerMode(), mode);
+            await page.goBack();
+            assert.equal(await readerMode(), mode);
+            await page.goForward();
+            assert.equal(await readerMode(), mode);
+        }
+        await page.evaluate(() => {
+            const anchors = {
+                dot: "/protocol/protocol.space?keep=1#main",
+                word: "/words/sky",
+                directory: "/experiments/templates/blind-evaluation-pipeline-v1.0/",
+                root: "/",
+                download: "/words/sky",
+                external: "https://example.com/words/sky",
+                data: "/data/language-book-v1.json",
+                script: "/js/book-explorer.js",
+                stylesheet: "/css/reader-interface.css",
+                image: "/images/unknown.png",
+                pdf: "/evidence/source.pdf",
+                fragment: "#learning-title",
+                missing: "/not-a-published-page.html",
+                unknown: "/unknown.with.dots",
+            };
+            for (const [id, href] of Object.entries(anchors)) {
+                const anchor = document.createElement("a");
+                anchor.id = "clean-test-" + id;
+                anchor.textContent = id;
+                anchor.setAttribute("href", href);
+                if (id === "download") anchor.download = "";
+                document.querySelector("main").append(anchor);
+            }
+        });
+        for (const id of ["dot", "word", "directory", "root"]) {
+            const href = await page.locator("#clean-test-" + id).getAttribute("href");
+            assert.equal(new URL(href).searchParams.get("ui"), "zh-Hans", id);
+        }
+        const excluded = {
+            download: "/words/sky", external: "https://example.com/words/sky",
+            data: "/data/language-book-v1.json", script: "/js/book-explorer.js",
+            stylesheet: "/css/reader-interface.css", image: "/images/unknown.png",
+            pdf: "/evidence/source.pdf", fragment: "#learning-title",
+            missing: "/not-a-published-page.html", unknown: "/unknown.with.dots",
+        };
+        for (const [id, href] of Object.entries(excluded)) {
+            assert.equal(await page.locator("#clean-test-" + id).getAttribute("href"), href, id);
+        }
+        await page.locator("#clean-test-dot").click();
+        await page.waitForURL("**/protocol/protocol.space?keep=1&ui=zh-Hans#main");
+        assert.equal(await readerMode(), "zh-Hans");
+        const home = page.locator('.reader-navigation a[href*="/?ui="]');
+        await toggle.click();
+        await home.click();
+        await page.waitForURL(base + "/?ui=zh-Hans");
+        assert.equal(await readerMode(), "zh-Hans");
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: Netlify-style clean links preserve three modes without storage, including dotted routes, history and reload.");
+}
 
 async function verifyMobileNavigation(browser, base) {
     const page = await browser.newPage();
@@ -953,6 +1045,7 @@ async function run() {
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
+    await verifyCleanReaderRoutes(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifyReaderModes(browser, base);
   } finally {

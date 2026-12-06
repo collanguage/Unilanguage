@@ -3,7 +3,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
-import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations, integrateCandidateResultLabels, integrateReviewDecisions, integrateCandidateReview, integrateSpecialDictionaryCard, integrateDiachronicReader} from './integrate-site-interface.mjs';
+import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations, integrateReaderRoutes, integrateCandidateResultLabels, integrateReviewDecisions, integrateCandidateReview, integrateSpecialDictionaryCard, integrateDiachronicReader} from './integrate-site-interface.mjs';
 // Both validators are hard publication gates. Do not generate a new freeze here.
 for(const script of ['validate-schema.mjs','validate-language-book-v1.mjs','validate-production-candidates.mjs','validate-observation-registry.mjs','validate-queue-scheduler.mjs'])execFileSync(process.execPath,[`scripts/${script}`],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','--test-name-pattern=Layer 1|Editorial validator|Frozen schema-valid|Reader/Mapper|Static pages','tests/second-pipeline.test.cjs'],{stdio:'inherit'});
@@ -15,9 +15,9 @@ execFileSync(process.execPath,['--test','--test-name-pattern=Final structural ga
 execFileSync(process.execPath,['scripts/build-final-structural.mjs','--check'],{stdio:'inherit'});
 // Publish only tracked files; ignored private research and dependencies never ship.
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
+const publishedFiles=files.filter(publicationFileAllowed);
 const out=preparePublicationOutput(process.cwd());
-for(const name of files){
- if(!publicationFileAllowed(name))continue;
+for(const name of publishedFiles){
  if(name.startsWith('dist/')||name.startsWith('.publication-backup-')||name.startsWith('node_modules/')||name.split('/').includes('..'))throw Error(`Unsafe deployment path: ${name}`);
  if(!fs.existsSync(name))throw Error(`Missing tracked artifact: ${name}`);
  const dest=path.join(out,name);
@@ -31,7 +31,7 @@ for(const name of files){
  else if(name==='js/abhor-reader-layers.js')fs.writeFileSync(dest,integrateSpecialDictionaryCard(fs.readFileSync(name,'utf8'),'abhor'));
  else if(name==='js/diachronic-mapping.js')fs.writeFileSync(dest,integrateDiachronicReader(fs.readFileSync(name,'utf8')));
  else if(name==='js/search.js')fs.writeFileSync(dest,integrateSearchNavigation(fs.readFileSync(name,'utf8')));
- else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateCitationDestinations(fs.readFileSync(name,'utf8')));
+ else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles));
  else fs.copyFileSync(name,dest);
 }
 console.log(`Publication build passed: ${files.length} tracked files; schema + evidence/editorial gates.`);
