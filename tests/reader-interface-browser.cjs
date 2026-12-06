@@ -489,6 +489,59 @@ async function verifyMobileNavigation(browser, base) {
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
 }
 
+async function verifyHomeIntroduction(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const descriptions = {
+        en: ["English", "Unilanguage builds rules, validated data and evaluation standards for cross-language semantic mapping."],
+        "zh-Hans": ["中文", "Unilanguage 为跨语言语义映射建立规则、可验证数据与评测标准。"],
+        fr: ["Français", "Unilanguage élabore des règles, constitue des jeux de données validés et définit des normes d’évaluation pour la mise en correspondance sémantique entre les langues."],
+    };
+    try {
+        const intro = page.locator(".hero .home-introduction");
+        for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+            await page.goto(base + "/index.html?theme=" + theme + "&ui=bilingual");
+            for (const mode of ["bilingual", "fr", "en", "zh-Hans"]) {
+                await page.locator('button[data-reader-language="' + mode + '"]').click();
+                assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
+                assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+                const blackOption = page.locator('[data-reader-theme-picker] option[value="black"]');
+                const blackLabel = { bilingual: "Black · 黑色", fr: "Noir", en: "Black", "zh-Hans": "黑色" };
+                assert.equal(await blackOption.textContent(), blackLabel[mode]);
+                const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
+                assert.deepEqual(await intro.locator(":scope > div:visible").evaluateAll(panels =>
+                    panels.map(panel => panel.lang)), languages);
+                for (const lang of languages) {
+                    const panel = intro.locator(':scope > div[lang="' + lang + '"]');
+                    const [label, description] = descriptions[lang];
+                    await panel.getByText(label, { exact: true }).waitFor();
+                    await panel.getByText(description, { exact: true }).waitFor();
+                }
+                if (mode === "fr") {
+                    await page.locator(".hero").getByRole("link", { name: "Saisir un mot →", exact: true }).waitFor();
+                    assert.equal(await page.title(), "Protocole linguistique sémantique | Unilanguage");
+                }
+                for (const width of [320, 390, 1280, 1920]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
+                    assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
+                }
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/index.html?ui=fr");
+        assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
+            panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: homepage introduction in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+}
+
 async function verifyReaderAppearance(browser, base) {
     const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
     const modes = [
@@ -496,6 +549,7 @@ async function verifyReaderAppearance(browser, base) {
         ["en", "light", "Appearance"],
         ["zh-Hans", "warm", "外观"],
         ["fr", "abstract", "Apparence"],
+        ["fr", "black", "Apparence"],
     ];
     try {
         for (const [mode, theme, label] of modes) {
@@ -547,7 +601,7 @@ async function verifyReaderAppearance(browser, base) {
         }
         for (const [route, theme] of [
             ["index.html", "navy"], ["dictionary.html", "light"], ["collanguage.html", "abstract"],
-            ["semantic-mapper.html?q=sky", "warm"], ["hypothesis-lab.html", "navy"],
+            ["semantic-mapper.html?q=sky", "black"], ["hypothesis-lab.html", "navy"],
             ["experiments/001a-m-human.html", "light"], ["space-language.html", "abstract"],
             ["protocol/protocol.space.html", "warm"], ["words/sky.html#word-source-archive", "light"],
         ]) {
@@ -569,7 +623,7 @@ async function verifyReaderAppearance(browser, base) {
             }
         }
 
-        await page.goto(base + "/index.html?ui=fr&theme=navy");
+        await page.goto(base + "/index.html?ui=fr&theme=black");
         const picker = page.getByRole("combobox", { name: "Apparence", exact: true });
         await picker.focus();
         assert.ok(await picker.evaluate(el => el.matches(":focus-visible")));
@@ -582,12 +636,19 @@ async function verifyReaderAppearance(browser, base) {
             return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
         });
         assert.ok(focusContrast >= 3);
+        await page.keyboard.press("Home");
+        await page.locator("html[data-reader-theme=navy]").waitFor();
         await page.keyboard.press("End");
-        await page.locator("html[data-reader-theme=abstract]").waitFor();
+        await page.locator("html[data-reader-theme=black]").waitFor();
         await page.getByRole("button", { name: "English", exact: true }).click();
-        assert.equal(await page.locator("[data-reader-theme-picker]").inputValue(), "abstract");
+        assert.equal(await page.locator("[data-reader-theme-picker]").inputValue(), "black");
+        await page.goto(base + "/semantic-mapper.html?q=sky");
+        await page.locator("html[data-reader-language=en][data-reader-theme=black]").waitFor();
+        await page.reload();
+        await page.locator("html[data-reader-language=en][data-reader-theme=black]").waitFor();
+        assert.equal(new URL(page.url()).searchParams.get("q"), "sky");
         await page.goto(base + "/dictionary.html");
-        await page.locator("html[data-reader-language=en][data-reader-theme=abstract]").waitFor();
+        await page.locator("html[data-reader-language=en][data-reader-theme=black]").waitFor();
         await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("navy");
         await page.reload();
         await page.locator("html[data-reader-theme=navy]").waitFor();
@@ -608,7 +669,7 @@ async function verifyReaderAppearance(browser, base) {
     } finally {
         await blocked.close();
     }
-    console.log("PASS: centered reader layouts, four translated appearance options, theme contrast, keyboard reset, persistence, and storage-blocked navigation.");
+    console.log("PASS: centered reader layouts, five translated appearance options, theme contrast, keyboard reset, persistence, and storage-blocked navigation.");
 }
 
 async function verifyFrenchReader(browser, base) {
@@ -1863,6 +1924,7 @@ async function run() {
     await verifySpaceLanguageNavigation(browser, base);
     await verifyFrenchReader(browser, base);
     await verifyReaderAppearance(browser, base);
+    await verifyHomeIntroduction(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);

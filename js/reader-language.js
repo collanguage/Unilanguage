@@ -13,7 +13,7 @@
   const citationNotices = {};
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "fr"]);
   const preferenceKey = "unilanguage-reader-language";
-  const validThemes = new Set(["navy", "light", "warm", "abstract"]);
+  const validThemes = new Set(["navy", "light", "warm", "abstract", "black"]);
   const themeKey = "unilanguage-reader-theme";
   const defaultTheme = "navy";
   let language;

@@ -66,6 +66,7 @@ function readerAppearance() {
     ["light", "Light palette", "浅色"],
     ["warm", "Warm palette", "暖色"],
     ["abstract", "Abstract colors", "抽象彩色"],
+    ["black", "Black", "黑色"],
   ];
   return '<label class="reader-appearance" hidden>' + bilingual("Appearance", "外观") +
     '<select data-reader-theme-picker>' + options.map(([value, en, zh]) =>

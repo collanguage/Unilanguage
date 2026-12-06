@@ -19,12 +19,13 @@ const localizedFragments = {
       "          <span data-reader-text><span lang=\"en\">Rules, Mappings and Evaluation</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">规则、映射与评测</span></span>\r\n",
     ],
     [
-      "          <div>\r\n",
-      "          <div lang=\"en\" data-reader-copy>\r\n",
+      "        <div class=\"pair\">\r\n          <div>\r\n",
+      "        <div class=\"pair home-introduction\">\r\n          <div lang=\"en\" data-reader-copy data-reader-has-fr>\r\n",
     ],
     [
-      "          <div lang=\"zh-Hans\">\r\n",
-      "          <div lang=\"zh-Hans\" data-reader-copy>\r\n",
+      "          <div lang=\"zh-Hans\">\r\n            <p class=\"label\">中文</p>\r\n            <p>Unilanguage 为跨语言语义映射建立规则、可验证数据与评测标准。</p>\r\n          </div>\r\n",
+      "          <div lang=\"zh-Hans\" data-reader-copy data-reader-has-fr>\r\n            <p class=\"label\">中文</p>\r\n            <p>Unilanguage 为跨语言语义映射建立规则、可验证数据与评测标准。</p>\r\n          </div>\r\n" +
+        "          <div lang=\"fr\" data-reader-fr-copy>\r\n            <p class=\"label\">Français</p>\r\n            <p>Unilanguage élabore des règles, constitue des jeux de données validés et définit des normes d’évaluation pour la mise en correspondance sémantique entre les langues.</p>\r\n          </div>\r\n",
     ],
     [
       "        <p><a class=\"btn\" href=\"semantic-mapper.html\">Enter a word · 输入一个词 →</a></p>\r\n",

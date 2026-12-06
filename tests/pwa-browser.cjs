@@ -159,13 +159,13 @@ async function checkInstallAndOffline(origin) {
         await page.locator("#app-connection[data-offline]").waitFor();
         assert.match(await page.locator("#app-connection").innerText(), /当前离线/);
         await page.getByRole("button", { name: "Français", exact: true }).click();
-        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("abstract");
+        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("black");
         await page.reload();
         await selected(page, "fr");
-        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "abstract");
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "black");
         await page.locator("#app-connection").getByText(/Vous êtes hors ligne/).waitFor();
         await page.getByRole("button", { name: "简体中文", exact: true }).click();
-        assert.equal(await page.getByRole("combobox", { name: "外观", exact: true }).inputValue(), "abstract");
+        assert.equal(await page.getByRole("combobox", { name: "外观", exact: true }).inputValue(), "black");
         await page.locator('a[href*="/dictionary?"]').click();
         assert.equal(new URL(page.url()).pathname, "/app/");
         const outside = await context.newPage();

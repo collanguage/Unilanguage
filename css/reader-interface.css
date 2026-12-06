@@ -453,6 +453,28 @@ main[data-reader-layout] pre {
   --reader-focus: #ffde8d;
 }
 
+:root[data-reader-theme="black"] {
+  color-scheme: dark;
+  --reader-canvas: #090909;
+  --reader-backdrop: none;
+  --reader-surface: #171717;
+  --reader-panel: #1c1c1c;
+  --reader-inset: #111111;
+  --reader-text: #f5f5f5;
+  --reader-muted: #c4c4c4;
+  --reader-link: #8ddcff;
+  --reader-accent: #ffd88a;
+  --reader-positive: #a5e7bd;
+  --reader-caution: #ffd1a0;
+  --reader-negative: #ffadbb;
+  --reader-border: #777;
+  --reader-control: #303030;
+  --reader-control-text: #fff;
+  --reader-selected: #a7e3ff;
+  --reader-selected-text: #101010;
+  --reader-focus: #ffe28c;
+}
+
 /* Shared surface tokens also bridge the existing case and research styles. */
 :root[data-reader-theme]:not([data-reader-theme="navy"]) {
   --bg: var(--reader-canvas);
@@ -555,4 +577,12 @@ main[data-reader-layout] pre {
 
 :root[data-reader-theme]:not([data-reader-theme="navy"]) #app-connection[data-offline] {
   color: var(--reader-caution);
+}
+
+/* The home introduction has one column in each single-language mode. */
+[data-reader-language]:not([data-reader-language="bilingual"]) .home-introduction {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-reader-language]:not([data-reader-language="bilingual"]) .home-introduction > div {
+  border: 0;
 }
