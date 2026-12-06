@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright");
 
 const dist = path.resolve(__dirname, "../dist");
-const mime = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json" };
+const mime = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".woff2": "font/woff2" };
 const server = http.createServer(async (req, res) => {
   try {
     const base = "http://127.0.0.1";
@@ -495,18 +495,22 @@ async function verifySpaceLanguageNavigation(browser, base) {
         const shared = page.locator("#reader-navigation-links");
         const toggle = page.locator(".reader-navigation-toggle");
         const contents = page.locator('nav[aria-labelledby="initiative-sections-nav"]');
-        for (const [mode, title] of [["en", "Space Language"], ["zh-Hans", "航太语言"], ["bilingual", "Space Language · 航太语言"]]) {
+        for (const [mode, title] of [["en", "Space Language"], ["zh-Hans", "航天语言"], ["bilingual", "Space Language · 航天语言"]]) {
             await page.goto(base + "/index.html?ui=" + mode);
             await toggle.focus();
             await page.keyboard.press("Enter");
-            const label = mode === "bilingual" ? /^Space Language\s*·?\s*航太语言$/ : title;
+            const label = mode === "bilingual" ? /^Space Language\s*·?\s*航天语言$/ : title;
             const space = shared.getByRole("link", { name: label, exact: true });
             assert.equal(await space.count(), 1);
             assert.equal(await shared.locator('a[href*="space-discussion"]').count(), 0);
             await space.focus();
             await page.keyboard.press("Enter");
-            await page.getByRole("heading", { name: mode === "bilingual" ? /Space Language.*航太语言/ : title, level: 1, exact: true }).waitFor();
-            await contents.waitFor();
+            await page.getByRole("heading", { name: mode === "bilingual" ? /Space Language.*航天语言/ : title, level: 1, exact: true }).waitFor();
+            assert.equal(await page.title(), mode === "bilingual"
+                ? "Space Language | Unilanguage · 航天语言 | Unilanguage" : title + " | Unilanguage");
+            const contentsName = mode === "en" ? "Space Language sections"
+                : mode === "zh-Hans" ? "航天语言栏目" : /Space Language sections.*航天语言栏目/;
+            await page.getByRole("navigation", { name: contentsName, exact: true }).waitFor();
             assert.equal(await contents.getByRole("link").count(), 5);
             for (const width of [320, 390, 1280]) {
                 await page.setViewportSize({ width, height: 844 });
@@ -532,8 +536,10 @@ async function verifySpaceLanguageNavigation(browser, base) {
     const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     try {
         await fallback.goto(base + "/index.html");
-        await fallback.locator(".reader-navigation").getByRole("link", { name: /Space Language.*航太语言/ }).click();
-        const contents = fallback.locator('nav[aria-labelledby="initiative-sections-nav"]');
+        await fallback.locator(".reader-navigation").getByRole("link", { name: /Space Language.*航天语言/ }).click();
+        await fallback.getByRole("heading", { name: /Space Language.*航天语言/, level: 1 }).waitFor();
+        assert.equal(await fallback.title(), "Space Language · 航天语言 | Unilanguage");
+        const contents = fallback.getByRole("navigation", { name: /Space Language sections.*航天语言栏目/ });
         assert.equal(await contents.getByRole("link").count(), 5);
         await contents.locator('a[href="#heritage"]').click();
         await fallback.locator("#heritage").getByRole("heading", { name: /Symbol Heritage Registry.*符号遗产登记库/ }).waitFor();
@@ -544,6 +550,60 @@ async function verifySpaceLanguageNavigation(browser, base) {
         await fallback.close();
     }
     console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
+}
+
+async function verifyYiHeritage(browser, base) {
+    const labels = {
+        en: "Yi script",
+        "zh-Hans": "彝族文字（彝文）",
+        bilingual: /Yi script.*彝族文字（彝文）/,
+    };
+    for (const javaScriptEnabled of [true, false]) {
+        const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+        try {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("DOM.enable");
+            await cdp.send("CSS.enable");
+            for (const mode of javaScriptEnabled ? Object.keys(labels) : ["bilingual"]) {
+                const fontResponse = page.waitForResponse(response =>
+                    response.url() === base + "/fonts/yi-heritage-samples.woff2" && response.ok());
+                await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi");
+                const article = page.locator("#heritage-yi");
+                await article.getByRole("heading", { name: labels[mode], exact: true }).waitFor();
+                assert.deepEqual(await article.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
+                assert.deepEqual(await article.locator(".yi-samples code").allTextContents(), ["U+A000", "U+A001", "U+A002"]);
+                assert.deepEqual(await article.locator(".yi-samples [lang=en]").allTextContents(),
+                    ["YI SYLLABLE IT", "YI SYLLABLE IX", "YI SYLLABLE I"]);
+                for (const url of [
+                    "https://www.unicode.org/charts/PDF/UA000.pdf",
+                    "https://www.unicode.org/charts/PDF/UA490.pdf",
+                    "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/",
+                ]) {
+                    await article.locator('a[href="' + url + '"]').waitFor();
+                }
+                assert.equal(await article.getByText(/do not represent all Yi language varieties/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/不能代表所有彝语变体/).isVisible(), mode !== "en");
+                assert.equal(await article.getByText(/Design reference proposal · Jinkai Liu/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/设计参考提案 · 劉金凱/).isVisible(), mode !== "en");
+                await fontResponse;
+                await page.evaluate(() => document.fonts.ready.then(() => undefined));
+                const { root } = await cdp.send("DOM.getDocument");
+                const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "#heritage-yi .yi-glyph" });
+                assert.equal(nodeIds.length, 3);
+                for (const nodeId of nodeIds) {
+                    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+                    assert.ok(fonts.some(font => font.isCustomFont && font.familyName === "Yi Heritage Samples" && font.glyphCount === 1));
+                }
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                }
+            }
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("PASS: Yi heritage in three modes and without scripts, Unicode sources and code points, three rendered local glyphs and 320/390/1280px.");
 }
 
 async function verifyReaderModes(browser, base) {
@@ -809,16 +869,16 @@ async function run() {
     assert.equal(await chinese.getAttribute("aria-pressed"), "true");
     assert.equal(new URL(page.url()).searchParams.get("legacyId"), result.searchParams.get("legacyId"));
 
-    await navigation.getByRole("link", { name: "航太语言", exact: true }).click();
+    await navigation.getByRole("link", { name: "航天语言", exact: true }).click();
     const english = navigation.getByRole("button", { name: "English" });
     const relation = page.locator("#symbol-relation");
     const mark = page.locator("#symbol-mark");
     const status = page.getByRole("status");
     await page.getByRole("heading", { name: "航天共通语言计划", exact: true }).waitFor();
     await page.getByRole("navigation", { name: "相关资源", exact: true }).waitFor();
-    const contents = page.getByRole("navigation", { name: "航太语言栏目", exact: true });
+    const contents = page.getByRole("navigation", { name: "航天语言栏目", exact: true });
     await contents.getByRole("link", { name: "共同研究与讨论", exact: true }).waitFor();
-    assert.match(await page.title(), /^航太语言/);
+    assert.match(await page.title(), /^航天语言/);
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
     const chineseRelation = page.getByRole("combobox", { name: "拟表达的关系", exact: true });
     await chineseRelation.selectOption("inside");
@@ -1432,8 +1492,8 @@ async function run() {
     assert.equal(await methods.locator("[data-index-candidate]").count(), 54);
     assert.equal(await methods.locator("[data-index-entry]").count(), 42);
     await methods.locator(".reader-navigation-toggle").click();
-    await methods.locator(".reader-navigation").getByRole("link", { name: "航太语言", exact: true }).click();
-    await methods.getByRole("navigation", { name: "航太语言栏目" })
+    await methods.locator(".reader-navigation").getByRole("link", { name: "航天语言", exact: true }).click();
+    await methods.getByRole("navigation", { name: "航天语言栏目" })
       .getByRole("link", { name: "航天语言讨论版", exact: true }).click();
     await methods.getByRole("heading", { name: "航天语言讨论版", exact: true }).waitFor();
     await methods.getByText("目前尚未收录社区词汇建议。", { exact: false }).waitFor();
@@ -1469,7 +1529,7 @@ async function run() {
     await withoutScripts.locator(".reader-guide").getByText("探索 Unilanguage", { exact: true }).waitFor();
     assert.equal(await withoutScripts.getByRole("button", { name: "简体中文" }).count(), 0);
     await withoutScripts.goto(base + "/space-language.html?ui=zh-Hans");
-    await withoutScripts.getByRole("heading", { name: /Space Language.*航太语言/, level: 1 }).waitFor();
+    await withoutScripts.getByRole("heading", { name: /Space Language.*航天语言/, level: 1 }).waitFor();
     await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/, level: 2 }).waitFor();
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
     await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
@@ -1510,6 +1570,7 @@ async function run() {
     await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
+    await verifyYiHeritage(browser, base);
     await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();

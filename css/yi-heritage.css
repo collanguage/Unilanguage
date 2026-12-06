@@ -1,0 +1,11 @@
+@font-face {
+    font-family: "Yi Heritage Samples";
+    src: url("../fonts/yi-heritage-samples.woff2") format("woff2");
+    font-display: swap;
+    unicode-range: U+A000-A002;
+}
+
+.yi-glyph {
+    font-family: "Yi Heritage Samples", "Noto Sans Yi", "Microsoft Yi Baiti", sans-serif;
+    font-size: 1.5em;
+}

@@ -40,7 +40,7 @@ const destinations = [
   ["collanguage.html", "Collanguage", "通语"],
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
-  ["space-language.html", "Space Language", "航太语言"],
+  ["space-language.html", "Space Language", "航天语言"],
   ["app/", "App", "应用"],
 ];
 const bookScope = [
