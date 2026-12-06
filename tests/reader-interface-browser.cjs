@@ -946,6 +946,50 @@ async function run() {
     await dictionary.locator("a[href*=legacyId]").first().waitFor();
     assert.equal(await dictionary.locator("a[href*=legacyId]").count(), 42);
     assert.equal(await dictionary.locator("[data-candidate-id]").count(), 54);
+    const dictionaryEntries = require("../data/language-book.v1.0.json").entries;
+    const dictionaryCandidates = require("../data/candidates/production-corpus.v0.1.json").records;
+    const order = (records, word, id) => [...records].sort((a, b) => {
+        const latin = value => /^\p{Script=Latin}/u.test(value);
+        return Number(latin(word(b))) - Number(latin(word(a))) ||
+            (latin(word(a)) ? word(a).localeCompare(word(b), "en", { sensitivity: "base" }) : 0) ||
+            id(a).localeCompare(id(b), "en");
+    });
+    const orderedCandidates = order(dictionaryCandidates, record => record.source_word, record => record.candidate_id);
+    const orderedEntries = order(dictionaryEntries, entry => entry.primary_mapping.source.word, entry => entry.id);
+    const readCards = () => dictionary.locator(":scope > article.word-card").evaluateAll(cards => cards.map(card => {
+        const link = card.querySelector("a[href*=legacyId]");
+        return {
+            id: card.dataset.candidateId || new URL(link.href).searchParams.get("legacyId"),
+            heading: card.querySelector("h2").innerText,
+        };
+    }));
+    const cards = await readCards();
+    const candidateIds = orderedCandidates.map(record => record.candidate_id);
+    const entryIds = orderedEntries.map(entry => entry.id);
+    assert.deepEqual(cards.map(card => card.id), [...candidateIds, ...entryIds]);
+    assert.deepEqual(await methods.locator("[data-index-candidate]").evaluateAll(rows => rows.map(row => row.dataset.indexCandidate)), candidateIds);
+    const normalizeHeading = value => value.toLowerCase().replaceAll("-", " ");
+    const displayedForms = [...orderedCandidates.map(record => record.source_word), ...orderedEntries.map(entry => entry.primary_mapping.source.word)];
+    for (const [index, card] of cards.entries()) {
+        assert.ok(normalizeHeading(card.heading).startsWith(normalizeHeading(displayedForms[index])), card.heading);
+    }
+    assert.ok(cards.findIndex(card => /^containment\b/i.test(card.heading)) <
+        cards.findIndex(card => /^time\b/i.test(card.heading)));
+    const dictQuery = methods.locator("#dictSearch");
+    await dictQuery.fill("a");
+    await methods.waitForFunction(() => document.querySelectorAll("#dictionaryGrid > article.word-card").length < 96);
+    const filtered = (await readCards()).map(card => card.id);
+    assert.ok(filtered.length > 2);
+    assert.deepEqual(filtered, [...candidateIds, ...entryIds].filter(id => filtered.includes(id)));
+    for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
+        await methods.setViewportSize({ width, height: 844 });
+        await methods.locator('button[data-reader-language="' + mode + '"]').click();
+        assert.deepEqual((await readCards()).map(card => card.id), filtered);
+        assert.equal(await dictQuery.inputValue(), "a");
+        assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await methods.setViewportSize({ width: 390, height: 844 });
+    console.log("PASS: Dictionary cards and candidate index use A–Z order, preserving 54 candidate and 42 entry identities across filtering and locale changes.");
     await methods.locator("#dictSearch").fill("abhor");
     await dictionary.getByText("现代标准语义", { exact: true }).waitFor();
     await methods.getByRole("button", { name: "English", exact: true }).click();
@@ -973,6 +1017,7 @@ async function run() {
     await methods.getByRole("link", { name: "通语 · 作者词汇集", exact: true }).click();
     await methods.getByRole("heading", { name: "通语", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-author-entry]").count(), 42);
+    assert.deepEqual(await methods.locator("[data-author-entry]").evaluateAll(rows => rows.map(row => row.dataset.authorEntry)), entryIds);
     for (const slug of ["new", "horizon", "abhor", "horse"]) {
       assert.equal(await methods.locator('[data-author-entry] a[href*="words/' + slug + '.html"]').count(), 1);
     }

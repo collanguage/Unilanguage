@@ -208,6 +208,20 @@ test("Hypothesis Lab retains scope, methods, test values and both distinct obser
   assert.match(original, /id="uni-sound-mn-001"/);
 });
 
+test("Vocabulary display order ignores case, breaks same-form ties by ID and places non-Latin forms last", async () => {
+  const { sortVocabulary } = await import("../scripts/reader-collections.mjs");
+  const input = [
+    ["z", "time"], ["d", "六十四卦"], ["c", "containment"],
+    ["b", "aB"], ["a", "AB"], ["e", "aba"], ["f", "Namcha Barwa"],
+  ];
+  const original = input.slice();
+  assert.deepEqual(
+    sortVocabulary(input, record => record[1], record => record[0]).map(record => record[0]),
+    ["a", "b", "e", "c", "f", "z", "d"],
+  );
+  assert.deepEqual(input, original);
+});
+
 test("Dictionary publication localizes every card renderer and retains normal search routing", async () => {
   const { Script } = require("node:vm");
   const { integrateSearchNavigation, integrateSpecialDictionaryCard } = await import("../scripts/integrate-site-interface.mjs");
