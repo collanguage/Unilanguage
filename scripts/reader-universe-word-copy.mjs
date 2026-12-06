@@ -1,10 +1,26 @@
-// Translate the reader copy in place. The frozen source and all citation links stay intact.
+// Localize the reading editions while retaining the original archived entry.
 const pairs = text => text.trim().split("\n").map(line => line.split(" | "));
+
+const sourceScope = {
+  en: "Lewis &amp; Short, Merriam-Webster and CNRTL document the Latin, English and French word histories. The Latin WHOLE structure and the sense of turning do not establish cosmic motion. Han Dian provides dictionary senses, character analyses and quotations through later dictionaries. In the cited Huainanzi passage, 宙 refers to time and 宇 to spatial directions. That wording is from an online transcription. It does not establish the first use or origin of the compound. The TURN comparison with 斡 is a candidate. Historical sound fit remains unevaluated, and neither the WO cluster nor Latin–Chinese cognacy is established. Exact print editions and pages remain pending.",
+  zh: "《刘易斯与肖特拉丁语词典》、韦氏词典和 CNRTL 提供拉丁语、英语与法语词史。拉丁语的整体结构和转动义不能证明宇宙运动。汉典提供字词义项、字形分析与后世辞书转引。《淮南子·齐俗训》该段中的“宙”指时间，“宇”指空间方位。所引为线上转录，不能据此确定复合词的最早用例或起源。斡与 TURN 的比较仍属候选，历史语音吻合度未评估，WO 词群关系及拉丁语与汉语的同源关系均未确立。具体纸本版次与页码仍待核。",
+};
+
+function updateReaderSources(html, zh) {
+  const huainanzi = "https://zh.wikisource.org/wiki/%E6%B7%AE%E5%8D%97%E5%AD%90/%E9%BD%8A%E4%BF%97%E8%A8%93";
+  const title = zh ? "维基文库：《淮南子·齐俗训》（线上转录）" : "Wikisource: Huainanzi, Qisu Xun (online transcription)";
+  return html
+    .replace(/<a href="https:\/\/ctext\.org\/dictionary\.pl\?char=(?:%E6%96%A1|%E6%B8%A6)&amp;if=en">[^<]+<\/a>; /g, "")
+    .replace(/href="https:\/\/ctext\.org\/text\.pl\?if=gb&amp;node=3206">[^<]+<\/a>/,
+      'href="' + huainanzi + '">' + title + "</a>")
+    .replace('<ol class="source-list">', '<p data-universe-source-scope>' + sourceScope[zh ? "zh" : "en"] +
+      '</p><ol class="source-list">');
+}
 
 export const universeCopy = {
   title: ["UNIVERSE reading edition", "UNIVERSE 词条阅读版"],
   parallel(html, zh) {
-    return html.replace(/>([^<>]+)</g, (node, text) => {
+    return updateReaderSources(html, zh).replace(/>([^<>]+)</g, (node, text) => {
       const pair = parallelLabels.get(text.trim());
       return pair ? ">" + pair[zh ? 1 : 0] + "<" : node;
     }).replace(/<blockquote>The universe is a poem written by existence itself\.<\/blockquote>\s*<blockquote lang="zh-Hans">宇宙，是存在自己写成的一首诗。<\/blockquote>/,

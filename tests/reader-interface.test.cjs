@@ -494,9 +494,16 @@ test("UNIVERSE, MAN, SOUND and LANGUAGE retain research structure and an exact s
     assert.match(zh, zhText);
     const sourceIds = [...original.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
     const sourceLinks = [...new Set([...original.matchAll(/href="(https:\/\/[^"]+)"/g)].map(match => match[1]))];
+    const archiveOnly = slug === "universe" ? new Set([
+      "https://ctext.org/dictionary.pl?char=%E6%96%A1&amp;if=en",
+      "https://ctext.org/dictionary.pl?char=%E6%B8%A6&amp;if=en",
+      "https://ctext.org/text.pl?if=gb&amp;node=3206",
+    ]) : new Set();
     for (const [locale, body] of [["en", en], ["zh-Hans", zh]]) {
       for (const id of sourceIds) assert.ok(body.includes('id="reading-' + locale + '-' + id + '"'), name + " " + id);
-      for (const link of sourceLinks) assert.ok(body.includes('href="' + link + '"'), name + " " + link);
+      for (const link of sourceLinks) {
+        assert.equal(body.includes('href="' + link + '"'), !archiveOnly.has(link), name + " " + link);
+      }
       for (const tag of ["section", "article", "table", "tr"]) {
         const pattern = new RegExp("<" + tag + "\\b", "g");
         assert.equal([...body.slice(body.indexOf('<div class="reader-word-full"') + 1).matchAll(pattern)].length,
@@ -681,4 +688,25 @@ test("SKY reading editions qualify dictionary evidence and cite the classical pa
   assert.equal((output.match(/https:\/\/ctext\.org\/book-of-changes\/qian/g) || []).length, 1);
   assert.match(output, /href="https:\/\/www\.zdic\.net\/hans\/天空">Han Dian: 天空<\/a>/);
   assert.match(output, /href="https:\/\/www\.zdic\.net\/hans\/天空">汉典：天空<\/a>/);
+});
+
+test("UNIVERSE keeps blocked URLs in the archive and scopes readable citations in both editions", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const route = "words/universe.html";
+  const archive = readFileSync(join(__dirname, "..", route), "utf8");
+  const rendered = integrateSiteInterface(route, archive);
+  const [reading, archived] = rendered.split('<details id="word-source-archive"');
+  const notes = [...reading.matchAll(/<p data-universe-source-scope>([^<]+)<\/p>/g)].map(match => match[1]);
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /historical sound fit remains unevaluated.*cognacy is established/i);
+  assert.match(notes[1], /历史语音吻合度未评估.*同源关系均未确立/);
+  const lists = [...reading.matchAll(/<ol class="source-list">([\s\S]*?)<\/ol>/g)].map(match => match[1]);
+  assert.equal(lists.length, 2);
+  for (const list of lists) {
+    assert.equal((list.match(/<li id=/g) || []).length, 13);
+    assert.equal((list.match(/href="https:/g) || []).length, 16);
+    assert.match(list, /https:\/\/zh\.wikisource\.org\/wiki\/%E6%B7%AE%E5%8D%97%E5%AD%90\/%E9%BD%8A%E4%BF%97%E8%A8%93/);
+  }
+  assert.doesNotMatch(reading, /href="https:\/\/ctext\.org\//);
+  assert.equal((archived.match(/href="https:\/\/ctext\.org\//g) || []).length, 3);
 });
