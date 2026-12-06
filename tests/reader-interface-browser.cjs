@@ -516,9 +516,9 @@ async function verifyHomeIntroduction(browser, base) {
                 assert.equal(await participation.getByRole("article").count(), 4);
                 assert.equal(await participation.locator("form, input, button, [contenteditable]").count(), 0);
                 const notices = {
-                    en: /Online submissions and comments are not open/,
-                    "zh-Hans": /尚未开放在线投稿或评论/,
-                    fr: /Les contributions et les commentaires en ligne ne sont pas ouverts/,
+                    en: /Send a contribution for private editorial review/,
+                    "zh-Hans": /在线投稿会先交给编辑私下审核/,
+                    fr: /Envoyez une contribution pour examen éditorial privé/,
                 };
                 for (const lang of languages) {
                     await participation.getByText(notices[lang]).waitFor();
@@ -527,7 +527,11 @@ async function verifyHomeIntroduction(browser, base) {
                     assert.deepEqual(await item.locator("[data-reader-text] > [lang]:visible").evaluateAll(parts =>
                         parts.map(part => part.lang)), languages);
                 }
-                const offlineLink = participation.getByRole("link");
+                const formLink = participation.locator('a[href*="contribute.html"]');
+                const contribution = new URL(await formLink.getAttribute("href"), base);
+                assert.equal(contribution.searchParams.get("ui"), mode);
+                assert.equal(contribution.searchParams.get("theme") ?? "navy", theme);
+                const offlineLink = participation.locator('a[href*="#community"]');
                 const exercise = new URL(await offlineLink.getAttribute("href"), base);
                 assert.equal(exercise.pathname, "/space-language.html");
                 assert.equal(exercise.hash, "#community");
@@ -583,12 +587,12 @@ async function verifyHomeIntroduction(browser, base) {
         await fallback.goto(base + "/index.html?ui=fr");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
         const participation = fallback.locator(".home-participation");
-        await participation.getByText(/Online submissions and comments are not open/).waitFor();
-        await participation.getByText(/尚未开放在线投稿或评论/).waitFor();
+        await participation.getByText(/Send a contribution for private editorial review/).waitFor();
+        await participation.getByText(/在线投稿会先交给编辑私下审核/).waitFor();
         assert.equal(await fallback.locator(".home-browse-guide").getByRole("link").count(), 3);
         assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
             panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
-        await participation.getByRole("link").click();
+        await participation.locator('a[href*="#community"]').click();
         await fallback.locator("#community").waitFor();
         assert.equal(new URL(fallback.url()).hash, "#community");
     } finally {

@@ -619,3 +619,61 @@ main[data-reader-layout] pre {
 .home-participation .cards {
   gap: 12px;
 }
+
+.contribution-page form {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+.contribution-page h1 {
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.contribution-page label,
+.contribution-grid {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+.contribution-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.contribution-page :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea, select, button) {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--reader-border);
+  border-radius: .4rem;
+  background: var(--reader-control);
+  color: var(--reader-control-text);
+  font: inherit;
+}
+.contribution-page textarea {
+  resize: vertical;
+}
+.contribution-page fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .6rem .8rem;
+  border: 1px solid var(--reader-border);
+}
+.contribution-page :is(fieldset label, .contribution-consent) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: .6rem;
+  padding-block: .25rem;
+}
+.contribution-page button {
+  justify-self: start;
+}
+.contribution-page :is(#contribution-sources-help, .contribution-status p) {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .contribution-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

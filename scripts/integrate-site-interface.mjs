@@ -1,3 +1,4 @@
+import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { hasResearchWordEdition, researchWordEdition } from "./reader-research-word-editions.mjs";
@@ -99,32 +100,32 @@ function homeParticipation() {
   const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
   const topics = [
     [["Vocabulary", "词汇与词条", "Vocabulaire et entrées"], [
-      "For the dictionary, Language Book Explorer and Semantic Mapper, readers could suggest new words, report errors or add evidence for review before inclusion.",
-      "词典、语言书浏览器和语义映射器拟接受新词建议、纠错和证据补充，经审核后决定是否收录。",
-      "Pour le dictionnaire, l’explorateur et le cartographe, il serait possible de proposer des mots, de signaler des erreurs ou d’apporter des preuves examinées avant toute inclusion.",
+      "For the dictionary, Language Book Explorer and Semantic Mapper, readers can suggest new words, report errors or add evidence for review before inclusion.",
+      "词典、语言书浏览器和语义映射器接受新词建议、纠错和证据补充，经审核后决定是否收录。",
+      "Pour le dictionnaire, l’explorateur et le cartographe, vous pouvez proposer des mots, de signaler des erreurs ou d’apporter des preuves examinées avant toute inclusion.",
     ]],
     [["Space language", "航天语言", "Langage spatial"], [
-      "The Space Language Initiative and its discussion page could welcome designs for symbols and writing systems, and discussion of how they are understood.",
-      "航天语言计划及讨论版拟开放符号和文字设计建议，并讨论不同读者如何理解这些设计。",
-      "L’initiative de langage spatial et sa page de discussion pourraient accueillir des propositions de symboles et de systèmes d’écriture, ainsi que des échanges sur leur interprétation.",
+      "The Space Language Initiative and its discussion page welcome contributions about symbol and writing-system designs and how readers interpret them.",
+      "航天语言计划及讨论版接受符号和文字设计建议，以及不同读者如何理解这些设计的反馈。",
+      "L’initiative de langage spatial et sa page de discussion accueillent des propositions de symboles et de systèmes d’écriture, ainsi que des échanges sur leur interprétation.",
     ]],
     [["Research", "研究", "Recherche"], [
-      "For the Protocol Book, Hypothesis Lab and other research pages, readers could supply sources, challenge claims or suggest tests. Changes would be documented.",
-      "协议书、假说实验室等研究页拟接受来源补充、质疑和检验建议，并保留修改记录。",
-      "Pour le Livre des protocoles, le Laboratoire d’hypothèses et les autres pages de recherche, il serait possible d’ajouter des sources, de contester des affirmations ou de proposer des tests. Les modifications seraient consignées.",
+      "For the Protocol Book, Hypothesis Lab and other research pages, readers can supply sources, challenge claims or suggest tests. Accepted changes are documented.",
+      "协议书、假说实验室等研究页接受来源补充、质疑和检验建议。采纳的修改会留记录。",
+      "Pour le Livre des protocoles, le Laboratoire d’hypothèses et les autres pages de recherche, vous pouvez ajouter des sources, de contester des affirmations ou de proposer des tests. Les modifications retenues sont consignées.",
     ]],
     [["Collanguage", "通语", "Collanguage"], [
-      "Feedback on Jinkai Liu’s author collection is welcome in principle. The original entries would keep their original author credit.",
-      "通语仍是劉金凱的作者词汇集。欢迎日后提供反馈，原词条保留原作者署名。",
-      "Les retours sur la collection de Jinkai Liu seraient les bienvenus. Les entrées originales conserveraient leur attribution à l’auteur.",
+      "You can give feedback on Jinkai Liu’s collection. The original entries retain their author credit.",
+      "通语仍是劉金凱的作者词汇集。欢迎提供反馈，原词条保留原作者署名。",
+      "Les retours sur la collection de Jinkai Liu sont les bienvenus. Les entrées originales conservent leur attribution à l’auteur.",
     ]],
   ];
   return `<section class="section home-participation" aria-labelledby="home-participation-title">
     <h2 id="home-participation-title">${copy(["How to contribute", "如何参与", "Comment contribuer ?"])}</h2>
     <p class="home-participation-status">${copy([
-      "Online submissions and comments are not open. You cannot edit pages or submit material directly on this site. The topics below describe planned ways to contribute.",
-      "本站尚未开放在线投稿或评论，也无法直接在线编辑页面或提交资料。以下是拟开放的参与方式。",
-      "Les contributions et les commentaires en ligne ne sont pas ouverts. Vous ne pouvez ni modifier les pages ni soumettre du contenu sur ce site. Voici les formes de participation envisagées.",
+      "Send a contribution for private editorial review. You can suggest changes without editing pages directly. Public comments are not available.",
+      "在线投稿会先交给编辑私下审核。你可以建议修改，本站暂不开放直接编辑或公开评论。",
+      "Envoyez une contribution pour examen éditorial privé. Vous pouvez suggérer des modifications. La modification directe des pages et les commentaires publics ne sont pas ouverts.",
     ])}</p>
     <div class="cards">
       ${topics.map(([title, description]) => `<article class="card">
@@ -137,6 +138,7 @@ function homeParticipation() {
       "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
+    <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
     <p><a href="space-language.html#community">${copy([
       "Try the offline space-language exercise",
       "试做航天语言离线练习",
@@ -341,6 +343,15 @@ export function integrateSiteInterface(name, html) {
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
   if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeParticipation());
+  const submissionTitle = contributionTitle(name);
+  if (submissionTitle) {
+    const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
+    html = html.replace("<!-- contribution content -->", () => renderContributionPage(name, bilingual, escapeHtml))
+      .replace("<title>Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
+    if (name === "contribute.html") {
+      html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
+    }
+  }
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
