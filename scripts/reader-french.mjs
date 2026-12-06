@@ -4,6 +4,11 @@ Home	Accueil
 App	Application
 Unilanguage App	Application Unilanguage
 Reading navigation	Navigation de lecture
+Appearance	Apparence
+Deep blue (default)	Bleu profond (par défaut)
+Light palette	Palette claire
+Warm palette	Palette chaude
+Abstract colors	Couleurs abstraites
 Reading language	Langue de lecture
 Main navigation	Navigation principale
 Related resources	Ressources associées

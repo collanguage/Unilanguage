@@ -102,10 +102,19 @@ async function checkNavigation(browser, origin) {
         await page.goto(origin + "/app/");
         await selected(page, "bilingual");
         await page.locator('[data-reader-language="fr"]').click();
+        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("warm");
         await page.locator('a[href*="/dictionary?"]').click();
         await page.reload();
         await selected(page, "fr");
         assert.equal(new URL(page.url()).searchParams.get("ui"), "fr");
+        assert.equal(new URL(page.url()).searchParams.get("theme"), "warm");
+        await page.goBack();
+        await page.locator("#app-query").fill("sky");
+        await page.locator("#app-query").press("Enter");
+        await page.locator("#mapperResult").waitFor();
+        assert.equal(new URL(page.url()).searchParams.get("theme"), "warm");
+        await page.reload();
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "warm");
         console.log("PASS: URL preserves language across navigation and reload with storage blocked.");
     } finally {
         await blocked.close();
@@ -150,10 +159,13 @@ async function checkInstallAndOffline(origin) {
         await page.locator("#app-connection[data-offline]").waitFor();
         assert.match(await page.locator("#app-connection").innerText(), /当前离线/);
         await page.getByRole("button", { name: "Français", exact: true }).click();
+        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("abstract");
         await page.reload();
         await selected(page, "fr");
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "abstract");
         await page.locator("#app-connection").getByText(/Vous êtes hors ligne/).waitFor();
         await page.getByRole("button", { name: "简体中文", exact: true }).click();
+        assert.equal(await page.getByRole("combobox", { name: "外观", exact: true }).inputValue(), "abstract");
         await page.locator('a[href*="/dictionary?"]').click();
         assert.equal(new URL(page.url()).pathname, "/app/");
         const outside = await context.newPage();

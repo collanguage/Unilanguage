@@ -27,6 +27,8 @@
             <button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>
         </div>
 
+        <!-- reader appearance -->
+
         <section class="app-panel" aria-labelledby="app-search-title">
             <h2 id="app-search-title" data-reader-text data-reader-en="Search" data-reader-zh="检索"><span lang="en">Search</span><span class="reader-separator"> · </span><span lang="zh-Hans">检索</span></h2>
             <form action="/semantic-mapper.html" method="get" id="app-search">
@@ -34,6 +36,7 @@
                 <div class="app-input-row">
                     <input type="search" id="app-query" name="q" required enterkeyhint="search" placeholder="sky, 天空, ciel" data-reader-en="e.g. sky, 天空, ciel" data-reader-zh="例如：sky、天空、ciel" maxlength="200">
                     <input type="hidden" name="ui" value="bilingual">
+                    <input type="hidden" name="theme" disabled>
                     <button type="submit" data-reader-text data-reader-en="Search" data-reader-zh="检索"><span lang="en">Search</span><span class="reader-separator"> · </span><span lang="zh-Hans">检索</span></button>
                 </div>
             </form>

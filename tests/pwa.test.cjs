@@ -31,7 +31,13 @@ test("the app manifest launches inside its scope and publishes correctly sized i
 test("the publication reader routes carry language into and out of the app", async () => {
     const { integrateSiteInterface, integrateReaderRoutes } = await import("../scripts/integrate-site-interface.mjs");
     const home = read("app/index.html").toString();
-    assert.equal(integrateSiteInterface("app/index.html", home), home);
+    const publishedApp = integrateSiteInterface("app/index.html", home);
+    const appearance = publishedApp.match(/<label class="reader-appearance"[\s\S]*?<\/label>/)?.[0];
+    assert.ok(appearance, "the app uses the same appearance control as reader pages");
+    assert.deepEqual([...appearance.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]),
+        ["navy", "light", "warm", "abstract"]);
+    assert.equal(publishedApp.replace(appearance, "<!-- reader appearance -->"), home);
+    assert.equal(integrateSiteInterface("app/index.html", publishedApp), publishedApp);
     assert.match(integrateSiteInterface("dictionary.html", read("dictionary.html").toString()), /href="app\/"[^>]*><span data-reader-text>/);
     const script = integrateReaderRoutes(read("js/reader-language.js").toString(), ["app/index.html", "dictionary.html"]);
     for (const route of ["/app", "/app/", "/app/index.html", "/dictionary", "/dictionary.html"]) {

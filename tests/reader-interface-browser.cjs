@@ -489,6 +489,128 @@ async function verifyMobileNavigation(browser, base) {
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
 }
 
+async function verifyReaderAppearance(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
+    const modes = [
+        ["bilingual", "navy", /Appearance.*外观/],
+        ["en", "light", "Appearance"],
+        ["zh-Hans", "warm", "外观"],
+        ["fr", "abstract", "Apparence"],
+    ];
+    try {
+        for (const [mode, theme, label] of modes) {
+            await page.goto(base + "/book.html?ui=" + mode + "&theme=" + theme);
+            const picker = page.getByRole("combobox", { name: label, exact: true });
+            assert.equal(await picker.inputValue(), theme);
+            assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+            if (theme === "abstract") {
+                assert.match(await page.locator("body").evaluate(element => getComputedStyle(element).backgroundImage),
+                    /radial-gradient.*radial-gradient.*linear-gradient/);
+            }
+            await page.locator("#book-controls").waitFor();
+            for (const width of [320, 390, 1280, 1920]) {
+                await page.setViewportSize({ width, height: 1000 });
+                const sizes = await page.evaluate(() => {
+                    const main = document.querySelector("main[data-reader-layout]").getBoundingClientRect();
+                    return [document.documentElement.scrollWidth, main.left, main.width,
+                        document.querySelector(".reader-navigation").getBoundingClientRect().left];
+                });
+                assert.equal(sizes[0], width);
+                assert.ok(sizes[1] >= 12 && sizes[2] <= 1240);
+                assert.equal(sizes[1], sizes[3]);
+            }
+            const contrast = await page.evaluate(() => {
+                function luminance(color) {
+                    const rgb = color.match(/[\d.]+/g).slice(0, 3).map(value => {
+                        const channel = Number(value) / 255;
+                        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+                    });
+                    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+                }
+                const ratio = (a, b) => {
+                    const [dark, light] = [luminance(a), luminance(b)].sort((a, b) => a - b);
+                    return (light + .05) / (dark + .05);
+                };
+                const style = selector => getComputedStyle(document.querySelector(selector));
+                const nav = style(".reader-navigation");
+                const picker = style("[data-reader-theme-picker]");
+                const card = style("#book-comparison .book-item");
+                return [
+                    ratio(style(".reader-navigation a").color, nav.backgroundColor),
+                    ratio(picker.color, picker.backgroundColor),
+                    ratio(card.color, card.backgroundColor),
+                    ratio(style("[aria-pressed=true]").color, style("[aria-pressed=true]").backgroundColor),
+
+                ];
+            });
+            for (const value of contrast) assert.ok(value >= 4.5, theme + " text contrast: " + value);
+        }
+        for (const [route, theme] of [
+            ["index.html", "navy"], ["dictionary.html", "light"], ["collanguage.html", "abstract"],
+            ["semantic-mapper.html?q=sky", "warm"], ["hypothesis-lab.html", "navy"],
+            ["experiments/001a-m-human.html", "light"], ["space-language.html", "abstract"],
+            ["protocol/protocol.space.html", "warm"], ["words/sky.html#word-source-archive", "light"],
+        ]) {
+            for (const width of [320, 1920]) {
+                await page.setViewportSize({ width, height: 1000 });
+                const url = new URL(route, base + "/");
+                url.searchParams.set("theme", theme);
+                await page.goto(url.href);
+                const bounds = await page.evaluate(() => {
+                    const box = selector => document.querySelector(selector)?.getBoundingClientRect();
+                    const main = box("main[data-reader-layout]");
+                    return [document.documentElement.scrollWidth, main.left, main.width,
+                        box(".reader-navigation").left, box(".reader-guide")?.left];
+                });
+                assert.equal(bounds[0], width, route);
+                assert.ok(bounds[1] >= 12 && bounds[2] <= 1240, route);
+                assert.equal(bounds[1], bounds[3], route);
+                if (bounds[4] !== undefined) assert.equal(bounds[1], bounds[4], route);
+            }
+        }
+
+        await page.goto(base + "/index.html?ui=fr&theme=navy");
+        const picker = page.getByRole("combobox", { name: "Apparence", exact: true });
+        await picker.focus();
+        assert.ok(await picker.evaluate(el => el.matches(":focus-visible")));
+        const focusContrast = await picker.evaluate(el => {
+            const value = color => color.match(/[\d.]+/g).slice(0, 3).map(c => Number(c) / 255)
+                .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+                .reduce((l, c, i) => l + c * [.2126, .7152, .0722][i], 0);
+            const a = value(getComputedStyle(el).outlineColor);
+            const b = value(getComputedStyle(el.closest(".reader-navigation")).backgroundColor);
+            return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        });
+        assert.ok(focusContrast >= 3);
+        await page.keyboard.press("End");
+        await page.locator("html[data-reader-theme=abstract]").waitFor();
+        await page.getByRole("button", { name: "English", exact: true }).click();
+        assert.equal(await page.locator("[data-reader-theme-picker]").inputValue(), "abstract");
+        await page.goto(base + "/dictionary.html");
+        await page.locator("html[data-reader-language=en][data-reader-theme=abstract]").waitFor();
+        await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("navy");
+        await page.reload();
+        await page.locator("html[data-reader-theme=navy]").waitFor();
+    } finally {
+        await page.close();
+    }
+    const blocked = await browser.newPage();
+    try {
+        await blocked.addInitScript(() => {
+            Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
+        });
+        await blocked.goto(base + "/index.html?ui=fr");
+        await blocked.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("warm");
+        await blocked.locator(".reader-navigation a[href*='book.html?']:not([href*='#'])").click();
+        assert.equal(new URL(blocked.url()).searchParams.get("theme"), "warm");
+        await blocked.reload();
+        await blocked.locator("html[data-reader-language=fr][data-reader-theme=warm]").waitFor();
+    } finally {
+        await blocked.close();
+    }
+    console.log("PASS: centered reader layouts, four translated appearance options, theme contrast, keyboard reset, persistence, and storage-blocked navigation.");
+}
+
 async function verifyFrenchReader(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
@@ -1740,6 +1862,7 @@ async function run() {
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
     await verifyFrenchReader(browser, base);
+    await verifyReaderAppearance(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);

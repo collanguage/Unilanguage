@@ -60,6 +60,19 @@ function bilingual(english, chinese, renderText = escapeHtml, french) {
     renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
 }
 
+function readerAppearance() {
+  const options = [
+    ["navy", "Deep blue (default)", "深蓝（默认）"],
+    ["light", "Light palette", "浅色"],
+    ["warm", "Warm palette", "暖色"],
+    ["abstract", "Abstract colors", "抽象彩色"],
+  ];
+  return '<label class="reader-appearance" hidden>' + bilingual("Appearance", "外观") +
+    '<select data-reader-theme-picker>' + options.map(([value, en, zh]) =>
+      '<option value="' + value + '" data-reader-en="' + en + '" data-reader-zh="' + zh + '">' + en + '</option>').join("") +
+    '</select></label>';
+}
+
 // Only same-source destinations verified against the cited entry or chart.
 const collectionViews = readerCollections(bilingual, escapeHtml);
 
@@ -237,6 +250,7 @@ function repairArchiveLinks(name, html) {
 
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html) {
+  if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
@@ -260,8 +274,9 @@ export function integrateSiteInterface(name, html) {
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '</span></nav>' +
-    '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>';
+    '</span>' + readerAppearance() + '</nav>' +
+    (name === "book.html" ? "" :
+      '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
     "collanguage.html": ["Collanguage", "通语"],
     "space-discussion.html": ["Space Language Discussion", "航天语言讨论版"],
@@ -403,7 +418,7 @@ export function integrateSiteInterface(name, html) {
         () => '<a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") + '</a>')
       .replace('<script src="js/semantic-mapper.js?',  '<script defer src="js/semantic-mapper.js?');
   }
-  return output;
+  return output.replace(/<main\b/i, "<main data-reader-layout");
 }
 
 

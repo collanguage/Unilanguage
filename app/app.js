@@ -43,6 +43,9 @@
 
     function refresh() {
         search.elements.ui.value = window.UnilanguageInterface.language;
+        const theme = window.UnilanguageInterface.themeParameter;
+        search.elements.theme.disabled = !theme;
+        search.elements.theme.value = theme ?? "";
         const openAsApp = installed || standalone.matches || navigator.standalone === true;
         installStatus.hidden = false;
         install.hidden = openAsApp || !installEvent;
@@ -71,6 +74,7 @@
     });
     standalone.addEventListener?.("change", refresh);
     document.addEventListener("reader-language-change", refresh);
+    document.addEventListener("reader-theme-change", refresh);
     window.addEventListener("online", refresh);
     window.addEventListener("offline", refresh);
 
