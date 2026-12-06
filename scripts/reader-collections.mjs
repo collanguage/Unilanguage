@@ -1,8 +1,13 @@
 import { renderDiscussionIndex } from "./reader-discussion-index.mjs";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { recordedPinyin, pinyinKey } from "./reader-mapper-edition.mjs";
+
+const { languageForms } = createRequire(import.meta.url)("../js/language-book-data.js");
 
 const read = name => JSON.parse(readFileSync(new URL("../data/" + name, import.meta.url), "utf8"));
-const { entries } = read("language-book.v1.0.json");
+const dataset = read("language-book.v1.0.json");
+const { entries } = dataset;
 const { records } = read("candidates/production-corpus.v0.1.json");
 const discussionManifest = read("space-discussion-index.v1.json");
 const author = "Jinkai Liu";
@@ -35,6 +40,94 @@ export function sortVocabulary(records, form, id) {
 const entryForm = entry => entry.primary_mapping.source.word;
 const entryId = entry => entry.id;
 const authorEntries = sortVocabulary(authorVocabulary(entries), entryForm, entryId);
+
+function dictionaryLanguageGroups() {
+  const byId = new Map(entries.map(entry => [entry.id, entry]));
+  const groups = languageForms(dataset);
+  const sourceCodes = { English: "en", Chinese: "zh-Hans", French: "fr" };
+  for (const group of groups) {
+    group.forms = group.forms.filter(form => byId.get(form.recordId)?.page).map(form => {
+      const entry = byId.get(form.recordId);
+      const reading = group.code === "zh-Hans" ? recordedPinyin(entry, form.term) : "";
+      return { id: entry.id, href: entry.page, term: form.term, reading, candidate: false };
+    });
+    for (const record of visibleCandidates) {
+      if (sourceCodes[record.baseline_record?.source_language] !== group.code) continue;
+      const params = new URLSearchParams({ q: record.source_word, domain: "candidate", candidateId: record.candidate_id });
+      group.forms.push({ id: record.candidate_id, href: "semantic-mapper.html?" + params, term: record.source_word, reading: "", candidate: true });
+    }
+  }
+  return groups;
+}
+
+function alphabetIndex(bilingual, escapeHtml) {
+  const labels = { en: ["English", "英语"], "zh-Hans": ["Chinese by pinyin", "中文按拼音"], fr: ["French", "法语"] };
+  const letters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+  return '<section id="dictionary-alphabet" aria-labelledby="dictionary-alphabet-title"><h2 id="dictionary-alphabet-title">' +
+    bilingual("Browse by letter", "按字母浏览") + '</h2><p>' +
+    bilingual("Choose a language, then a letter. The filter applies to matching records. Chinese uses recorded pinyin and keeps tone marks in the display.",
+      "先选语言，再选字母。索引随词典筛选更新。中文按已有拼音排列，显示时保留声调。") + '</p>' +
+    dictionaryLanguageGroups().map(({ code, forms }) => {
+      const label = bilingual(...labels[code]);
+      const chinese = code === "zh-Hans";
+      const keyFor = form => chinese ? pinyinKey(form.reading) : form.term.normalize("NFD").replace(/\p{M}/gu, "");
+      const grouped = new Map();
+      for (const form of sortVocabulary(forms, keyFor, form => form.id)) {
+        const initial = keyFor(form)[0]?.toUpperCase();
+        const letter = letters.includes(initial) ? initial : "other";
+        if (!grouped.has(letter)) grouped.set(letter, []);
+        grouped.get(letter).push(form);
+      }
+      const idFor = letter => "dictionary-letter-" + code + "-" + letter;
+      const renderGroup = ([letter, rows]) => {
+        const title = letter !== "other" ? letter : chinese
+          ? bilingual("Pronunciation pending", "待补读音")
+          : bilingual("Other recorded forms", "其他已记录词形");
+        return '<section data-dictionary-letter-group="' + letter + '"><h4 tabindex="-1" id="' + idFor(letter) + '">' +
+          title + '</h4><ul class="reader-vocabulary-list">' + rows.map(form =>
+            '<li data-dictionary-record="' + escapeHtml(form.id) + '"><a href="' + escapeHtml(form.href) +
+            '" lang="' + code + '">' + escapeHtml(form.term) + '</a>' +
+            (form.reading ? ' <span lang="zh-Latn-pinyin">' + escapeHtml(form.reading) + '</span>' : "") +
+            ' <small>' + (form.candidate ? bilingual("Production candidate", "生产候选") : bilingual("Language Book entry", "语言书词条")) +
+            '</small></li>').join("") + '</ul></section>';
+      };
+      const nav = '<nav class="dictionary-letter-nav" aria-labelledby="' + idFor("nav") + '"><h3 id="' +
+        idFor("nav") + '" class="reader-visually-hidden">' + label + ' A–Z</h3><ul>' + letters.map(letter =>
+          '<li data-dictionary-letter="' + letter + '">' +
+          (grouped.has(letter) ? '<a href="#' + idFor(letter) + '">' + letter + '</a>' : "") +
+          '<span aria-hidden="true"' + (grouped.has(letter) ? ' hidden' : '') + '>' + letter + '</span></li>').join("") +
+        '</ul></nav>';
+      return '<details class="dictionary-index-language"><summary>' + label + '</summary>' + nav +
+        '<p data-dictionary-letter-empty role="status" hidden>' + bilingual("No matching forms in this language.", "此语言没有匹配的词形。") +
+        '</p>' + [...letters, "other"].filter(letter => grouped.has(letter))
+          .map(letter => renderGroup([letter, grouped.get(letter)])).join("") + '</details>';
+    }).join("") + '</section>';
+}
+
+export function syncDictionaryAlphabet(entries, records, query) {
+  const index = document.getElementById("dictionary-alphabet");
+  if (!index) return;
+  const ids = query.trim() ? new Set([...entries.map(entry => entry.id), ...records.map(record => record.candidate_id)]) : null;
+  for (const language of index.querySelectorAll(".dictionary-index-language")) {
+    const active = new Set();
+    for (const group of language.querySelectorAll("[data-dictionary-letter-group]")) {
+      let visible = false;
+      for (const row of group.querySelectorAll("[data-dictionary-record]")) {
+        row.hidden = Boolean(ids && !ids.has(row.dataset.dictionaryRecord));
+        visible ||= !row.hidden;
+      }
+      group.hidden = !visible;
+      if (visible) active.add(group.dataset.dictionaryLetterGroup);
+    }
+    for (const cell of language.querySelectorAll("[data-dictionary-letter]")) {
+      const enabled = active.has(cell.dataset.dictionaryLetter);
+      const link = cell.querySelector("a");
+      if (link) link.hidden = !enabled;
+      cell.querySelector("span").hidden = enabled;
+    }
+    language.querySelector("[data-dictionary-letter-empty]").hidden = active.size > 0;
+  }
+}
 
 export function readerCollections(bilingual, escapeHtml) {
   const text = (en, zh) => bilingual(en, zh);
@@ -84,8 +177,8 @@ export function readerCollections(bilingual, escapeHtml) {
         group.map(entry => '<li data-index-entry="' + escapeHtml(entry.id) + '">' + entryLink(entry) + "</li>").join("") + '</ul></section>';
     }).join("");
     const candidates = sortVocabulary(visibleCandidates, record => record.source_word, record => record.candidate_id);
-    return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes", "浏览自动汇集的词汇索引") +
-      '</summary><section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
+    return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes (A–Z)", "浏览自动汇集的词汇索引（A–Z）") +
+      '</summary>' + alphabetIndex(bilingual, escapeHtml) + '<section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
       '<p>' + link("collanguage.html", "Browse the Collanguage author collection", "浏览通语作者词汇集") + '</p>' + byState +
       '</section><section id="candidate-index">' + heading(2, "Production candidates", "生产候选") +
       prose("These candidates are unpublished and keep their recorded provenance. They have separate identities from Language Book entries.", "这些候选尚未发表，各自保留记录中的来源。候选身份与语言书词条分开。") +
@@ -113,7 +206,7 @@ export function applyReaderCollections(name, html, views) {
       /<h2>(?:Language Book · NEW|horizon ↔|ABHOR ↔|HORSE ·)/.test(section) ? "" : section);
     return html.replace(/(<header class="hero">[\s\S]*?<\/header>)/, (_, hero) => hero + views.home);
   }
-  if (name === "dictionary.html") return html.replace(/(<header class="hero">[\s\S]*?<\/header>)/, (_, hero) => hero + views.dictionaryIndex());
+  if (name === "dictionary.html") return html.replace('<div class="cards" id="dictionaryGrid"', opener => views.dictionaryIndex() + opener);
   if (name === "collanguage.html") return html.replace('<article data-collanguage-collection></article>',
     () => '<article data-collanguage-collection>' + views.collection + '</article>');
   if (name === "space-discussion.html") return html.replace('<article data-space-discussion></article>',

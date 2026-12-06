@@ -113,6 +113,77 @@ async function verifyCleanReaderRoutes(browser, base) {
     console.log("PASS: Netlify-style clean links preserve three modes without storage, including dotted routes, history and reload.");
 }
 
+async function verifyDictionaryLetterNavigation(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        await page.goto(base + "/dictionary.html?ui=zh-Hans");
+        const index = page.locator("#vocabulary-index");
+        const languages = index.locator(".dictionary-index-language");
+        await index.locator(":scope > summary").click();
+        const chinese = languages.nth(1);
+        await chinese.locator("summary").click();
+        assert.equal(await chinese.locator("[data-dictionary-letter]").count(), 26);
+        const g = chinese.getByRole("link", { name: "G", exact: true });
+        await g.focus();
+        await page.keyboard.press("Enter");
+        await page.waitForURL("**#dictionary-letter-zh-Hans-G");
+        const target = page.locator("#dictionary-letter-zh-Hans-G");
+        assert.ok(await target.evaluate(heading => document.activeElement === heading));
+        const gai = chinese.getByRole("link", { name: "盖", exact: true });
+        assert.match(await gai.getAttribute("href"), /words\/sky[.]html[?]ui=zh-Hans/);
+        assert.equal(await gai.locator("..").locator("[lang=zh-Latn-pinyin]").innerText(), "gài");
+        const pending = chinese.locator('[data-dictionary-letter-group="other"]');
+        assert.equal(await pending.getByRole("heading", { name: "待补读音" }).count(), 1);
+        assert.equal(await pending.getByRole("link", { name: "六十四卦" }).count(), 1);
+        const candidate = new URL(await pending.getByRole("link", { name: "六十四卦" }).getAttribute("href"));
+        assert.equal(candidate.searchParams.get("domain"), "candidate");
+        assert.ok(candidate.searchParams.get("candidateId"));
+        assert.equal(await pending.locator("[lang=zh-Latn-pinyin]").count(), 0);
+        for (const position of [0, 2]) {
+            const language = languages.nth(position);
+            await language.locator("summary").click();
+            const jumps = await language.locator(".dictionary-letter-nav a:visible").allTextContents();
+            assert.ok(jumps.length > 1);
+            assert.deepEqual(jumps, [...jumps].sort());
+            await language.locator("summary").click();
+        }
+        const filter = page.locator("#dictSearch");
+        await filter.fill("sky");
+        await chinese.locator('[data-dictionary-letter-group="G"]:visible').waitFor();
+        await chinese.locator('[data-dictionary-letter-group="A"]').waitFor({ state: "hidden" });
+        assert.deepEqual(await chinese.locator(".dictionary-letter-nav a:visible").allTextContents(), ["G"]);
+        assert.equal(await chinese.locator('[data-dictionary-letter="A"] span').isVisible(), true);
+        for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            assert.equal(await filter.inputValue(), "sky");
+            assert.equal(await chinese.evaluate(element => element.open), true);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            assert.ok((await g.boundingBox()).height >= 44);
+        }
+        await filter.fill("nonexistent-az-fixture");
+        await chinese.getByText("此语言没有匹配的词形。", { exact: true }).waitFor();
+        assert.equal(await chinese.locator(".dictionary-letter-nav a:visible").count(), 0);
+        await filter.fill("");
+        await g.waitFor();
+        await page.goto(base + "/dictionary.html?ui=zh-Hans#dictionary-letter-zh-Hans-G");
+        assert.equal(await target.isVisible(), true);
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/dictionary.html");
+        await fallback.locator("#vocabulary-index > summary").click();
+        await fallback.locator(".dictionary-index-language").nth(1).locator("summary").click();
+        await fallback.locator(".dictionary-index-language").nth(1).getByRole("link", { name: "G", exact: true }).click();
+        await fallback.waitForURL("**#dictionary-letter-zh-Hans-G");
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: Dictionary language A–Z links, pinyin, pending forms, keyboard focus, filter, empty results and no-script.");
+}
+
 async function verifyAlphabeticalReaderIndexes(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     try {
@@ -1169,6 +1240,7 @@ async function run() {
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
+    await verifyDictionaryLetterNavigation(browser, base);
     await verifyAlphabeticalReaderIndexes(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyMobileNavigation(browser, base);
