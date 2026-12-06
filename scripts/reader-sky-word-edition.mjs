@@ -198,17 +198,46 @@ function preserveLiterature(body, zh) {
     });
 }
 
+const sourceScope = {
+  en: "Merriam-Webster and American Heritage document Old Norse ‘cloud’ and the English word history. The summaries do not date the order of the Middle English senses. American Heritage’s COVER is a reconstruction. CNRTL covers French ciel separately. Han Dian supplies online senses and controls, and CUHK supplies one account of the early forms of 天. The classical texts document wording and imagery. Print editions and exact pages remain pending. These sources do not establish cross-language cognacy.",
+  "zh-Hans": "韦氏与《美国传统词典》提供古诺尔斯语“云”义和英语词史。摘要不能确定中古英语各义的先后。《美国传统词典》的 COVER（覆盖）是重构义。CNRTL 单独说明法语 ciel 的词源。汉典提供线上义项与对照项，香港中文大学字库提供“天”早期字形的一种解释。古典文本仅供核对措辞和意象。纸本版次与准确页码仍待核。这些出处不确立跨语言同源关系。",
+};
+
+function nameFreezeSources(body, zh) {
+  const titles = new Map([
+    ["indoeurop.html", zh ? "《美国传统词典》：印欧语词根附录" : "American Heritage: Indo-European roots appendix"],
+    ["sky", zh ? "韦氏词典：sky" : "Merriam-Webster: sky"],
+    ["search.html?q=sky", zh ? "《美国传统词典》：sky" : "American Heritage: sky"],
+  ]);
+  return body.replace(/Approved Freeze source · ([^<]+)(?=<\/a>)/g, (_, entry) =>
+    titles.get(entry) ?? (zh ? "汉典：" : "Han Dian: ") + entry);
+}
+
+function updateReaderSources(body, locale) {
+  const zh = locale === "zh-Hans";
+  const qian = "https://zh.wikisource.org/wiki/%E5%91%A8%E6%98%93/%E4%B9%BE";
+  const jin = "https://zh.wikisource.org/zh-hans/%E6%99%89%E6%9B%B8_%28%E5%9B%9B%E5%BA%AB%E5%85%A8%E6%9B%B8%E6%9C%AC%29/%E5%8D%B7011";
+  const jinLabel = zh ? "维基文库：《晋书·天文志》引周髀家说" : "Wikisource: Book of Jin, Treatise on Astronomy, quoting the Zhoubi school";
+  return body
+    .replace(/href="https:\/\/ctext\.org\/book-of-changes\/qian">[^<]+<\/a>[^<]*/,
+      'href="' + qian + '">' + (zh ? "维基文库：《周易·乾》</a>（线上转录）。" : "Wikisource: Zhouyi, Qian</a> (online transcription)."))
+    .replace(/href="https:\/\/ctext\.org\/dictionary\.pl\?char=%E5%91%A8%E9%AB%80&amp;if=en">[^<]+<\/a>(?: — (?:Gaitian wording and transmission context\.|盖天说用语及传承语境。))?/g,
+      'href="' + jin + '">' + jinLabel + "</a>")
+    .replace('<ul class="source-list">', '<p data-sky-source-scope>' + sourceScope[locale] + '</p><ul class="source-list">');
+}
+
 export function skyWordEdition(archive) {
   const sourceIds = [...archive.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]);
   if (!sourceIds.includes("archive-evidence") || !archive.includes("SKY-08")) throw new Error("SKY archive structure changed");
   return ["en", "zh-Hans"].map(locale => {
     const zh = locale === "zh-Hans";
     let body = preserveLiterature(archive, zh);
-    body = selectParallel(body, zh).replace("<h1>SKY</h1>", "");
+    body = nameFreezeSources(selectParallel(body, zh), zh).replace("<h1>SKY</h1>", "");
     const prior = body.indexOf('<header class="hero sky-hero">');
     if (prior < 0) throw new Error("SKY historical edition missing");
     body = (localizeText(body.slice(0, prior), zh, false) +
       localizeText(body.slice(prior), zh, true)).replace(/(<\/?)(h[2-4])\b/g, (_, prefix, heading) => prefix + "h" + (Number(heading[1]) + 1));
+    body = updateReaderSources(body, locale);
     for (const id of sourceIds) {
       const localId = "reading-" + locale + "-" + id;
       body = body.replaceAll('id="' + id + '"', 'id="' + localId + '"')

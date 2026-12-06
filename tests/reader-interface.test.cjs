@@ -665,3 +665,20 @@ test("SOUND reading editions distinguish the verified scope of the twenty named 
   assert.doesNotMatch(output, /href="https:\/\/www\.cnrtl\.fr\/etymologie\/son\/substantif"/);
   assert.match(output, /href="https:\/\/www\.cnrtl\.fr\/etymologie\/son\/nom">CNRTL: son<\/a> · PF-SOUND-03/);
 });
+
+test("SKY reading editions qualify dictionary evidence and cite the classical passages directly", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const route = "words/sky.html";
+  const archive = readFileSync(join(__dirname, "..", route), "utf8");
+  const output = integrateSiteInterface(route, archive);
+  const notes = [...output.matchAll(/<p data-sky-source-scope>([^<]+)<\/p>/g)].map(match => match[1]);
+  assert.equal(notes.length, 2);
+  assert.match(notes[0], /do not date the order of the Middle English senses.*do not establish cross-language cognacy/);
+  assert.match(notes[1], /不能确定中古英语各义的先后.*不确立跨语言同源关系/);
+  assert.equal((output.match(/>Wikisource: Zhouyi, Qian<\/a>|>维基文库：《周易·乾》<\/a>/g) || []).length, 2);
+  assert.equal((output.match(/>Wikisource: Book of Jin, Treatise on Astronomy, quoting the Zhoubi school<\/a>|>维基文库：《晋书·天文志》引周髀家说<\/a>/g) || []).length, 4);
+  assert.equal((output.match(/https:\/\/ctext\.org\/dictionary\.pl\?char=/g) || []).length, 2);
+  assert.equal((output.match(/https:\/\/ctext\.org\/book-of-changes\/qian/g) || []).length, 1);
+  assert.match(output, /href="https:\/\/www\.zdic\.net\/hans\/天空">Han Dian: 天空<\/a>/);
+  assert.match(output, /href="https:\/\/www\.zdic\.net\/hans\/天空">汉典：天空<\/a>/);
+});
