@@ -4,6 +4,12 @@
 
 **语言，一个系统。**
 
+## V1 release · V1 发布
+
+V1 went live at [language.vu](https://language.vu/) on November 29, 2026 (Toronto time). The original planning target was December 7, 2026.
+
+V1 已于 2026 年 11 月 29 日（多伦多时间）在 [language.vu](https://language.vu/) 发布。原规划目标日期为 2026 年 12 月 7 日。
+
 ## Language Book Entry Schema v1.0 + Semantic Mapper Data Foundation
 
 Dataset Expansion v1 now also includes a reviewed `abdomen → 肚子` record. It preserves `abdomen ↔ 肚 dù` as a low-confidence phonetic-semantic candidate, keeps Latin `abdōmen` separate from the `domus/dominus` family, and labels `dome/domain/control` as cognitive or speculative association rather than etymology. Typed `related_words` let the Mapper display genuine derivatives and non-historical associations separately.

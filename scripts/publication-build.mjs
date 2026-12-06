@@ -3,7 +3,7 @@ import path from 'node:path';
 import {execFileSync} from 'node:child_process';
 import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
-import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations} from './integrate-site-interface.mjs';
+import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations, integrateCandidateResultLabels, integrateReviewDecisions, integrateCandidateReview, integrateSpecialDictionaryCard, integrateDiachronicReader} from './integrate-site-interface.mjs';
 // Both validators are hard publication gates. Do not generate a new freeze here.
 for(const script of ['validate-schema.mjs','validate-language-book-v1.mjs','validate-production-candidates.mjs','validate-observation-registry.mjs','validate-queue-scheduler.mjs'])execFileSync(process.execPath,[`scripts/${script}`],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','--test-name-pattern=Layer 1|Editorial validator|Frozen schema-valid|Reader/Mapper|Static pages','tests/second-pipeline.test.cjs'],{stdio:'inherit'});
@@ -24,6 +24,12 @@ for(const name of files){
  fs.mkdirSync(path.dirname(dest),{recursive:true});
  if(name.endsWith('.html'))fs.writeFileSync(dest,integrateSiteInterface(name,fs.readFileSync(name,'utf8')));
  else if(name==='js/semantic-mapper.js')fs.writeFileSync(dest,integrateMapperMessages(fs.readFileSync(name,'utf8')));
+ else if(name==='js/production-candidate-data.js')fs.writeFileSync(dest,integrateCandidateResultLabels(fs.readFileSync(name,'utf8')));
+ else if(name==='js/review-decisions.js')fs.writeFileSync(dest,integrateReviewDecisions(fs.readFileSync(name,'utf8')));
+ else if(name==='js/candidate-review.js')fs.writeFileSync(dest,integrateCandidateReview(fs.readFileSync(name,'utf8')));
+ else if(name==='js/second-pipeline.js')fs.writeFileSync(dest,integrateSpecialDictionaryCard(fs.readFileSync(name,'utf8'),'pipeline'));
+ else if(name==='js/abhor-reader-layers.js')fs.writeFileSync(dest,integrateSpecialDictionaryCard(fs.readFileSync(name,'utf8'),'abhor'));
+ else if(name==='js/diachronic-mapping.js')fs.writeFileSync(dest,integrateDiachronicReader(fs.readFileSync(name,'utf8')));
  else if(name==='js/search.js')fs.writeFileSync(dest,integrateSearchNavigation(fs.readFileSync(name,'utf8')));
  else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateCitationDestinations(fs.readFileSync(name,'utf8')));
  else fs.copyFileSync(name,dest);

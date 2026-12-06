@@ -1,0 +1,32 @@
+export const marchandChinese = [
+  ["merchant, trader; commercial", "商人、贸易者；商业的"],
+  ["Lexical identity: French marchand.", "词汇身份：法语 marchand。"],
+  ["Latin; Classical Latin. MARKET / COMMERCE.", "拉丁语；古典拉丁语。市场／商业。"],
+  ["Reconstructed Vulgar Latin; Pre-Romance reconstruction; not a dated attestation. TO TRADE / TRADING PERSON.", "拟构的通俗拉丁语；罗曼语形成前的重构，无确切年代书证。交易／从事交易的人。"],
+  ["Evidence: mediated; reconstructed.", "证据：间接来源；拟构。"],
+  ["French; Late 10th-century marchedant; modern spelling documented later → present. MERCHANT / DEALER (noun); trading (adjective separately).", "法语；10 世纪末见 marchedant，现代拼式在稍后的记录中出现并沿用至今。商人／经销者（名词）；交易的（另列形容词义）。"],
+  ["MERCHANT / DEALER (noun); trading (adjective separately)", "商人／经销者（名词）；交易的（另列形容词义）"],
+  ["MARKET / COMMERCE", "市场／商业"],
+  ["French · Late 10th-century marchedant; modern spelling documented later → present", "法语 · 10 世纪末见 marchedant；现代拼式在稍后的记录中出现并沿用至今"],
+  ["Semantic: direct · Phonetic: partial", "语义：直接 · 语音：部分"],
+  ["Semantic: partial · Phonetic: not_evaluated", "语义：部分 · 语音：未评估"],
+  ["weak —", "弱 —"],
+  ["Latin pronunciation not frozen; modern marchand starts /m/ but /au/ does not match the whole French form.", "拉丁语读音尚未冻结。现代 marchand 以 /m/ 起首，但 /au/ 与法语整体形式不匹配。"],
+  ["French noninitial /ʃɑ̃/ partially resembles /ʂɑŋ/; /ʃ/ is not /ʂ/, nasal vowel is not /ŋ/ coda, and /maʁ/ is unmatched.", "法语非词首 /ʃɑ̃/ 与 /ʂɑŋ/ 部分相似。/ʃ/ 与 /ʂ/ 有别，鼻化元音与 /ŋ/ 韵尾有别，/maʁ/ 无对应。"],
+  ["Initial /m/ versus /f/ is a generation group only; /an/ differs from French nasal /ɑ̃/ and /maʁʃ/ remains unmatched.", "词首 /m/ 与 /f/ 仅用于候选生成分组。/an/ 与法语鼻化元音 /ɑ̃/ 有别，/maʁʃ/ 仍无对应。"],
+  ["Initial /m/ and low vowel are local resemblance; French /ʁʃɑ̃/ absent; tone not French prosody.", "词首 /m/ 与低元音仅局部相似；普通话词形无 /ʁʃɑ̃/，声调与法语韵律不同。"],
+  ["Only the noninitial French /ʃɑ̃/ has limited overlap with shang; ren has no counterpart.", "仅法语非词首 /ʃɑ̃/ 与 shang 有有限交集，ren 无对应。"],
+];
+
+export const marchandEnglish = [
+  ["marchand 属商业来源；*mercatare / *mercatantem 是重建形式，星号必须保留。marcher 的行走来源独立；旅行商人的场景不是派生证明。贸对应 TRADE，商／贩对应 MERCHANT，不能混同动作与人物。", "marchand has a commercial origin. The asterisks mark *mercatare and *mercatantem as reconstructed forms. marcher has a separate walking history. The image of a traveling merchant does not establish derivation. 贸 compares with TRADE and 商/贩 with MERCHANT. The action and the person are distinct."],
+  ["TRADE 动作，不是 MERCHANT 人物；不取贸然义", "The action TRADE, distinct from the person MERCHANT. Excludes the sense of 贸然 ‘rashly’."],
+  ["排除商朝、商数、商量；现代 noun 义不证明 marcher 来源", "Excludes the Shang dynasty, quotient and consultation senses. The modern noun sense does not establish a marcher origin."],
+  ["常偏小商贩；并非所有 marchand 都是摊贩", "Often refers to a small trader. marchand is not limited to stall vendors."],
+  ["商人骑马不是 MERCHANT 的字义", "A merchant riding a horse is a scene outside the lexical meaning MERCHANT."],
+  ["标准语义对照，不据翻译相合自动 Featured", "Standard semantic control. Translation fit alone does not confer Featured status."],
+  ["交换财物的商业活动", "commerce involving the exchange of goods or property"],
+  ["商人；做买卖的人", "merchant; person engaged in buying and selling"],
+  ["买进货物再卖出的商人", "trader who buys goods to resell"],
+  ["马这种动物", "the animal horse"], ["从事商业买卖的人", "person engaged in commercial buying and selling"],
+];

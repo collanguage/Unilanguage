@@ -4,24 +4,34 @@
   const buttons = document.querySelectorAll("[data-reader-language]");
   const picker = document.querySelector(".reader-language");
   const root = document.documentElement;
-  const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
+  const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const citationDestinations = {};
   const citationNotices = {};
-  const validLanguages = new Set(["en", "zh-Hans"]);
+  const validLanguages = new Set(["bilingual", "en", "zh-Hans"]);
   const preferenceKey = "unilanguage-reader-language";
   let language;
 
+  function normalize(mode) {
+    return mode === "zh" ? "zh-Hans" : mode;
+  }
+
   function preference() {
-    const requested = new URL(location.href).searchParams.get("ui");
+    const requested = normalize(new URL(location.href).searchParams.get("ui"));
     if (validLanguages.has(requested)) return requested;
     try {
-      const saved = localStorage.getItem(preferenceKey);
+      const saved = normalize(localStorage.getItem(preferenceKey));
       if (validLanguages.has(saved)) return saved;
     } catch {
       // The URL carries the preference when storage is unavailable.
     }
-    return fullPage ? "en" : null;
+    return "bilingual";
+  }
+
+  function text(en, zh) {
+    if (language === "zh-Hans") return zh;
+    if (language === "en" || en === zh) return en;
+    return en + " · " + zh;
   }
 
   function readerUrl(href) {
@@ -54,15 +64,53 @@
     root.querySelectorAll("a[href]").forEach(updateLink);
   }
 
+  function revealFragment() {
+    if (!location.hash) return;
+    let id;
+    try {
+      id = decodeURIComponent(location.hash.slice(1));
+    } catch {
+      return;
+    }
+    let target = document.getElementById(id);
+    if (!target?.closest("[data-reader-fragment-source]")) return;
+    while (target) {
+      if (target.matches("details")) target.open = true;
+      target = target.parentElement;
+    }
+  }
+
+  function updateTranslatedText(element) {
+    const { readerEn: en, readerZh: zh } = element.dataset;
+    const label = text(en, zh);
+    if (element.matches("input")) {
+      element.placeholder = label;
+    } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
+      const english = document.createElement("span");
+      english.lang = "en";
+      english.textContent = en;
+      const separator = document.createElement("span");
+      separator.className = "reader-separator";
+      separator.textContent = " · ";
+      const chinese = document.createElement("span");
+      chinese.lang = "zh-Hans";
+      chinese.textContent = zh;
+      element.replaceChildren(english, separator, chinese);
+      element.removeAttribute("lang");
+      return;
+    } else if (element.childElementCount || element.textContent !== label) {
+      element.textContent = label;
+    }
+    element.lang = root.lang;
+  }
+
   function apply() {
-    root.dataset.readerLanguage = language || "";
-    if (fullPage) root.lang = language;
-    for (const element of translatedText) {
-      if (!language) continue;
-      const text = language === "zh-Hans" ? element.dataset.readerZh : element.dataset.readerEn;
-      if (element.matches("input")) element.placeholder = text;
-      else if (element.textContent !== text) element.textContent = text;
-      element.lang = language;
+    root.dataset.readerLanguage = language;
+    // English comes first in bilingual labels. Individual translations carry their own tags.
+    root.lang = language === "zh-Hans" ? "zh-Hans" : "en";
+    translatedText.forEach(updateTranslatedText);
+    for (const element of ariaLabels) {
+      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh));
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
@@ -71,29 +119,61 @@
     document.dispatchEvent(new Event("reader-language-change"));
   }
 
+  function recordUrl() {
+    const url = new URL(location.href);
+    if (url.searchParams.get("ui") === language) return;
+    url.searchParams.set("ui", language);
+    history.replaceState(history.state, "", url);
+  }
+
   function select(nextLanguage) {
+    if (!validLanguages.has(nextLanguage) || language === nextLanguage) return;
     language = nextLanguage;
     try {
       localStorage.setItem(preferenceKey, language);
     } catch {
       // Update the URL even when storage is unavailable.
     }
-    const url = new URL(location.href);
-    url.searchParams.set("ui", language);
-    history.replaceState(history.state, "", url);
+    recordUrl();
     apply();
   }
 
+  function enableReadingNavigation() {
+    const toggle = document.querySelector(".reader-navigation-toggle");
+    if (!toggle) return;
+    const navigation = toggle.closest("nav");
+    const isOpen = () => toggle.getAttribute("aria-expanded") === "true";
+    toggle.addEventListener("click", () => {
+      toggle.setAttribute("aria-expanded", String(!isOpen()));
+    });
+    navigation.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !isOpen() || !toggle.getClientRects().length) return;
+      event.preventDefault();
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.focus();
+    });
+    toggle.hidden = false;
+  }
+
   // Mapper links and lookup history share the current reader preference.
-  window.UnilanguageInterface = { get language() { return language; }, url: readerUrl };
+  window.UnilanguageInterface = { get language() { return language; }, url: readerUrl, text };
   language = preference();
+  recordUrl();
   for (const button of buttons) {
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
-  window.addEventListener("pageshow", () => {
-    language = preference();
-    apply();
-  });
+  window.addEventListener("hashchange", revealFragment);
+  function restore() {
+    revealFragment();
+    const restored = preference();
+    if (language !== restored) {
+      language = restored;
+      apply();
+    }
+    recordUrl();
+  }
+  window.addEventListener("pageshow", restore);
+  window.addEventListener("popstate", restore);
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
@@ -102,5 +182,7 @@
     }
   }).observe(document.body, { childList: true, subtree: true });
   apply();
-  picker.hidden = false;
+  revealFragment();
+  if (picker) picker.hidden = false;
+  enableReadingNavigation();
 })();
