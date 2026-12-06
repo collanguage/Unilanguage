@@ -143,9 +143,26 @@ function renderReaderLanguageBrowse() {
       alphabet.compare(a.key, b.key) || (a.recordId || a.slug).localeCompare(b.recordId || b.slug, "en"));
     const missing = forms.filter(form => !form.key).sort((a, b) => a.recordId.localeCompare(b.recordId, "en"));
     const id = "language-" + group.code;
+    const alphabetLetters = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+    const byLetter = new Map();
+    for (const form of ordered) {
+      const initial = form.key.normalize("NFD").replace(/\p{M}/gu, "").trim()[0]?.toUpperCase();
+      const letter = alphabetLetters.includes(initial) ? initial : "other";
+      if (!byLetter.has(letter)) byLetter.set(letter, []);
+      byLetter.get(letter).push(form);
+    }
+    const anchor = letter => "mapper-letter-" + group.code + "-" + letter;
+    const navigation = '<nav class="mapper-letter-nav" aria-labelledby="' + id + '-nav"><h4 class="reader-visually-hidden" id="' +
+      id + '-nav">' + term(group.label) + ' A–Z</h4><ul>' + alphabetLetters.map(letter =>
+        '<li>' + (byLetter.has(letter)
+          ? '<a href="#' + anchor(letter) + '">' + letter + '</a>'
+          : '<span aria-hidden="true">' + letter + '</span>') + '</li>').join("") + '</ul></nav>';
+    const letterGroups = [...alphabetLetters, "other"].filter(letter => byLetter.has(letter)).map(letter =>
+      '<div class="mapper-letter-group"><h4 id="' + anchor(letter) + '" tabindex="-1">' +
+      (letter === "other" ? term("Other recorded forms") : letter) + '</h4>' + renderButtons(byLetter.get(letter)) + '</div>').join("");
     return '<section class="language-group" aria-labelledby="' + id + '"><h3 id="' + id + '">' +
       term(group.label) + '<small>' + term(chinese ? "Pinyin A–Z" : "A–Z") + '</small></h3>' +
-      renderButtons(ordered) + (missing.length ? '<div class="language-missing" role="group" aria-labelledby="' + id +
+      navigation + letterGroups + (missing.length ? '<div class="language-missing" role="group" aria-labelledby="' + id +
         '-missing"><h4 id="' + id + '-missing">' + term("Pronunciation pending") + '</h4>' + renderButtons(missing) + '</div>' : "") +
       '</section>';
   }).join("");
@@ -169,6 +186,7 @@ export function localizeLegacyMapper(source, bilingual) {
       ["Français｜法语", bilingual("French", "法语")],
       ["Pinyin A–Z", bilingual("Pinyin A–Z", "按拼音 A–Z")],
       ["Pronunciation pending", bilingual("Pronunciation pending", "待补读音")],
+      ["Other recorded forms", bilingual("Other recorded forms", "其他已记录词形")],
       ...semanticStructureTranslations.map(([key, [en, zh]]) => [key, bilingual(en, zh)]),
       ...[...originalChineseStructures].map(([zh, en]) => [zh, bilingual(en, zh)]),
     ])) + ";",
@@ -189,6 +207,18 @@ export function localizeLegacyMapper(source, bilingual) {
     .replaceAll('${escapeHtml(item.confidence || "Unknown")}', '${term(item.confidence || "Unknown")}');
   const browse = /  function renderLanguageBrowse\(\) \{[\s\S]*?\n  \}/;
   if (!browse.test(source)) throw new Error("Mapper language index renderer changed");
+  const lookupHistory = 'const url = new URL(production.mapperUrl(query, identity), window.location.href); history.replaceState(null, "", url);';
+  if (!source.includes(lookupHistory)) throw new Error("Mapper lookup history changed");
+  source = source.replace(lookupHistory, `const url = new URL(production.mapperUrl(query, identity), window.location.href);
+    const hash = window.location.hash;
+    if (hash.startsWith("#mapper-letter-") && document.getElementById(hash.slice(1))) url.hash = hash;
+    history.replaceState(null, "", url);`);
+  const initLookup = 'runLookup(params.has("q") ? params.get("q") : "at", {domain:params.get("domain"), candidateId:params.get("candidateId"), legacyId:params.get("legacyId")});';
+  if (!source.includes(initLookup)) throw new Error("Mapper initialization lookup changed");
+  source = source.replace(initLookup, initLookup + `
+      if (window.location.hash.startsWith("#mapper-letter-")) {
+        document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+      }`);
   return source.replace(browse, () => [recordedPinyin, pinyinKey, renderReaderLanguageBrowse]
     .map(render => render.toString()).join("\n").replace("function renderReaderLanguageBrowse(", "function renderLanguageBrowse("));
 }

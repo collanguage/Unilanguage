@@ -143,7 +143,7 @@
   cursor: pointer;
 }
 
-.dictionary-letter-nav ul {
+:is(.dictionary-letter-nav, .mapper-letter-nav) ul {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
   gap: .25rem;
@@ -151,28 +151,38 @@
   list-style: none;
 }
 
-.dictionary-letter-nav :is(a, span):not([hidden]) {
+:is(.dictionary-letter-nav, .mapper-letter-nav) :is(a, span):not([hidden]) {
   display: grid;
   min-height: 44px;
   place-items: center;
 }
 
-.dictionary-letter-nav a {
+:is(.dictionary-letter-nav, .mapper-letter-nav) a {
   border: 1px solid #567991;
   border-radius: .35rem;
 }
 
-.dictionary-letter-nav span {
+:is(.dictionary-letter-nav, .mapper-letter-nav) span {
   opacity: .55;
 }
 
-#dictionary-alphabet :focus-visible {
+#dictionary-alphabet :focus-visible,
+[data-mapper-reader] .language-groups :focus-visible {
   outline: 3px solid #ffd46b;
   outline-offset: 2px;
 }
 
-[data-dictionary-letter-group] h4 {
+[data-dictionary-letter-group] h4,
+.mapper-letter-group h4 {
   scroll-margin-block-start: 1rem;
+}
+
+.mapper-letter-group {
+  margin-block-start: 1rem;
+}
+
+.mapper-letter-group h4 {
+  margin-block: 0 .4rem;
 }
 
 .reader-sound-index ul {
