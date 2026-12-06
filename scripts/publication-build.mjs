@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
@@ -33,5 +34,21 @@ for(const name of publishedFiles){
  else if(name==='js/search.js')fs.writeFileSync(dest,integrateSearchNavigation(fs.readFileSync(name,'utf8')));
  else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles));
  else fs.copyFileSync(name,dest);
+}
+// Keep the worker and its pre-cache list in step with the published app shell.
+const workerPath = path.join(out, 'app/sw.js');
+if (publishedFiles.includes('app/sw.js')) {
+ const resources = ['app/index.html', 'app/app.css', 'app/app.js', 'app/manifest.webmanifest',
+  'app/apple-touch-icon.png', 'app/icon-192.png', 'app/icon-512.png', 'app/icon-maskable.png',
+  'css/reader-interface.css', 'js/reader-language.js'];
+ const worker = fs.readFileSync(workerPath, 'utf8');
+ const version = createHash('sha256').update(worker);
+ for (const resource of resources) {
+  version.update(resource + '\0').update(fs.readFileSync(path.join(out, resource)));
+ }
+ const shellPaths = resources.map(resource => resource === 'app/index.html' ? '/app/' : '/' + resource);
+ fs.writeFileSync(workerPath, worker
+  .replace('__APP_SHELL_VERSION__', version.digest('hex').slice(0, 20))
+  .replace('__APP_SHELL_PATHS__', JSON.stringify(shellPaths)));
 }
 console.log(`Publication build passed: ${files.length} tracked files; schema + evidence/editorial gates.`);

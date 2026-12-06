@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-reader-navigation>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#08192b">
+    <title data-reader-en="Unilanguage App" data-reader-zh="Unilanguage 应用">Unilanguage App · Unilanguage 应用</title>
+    <link rel="manifest" href="/app/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+    <link rel="icon" type="image/png" href="/app/icon-192.png">
+    <link rel="stylesheet" href="/css/reader-interface.css">
+    <link rel="stylesheet" href="/app/app.css">
+    <script defer src="/js/reader-language.js"></script>
+    <script defer src="/app/app.js"></script>
+</head>
+<body>
+    <main class="app" id="main">
+        <header class="app-header">
+            <img src="/app/icon-192.png" width="52" height="52" alt="">
+            <h1>Unilanguage</h1>
+        </header>
+
+        <div class="reader-language" role="group" aria-label="Reading language · 阅读语言" data-reader-aria-en="Reading language" data-reader-aria-zh="阅读语言" hidden>
+            <button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>
+            <button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>
+            <button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>
+        </div>
+
+        <section class="app-panel" aria-labelledby="app-search-title">
+            <h2 id="app-search-title" data-reader-text data-reader-en="Search" data-reader-zh="检索"><span lang="en">Search</span><span class="reader-separator"> · </span><span lang="zh-Hans">检索</span></h2>
+            <form action="/semantic-mapper.html" method="get" id="app-search">
+                <label for="app-query" data-reader-text data-reader-en="Word or phrase" data-reader-zh="词或短语"><span lang="en">Word or phrase</span><span class="reader-separator"> · </span><span lang="zh-Hans">词或短语</span></label>
+                <div class="app-input-row">
+                    <input type="search" id="app-query" name="q" required enterkeyhint="search" placeholder="sky, 天空, ciel" maxlength="200">
+                    <input type="hidden" name="ui" value="bilingual">
+                    <button type="submit" data-reader-text data-reader-en="Search" data-reader-zh="检索"><span lang="en">Search</span><span class="reader-separator"> · </span><span lang="zh-Hans">检索</span></button>
+                </div>
+            </form>
+        </section>
+
+        <nav class="app-links" aria-label="Browse resources · 浏览资料" data-reader-aria-en="Browse resources" data-reader-aria-zh="浏览资料">
+            <a href="/dictionary.html" data-online-route><strong data-reader-text data-reader-en="Dictionary" data-reader-zh="词典"><span lang="en">Dictionary</span><span class="reader-separator"> · </span><span lang="zh-Hans">词典</span></strong><span aria-hidden="true">→</span></a>
+            <a href="/collanguage.html" data-online-route><strong data-reader-text data-reader-en="Collanguage vocabulary" data-reader-zh="通语词汇集"><span lang="en">Collanguage vocabulary</span><span class="reader-separator"> · </span><span lang="zh-Hans">通语词汇集</span></strong><span aria-hidden="true">→</span></a>
+        </nav>
+
+        <p class="app-connection" id="app-connection" role="status"><span lang="en">Dictionary, vocabulary and search need an internet connection.</span> <span lang="zh-Hans">词典、词汇集和检索需要联网。</span></p>
+
+        <section class="app-panel app-install" aria-labelledby="app-install-title">
+            <h2 id="app-install-title" data-reader-text data-reader-en="Add to Home Screen" data-reader-zh="添加到主屏幕"><span lang="en">Add to Home Screen</span><span class="reader-separator"> · </span><span lang="zh-Hans">添加到主屏幕</span></h2>
+            <p id="app-install-status" role="status" hidden></p>
+            <button id="app-install-button" type="button" hidden data-reader-en="Install app" data-reader-zh="安装应用">Install app · 安装应用</button>
+            <details id="app-install-help">
+                <summary data-reader-text data-reader-en="Installation instructions" data-reader-zh="安装说明"><span lang="en">Installation instructions</span><span class="reader-separator"> · </span><span lang="zh-Hans">安装说明</span></summary>
+                <div data-reader-copy lang="en">
+                    <p><strong>iPhone or iPad:</strong> Open this page in Safari. In Share, choose <strong>Add to Home Screen</strong>. If you see <strong>Open as Web App</strong>, turn it on, then tap <strong>Add</strong>.</p>
+                    <p><strong>Android:</strong> Use the install button above when it appears, or look for <strong>Install app</strong> or <strong>Add to Home screen</strong> in your browser menu.</p>
+                    <p>The start page can reopen offline after it has loaded online in a supported browser. Data pages always need a connection.</p>
+                </div>
+                <div data-reader-copy lang="zh-Hans">
+                    <p><strong>iPhone 或 iPad：</strong>在 Safari 打开此页。通过「分享」选择「添加到主屏幕」。如果显示「作为网页 App 打开」，请启用它，然后轻点「添加」。</p>
+                    <p><strong>Android：</strong>如果上方显示安装按钮，可直接使用。也可在浏览器菜单中查找「安装应用」或「添加到主屏幕」。</p>
+                    <p>在支持的浏览器中联网加载后，启动页可离线重新打开。数据页面始终需要联网。</p>
+                </div>
+            </details>
+        </section>
+
+        <section id="app-update" class="app-panel" aria-label="App update · 应用更新" data-reader-aria-en="App update" data-reader-aria-zh="应用更新" hidden>
+            <p id="app-update-status" role="status"></p>
+            <button id="app-update-button" type="button" data-reader-en="Reload to update" data-reader-zh="重载并更新">Reload to update · 重载并更新</button>
+        </section>
+        <noscript><p><span lang="en">Browsing works without scripts. Language selection and app controls need JavaScript.</span> <span lang="zh-Hans">禁用脚本时仍可浏览。切换语言及应用控件需要 JavaScript。</span></p></noscript>
+    </main>
+</body>
+</html>

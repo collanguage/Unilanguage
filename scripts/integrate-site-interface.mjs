@@ -42,6 +42,7 @@ const destinations = [
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language Initiative", "航天共通语言计划"],
+  ["app/", "App", "应用"],
 ];
 const bookScope = [
   "The interface and learning guides follow your language selection. Recorded forms, source titles and research text without a translation remain in their original languages.",

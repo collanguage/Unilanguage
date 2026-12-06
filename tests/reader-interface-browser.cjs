@@ -102,7 +102,7 @@ async function verifyCleanReaderRoutes(browser, base) {
         await page.locator("#clean-test-dot").click();
         await page.waitForURL("**/protocol/protocol.space?keep=1&ui=zh-Hans#main");
         assert.equal(await readerMode(), "zh-Hans");
-        const home = page.locator('.reader-navigation a[href*="/?ui="]');
+        const home = page.locator('.reader-navigation a[href^="' + base + '/?ui="]');
         await toggle.click();
         await home.click();
         await page.waitForURL(base + "/?ui=zh-Hans");
@@ -408,7 +408,7 @@ async function verifyMobileNavigation(browser, base) {
                 await toggle.focus();
                 await page.keyboard.press("Space");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-                assert.equal(await navigation.getByRole("link").count(), 7);
+                assert.equal(await navigation.getByRole("link").count(), 8);
                 assert.equal(await toggle.locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="en"]:visible').count(), mode === "zh-Hans" ? 0 : 1);
@@ -433,7 +433,7 @@ async function verifyMobileNavigation(browser, base) {
         }
         await page.setViewportSize({ width: 1280, height: 844 });
         assert.equal(await toggle.isVisible(), false);
-        assert.equal(await navigation.getByRole("link").count(), 7);
+        assert.equal(await navigation.getByRole("link").count(), 8);
 
         await page.route("**/collanguage.html?ui=bilingual&fixture=1", async route => {
             const response = await route.fetch();
@@ -465,7 +465,7 @@ async function verifyMobileNavigation(browser, base) {
     try {
         await fallback.goto(base + "/collanguage.html");
         assert.equal(await fallback.locator(".reader-navigation-toggle").isVisible(), false);
-        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 7);
+        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 8);
         await fallback.locator(".reader-navigation a[href='index.html']").click();
         await fallback.waitForURL("**/index.html");
     } finally {
