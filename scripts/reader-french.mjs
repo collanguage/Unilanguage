@@ -8,6 +8,7 @@ Appearance	Apparence
 Deep blue (default)	Bleu profond (par défaut)
 Light palette	Palette claire
 Warm palette	Palette chaude
+Black	Noir
 Abstract colors	Couleurs abstraites
 Reading language	Langue de lecture
 Main navigation	Navigation principale

@@ -35,7 +35,7 @@ test("the publication reader routes carry language into and out of the app", asy
     const appearance = publishedApp.match(/<label class="reader-appearance"[\s\S]*?<\/label>/)?.[0];
     assert.ok(appearance, "the app uses the same appearance control as reader pages");
     assert.deepEqual([...appearance.matchAll(/<option value="([^"]+)"/g)].map(match => match[1]),
-        ["navy", "light", "warm", "abstract"]);
+        ["navy", "light", "warm", "abstract", "black"]);
     assert.equal(publishedApp.replace(appearance, "<!-- reader appearance -->"), home);
     assert.equal(integrateSiteInterface("app/index.html", publishedApp), publishedApp);
     assert.match(integrateSiteInterface("dictionary.html", read("dictionary.html").toString()), /href="app\/"[^>]*><span data-reader-text>/);
