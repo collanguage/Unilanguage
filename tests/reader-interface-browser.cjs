@@ -302,6 +302,91 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
     console.log("PASS: Mapper A–Z touch and keyboard jumps, reload, duplicate identities, pinyin and pending readings, unbroken French buttons, real sound-letter groups, keyboard jumps and original anchors.");
 }
 
+async function verifyAuthorCards(browser, base) {
+    const { entries } = require("../data/language-book.v1.0.json");
+    const authors = entries.filter(entry => entry.author === "Jinkai Liu");
+    const byId = new Map(authors.map(entry => [entry.id, entry]));
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    try {
+        await page.goto(base + "/collanguage.html?ui=zh-Hans&check=kept");
+        const nav = page.locator("#author-entries .dictionary-letter-nav");
+        assert.equal(await nav.locator("li").count(), 27);
+        assert.equal(await nav.getByRole("link", { name: "Z", exact: true }).count(), 0);
+        const cards = page.locator("article[data-author-entry]");
+        const details = await cards.evaluateAll(nodes => nodes.map(card => ({
+            id: card.dataset.authorEntry, name: card.querySelector("h4").textContent,
+            owner: card.querySelector(".label").textContent, url: card.querySelector("a").href,
+            tracks: [...card.querySelectorAll("details li")].map(track => track.textContent),
+        })));
+        assert.equal(details.length, 42);
+        assert.equal(new Set(details.map(card => card.id)).size, 42);
+        for (const card of details) {
+            const entry = byId.get(card.id);
+            assert.ok(entry);
+            assert.ok(card.name.startsWith(entry.primary_mapping.source.word + " ↔ "));
+            assert.ok(card.owner.includes(entry.author) && card.owner.includes(entry.entry_status));
+            assert.equal(new URL(card.url).pathname, "/" + entry.page);
+            assert.equal(card.tracks.length, 4);
+            Object.values(entry.evidence).forEach((track, index) => {
+                assert.ok(card.tracks[index].includes(track.status));
+                assert.ok(card.tracks[index].includes(track.summary["zh-Hans"]));
+            });
+        }
+        for (const [letter, method] of [["A", "tap"], ["S", "press"]]) {
+            const jump = nav.getByRole("link", { name: letter, exact: true });
+            const box = await jump.boundingBox();
+            assert.ok(box.width >= 44 && box.height >= 44);
+            if (method === "tap") await jump.tap();
+            else await jump.press("Enter");
+            await page.waitForURL("**#collanguage-cards-" + letter);
+            assert.equal(await page.locator(":focus").getAttribute("id"), "collanguage-cards-" + letter);
+            const group = page.locator("#collanguage-cards-" + letter).locator("..");
+            const words = await group.locator("article").evaluateAll(nodes => nodes.map(card => card.dataset.authorEntry));
+            const forms = words.map(id => byId.get(id).primary_mapping.source.word);
+            assert.deepEqual(forms, [...forms].sort(new Intl.Collator("en", { sensitivity: "base" }).compare));
+            if (letter === "A") assert.ok(forms.some(word => /^abhor$/i.test(word)));
+            if (letter === "S") {
+                const sky = group.locator("article").filter({ has: page.getByRole("heading", { name: /^sky ↔/i }) });
+                await sky.locator("summary").click();
+                assert.ok(await sky.locator("details").evaluate(node => node.open));
+            }
+        }
+        for (const [width, mode] of [[320, "en"], [1280, "bilingual"], [390, "zh-Hans"]]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            const url = new URL(page.url());
+            assert.equal(url.searchParams.get("ui"), mode);
+            assert.equal(url.searchParams.get("check"), "kept");
+            assert.equal(url.hash, "#collanguage-cards-S");
+            assert.equal(await cards.count(), 42);
+        }
+        const skyGroupInView = () => {
+            const node = document.querySelector("#collanguage-cards-S");
+            const { top, bottom } = node.getBoundingClientRect();
+            return top >= 0 && bottom <= innerHeight;
+        };
+        await page.goto(base + "/collanguage.html?ui=zh-Hans&check=kept#collanguage-cards-S");
+        await page.waitForFunction(skyGroupInView);
+        await page.reload();
+        await page.waitForFunction(skyGroupInView);
+        assert.equal(new URL(page.url()).hash, "#collanguage-cards-S");
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/collanguage.html");
+        assert.equal(await fallback.locator("article[data-author-entry]").count(), 42);
+        await fallback.locator('a[href="#collanguage-cards-S"]').click();
+        await fallback.waitForURL("**#collanguage-cards-S");
+        await fallback.getByRole("heading", { name: /^sky ↔/i }).waitFor();
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: Collanguage 42 author cards retain attribution, evidence and source links; A/S touch and keyboard focus, deep link, reader modes, 320/390/1280px, and no-script.");
+}
+
 async function verifyMobileNavigation(browser, base) {
     const page = await browser.newPage();
     const navigation = page.locator(".reader-navigation");
@@ -1347,6 +1432,7 @@ async function run() {
     await verifyDictionaryLetterNavigation(browser, base);
     await verifyAlphabeticalReaderIndexes(browser, base);
     await verifyCleanReaderRoutes(browser, base);
+    await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifyReaderModes(browser, base);
   } finally {

@@ -282,7 +282,7 @@
   scroll-margin-block-start: 1rem;
 }
 
-.dictionary-card-group .word-card h5 {
+.dictionary-card-group .word-card :is(h4, h5) {
   color: #ffd46b;
   margin: .4rem 0 14px;
   font-size: 1.25rem;
@@ -292,4 +292,8 @@
 .dictionary-card-group :focus-visible {
   outline: 3px solid #ffd46b;
   outline-offset: 2px;
+}
+
+#author-entries .dictionary-card-group {
+  margin-block-start: 1.5rem;
 }
