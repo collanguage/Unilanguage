@@ -315,7 +315,7 @@ async function verifyAuthorCards(browser, base) {
         const cards = page.locator("article[data-author-entry]");
         const details = await cards.evaluateAll(nodes => nodes.map(card => ({
             id: card.dataset.authorEntry, name: card.querySelector("h4").textContent,
-            owner: card.querySelector(".label").textContent, url: card.querySelector("a").href,
+            owner: card.querySelector(".label").innerText, url: card.querySelector("a").href,
             tracks: [...card.querySelectorAll("details li")].map(track => track.textContent),
         })));
         assert.equal(details.length, 42);
@@ -324,7 +324,8 @@ async function verifyAuthorCards(browser, base) {
             const entry = byId.get(card.id);
             assert.ok(entry);
             assert.ok(card.name.startsWith(entry.primary_mapping.source.word + " ↔ "));
-            assert.ok(card.owner.includes(entry.author) && card.owner.includes(entry.entry_status));
+            assert.equal(card.owner.split(" · ")[0], "劉金凱");
+            assert.doesNotMatch(card.owner, /Jinkai Liu/);
             assert.equal(new URL(card.url).pathname, "/" + entry.page);
             assert.equal(card.tracks.length, 4);
             Object.values(entry.evidence).forEach((track, index) => {
@@ -351,6 +352,7 @@ async function verifyAuthorCards(browser, base) {
                 assert.ok(await sky.locator("details").evaluate(node => node.open));
             }
         }
+        const names = { en: "Jinkai Liu", "zh-Hans": "劉金凱", bilingual: "劉金凱 · Jinkai Liu" };
         for (const [width, mode] of [[320, "en"], [1280, "bilingual"], [390, "zh-Hans"]]) {
             await page.setViewportSize({ width, height: 844 });
             await page.locator('button[data-reader-language="' + mode + '"]').click();
@@ -360,6 +362,19 @@ async function verifyAuthorCards(browser, base) {
             assert.equal(url.searchParams.get("check"), "kept");
             assert.equal(url.hash, "#collanguage-cards-S");
             assert.equal(await cards.count(), 42);
+            const displayed = await page.locator("[data-collanguage-author]").evaluateAll(nodes => nodes.map(node => node.innerText.trim()));
+            assert.deepEqual(displayed, Array(43).fill(names[mode]));
+            const hero = page.locator("[data-collanguage-collection] .hero").first();
+            assert.ok((await hero.ariaSnapshot()).includes(names[mode]));
+            if (mode === "zh-Hans") {
+                assert.doesNotMatch(await hero.ariaSnapshot(), /Jinkai Liu/);
+                assert.equal(await hero.locator('[lang="zh-Hant"]:visible').innerText(), "劉金凱");
+            }
+            const entry = cards.first().getByRole("link", { name: /Read entry and sources|阅读词条与来源/ });
+            await entry.click();
+            assert.equal(new URL(page.url()).searchParams.get("ui"), mode);
+            await page.goBack();
+            assert.equal(await page.locator("[data-collanguage-author]").first().innerText(), names[mode]);
         }
         const skyGroupInView = () => {
             const node = document.querySelector("#collanguage-cards-S");

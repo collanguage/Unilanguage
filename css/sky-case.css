@@ -14,3 +14,8 @@
 @media(max-width:620px){.case-grid.four,.candidate-grid,.evidence-track-grid{grid-template-columns:1fr}}
 
 .word-page .headline-translation{color:var(--accent2,#68edac);font-size:.55em;font-weight:400}
+
+[data-collanguage-author] {
+  text-transform: none;
+  letter-spacing: normal;
+}

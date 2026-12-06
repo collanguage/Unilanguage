@@ -265,9 +265,14 @@ test("author ownership, automatic dictionary index, and discussion are independe
   const collection = integrateSiteInterface("collanguage.html", readFileSync(join(__dirname, "../collanguage.html"), "utf8"));
   const dictionary = integrateSiteInterface("dictionary.html", readFileSync(join(__dirname, "../dictionary.html"), "utf8"));
   const discussion = integrateSiteInterface("space-discussion.html", readFileSync(join(__dirname, "../space-discussion.html"), "utf8"));
-  const mislabeled = [undefined, "", "An external contributor"].map(author => ({ ...entries[0], author }));
+  const mislabeled = [undefined, "", "劉金凱", "An external contributor"].map(author => ({ ...entries[0], author }));
   assert.deepEqual(authorVocabulary(mislabeled), []);
   assert.equal((collection.match(/data-author-entry=/g) || []).length, authorVocabulary(entries).length);
+  const name = '<span data-collanguage-author data-reader-text><span lang="zh-Hans"><span lang="zh-Hant">劉金凱</span></span>' +
+    '<span class="reader-separator"> · </span><span lang="en">Jinkai Liu</span></span>';
+  assert.equal(collection.split(name).length - 1, authorVocabulary(entries).length + 1);
+  assert.ok(authorVocabulary(entries).every(entry => entry.author === "Jinkai Liu"));
+  assert.doesNotMatch(collection, /刘金凯|刘金凱|劉金凯/);
   for (const slug of ["new", "horizon", "abhor", "horse"]) {
     assert.ok(collection.includes('href="words/' + slug + '.html"'));
     assert.ok(!home.includes('href="words/' + slug + '.html"'));
