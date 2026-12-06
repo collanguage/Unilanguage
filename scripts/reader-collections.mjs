@@ -154,6 +154,9 @@ export function readerCollections(bilingual, escapeHtml) {
     "Not claimed": "未提出主张", Supported: "有依据支持", Unestablished: "尚未确立", Rejected: "已拒绝",
   };
   const evidenceTerm = value => Object.hasOwn(evidenceLabels, value) ? text(value, evidenceLabels[value]) : escapeHtml(value);
+  // Keep the selection key in the source records and localize only the displayed name.
+  const authorName = '<span data-collanguage-author data-reader-text><span lang="zh-Hans"><span lang="zh-Hant">劉金凱</span></span>' +
+    '<span class="reader-separator"> · </span><span lang="en">' + escapeHtml(author) + '</span></span>';
   const authorCard = entry => {
     const { source, target, gloss } = entry.primary_mapping;
     const tracks = Object.entries(entry.evidence).map(([name, track]) =>
@@ -161,7 +164,7 @@ export function readerCollections(bilingual, escapeHtml) {
         ${prose(track.summary.en, track.summary["zh-Hans"])}</li>`).join("");
     return `<article class="card word-card" data-author-entry="${escapeHtml(entry.id)}">
       <h4>${escapeHtml(source.word)} ↔ ${escapeHtml(target.word)}</h4>
-      <p class="label">${escapeHtml(entry.author)} · ${state(entry)}</p>
+      <p class="label">${authorName} · ${state(entry)}</p>
       ${prose(gloss.en, gloss["zh-Hans"])}
       <details><summary>${text("Evidence tracks", "证据分类")}</summary><ul>${tracks}</ul></details>
       <p>${link(entry.page, "Read entry and sources →", "阅读词条与来源 →")}</p>
@@ -172,13 +175,13 @@ export function readerCollections(bilingual, escapeHtml) {
       <h3 id="collanguage-cards-${letter}" tabindex="-1">${authorLabel(letter)}</h3>
       <div class="cards">${group.map(authorCard).join("")}</div></section>`).join("");
   const collection = '<header class="hero">' + heading(1, "Collanguage", "通语") +
-    prose("Vocabulary by Jinkai Liu", "Jinkai Liu 的作者词汇集") +
-    prose("Browse the vocabulary entries credited to Jinkai Liu in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集语言书中署名 Jinkai Liu 的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
+    '<p>' + authorName + ' · ' + text("Author vocabulary", "作者词汇集") + '</p>' +
+    prose("Browse this author’s vocabulary entries in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集这位作者在语言书中的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
     '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
     prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。") +
     authorNavigation + authorCards + '</section>' +
     '<section class="section" id="author-candidates">' + heading(2, "Author-attributed candidates", "有明确作者归属的候选") +
-    prose("There are no separately indexed production candidates with verified attribution to Jinkai Liu. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于 Jinkai Liu 的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
+    prose("There are no separately indexed production candidates with verified attribution to this author. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于这位作者的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
     '<ul>' + sectionLink("dictionary.html#candidate-index", "Browse production candidates", "浏览生产候选") +
     sectionLink("space-discussion.html", "Space Language Discussion", "航天语言讨论版") + '</ul></section>';
 

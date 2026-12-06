@@ -265,9 +265,14 @@ test("author ownership, automatic dictionary index, and discussion are independe
   const collection = integrateSiteInterface("collanguage.html", readFileSync(join(__dirname, "../collanguage.html"), "utf8"));
   const dictionary = integrateSiteInterface("dictionary.html", readFileSync(join(__dirname, "../dictionary.html"), "utf8"));
   const discussion = integrateSiteInterface("space-discussion.html", readFileSync(join(__dirname, "../space-discussion.html"), "utf8"));
-  const mislabeled = [undefined, "", "An external contributor"].map(author => ({ ...entries[0], author }));
+  const mislabeled = [undefined, "", "劉金凱", "An external contributor"].map(author => ({ ...entries[0], author }));
   assert.deepEqual(authorVocabulary(mislabeled), []);
   assert.equal((collection.match(/data-author-entry=/g) || []).length, authorVocabulary(entries).length);
+  const name = '<span data-collanguage-author data-reader-text><span lang="zh-Hans"><span lang="zh-Hant">劉金凱</span></span>' +
+    '<span class="reader-separator"> · </span><span lang="en">Jinkai Liu</span></span>';
+  assert.equal(collection.split(name).length - 1, authorVocabulary(entries).length + 1);
+  assert.ok(authorVocabulary(entries).every(entry => entry.author === "Jinkai Liu"));
+  assert.doesNotMatch(collection, /刘金凯|刘金凱|劉金凯/);
   for (const slug of ["new", "horizon", "abhor", "horse"]) {
     assert.ok(collection.includes('href="words/' + slug + '.html"'));
     assert.ok(!home.includes('href="words/' + slug + '.html"'));
@@ -709,4 +714,22 @@ test("UNIVERSE keeps blocked URLs in the archive and scopes readable citations i
   }
   assert.doesNotMatch(reading, /href="https:\/\/ctext\.org\//);
   assert.equal((archived.match(/href="https:\/\/ctext\.org\//g) || []).length, 3);
+});
+
+test("Space Language unifies reader navigation and retains the individual sections and discussion route", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const page = route => integrateSiteInterface(route, readFileSync(join(__dirname, "..", route), "utf8"));
+  for (const route of ["index.html", "space-language.html", "space-discussion.html", "words/sky.html"]) {
+    const nav = page(route).match(/<div id="reader-navigation-links"[^>]*>([\s\S]*?)<\/div>/)[1];
+    assert.equal((nav.match(/href="(?:\.\.\/)?space-language\.html"/g) || []).length, 1);
+    assert.match(nav, />Space Language<\/span>.*>航太语言<\/span>/);
+    assert.doesNotMatch(nav, /space-discussion\.html|Space Language Initiative/);
+    if (route === "space-language.html") assert.match(nav, /href="space-language\.html" aria-current="page"/);
+    if (route === "space-discussion.html") assert.match(nav, /href="space-language\.html" aria-current="true"/);
+  }
+
+  const contents = page("space-language.html").match(/<nav[^>]*aria-labelledby="initiative-sections-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...contents.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
+    ["#initiative", "#symbol-lab", "#community", "space-discussion.html", "#heritage"]);
+  assert.match(page("space-discussion.html"), /目前尚未收录社区词汇建议/);
 });
