@@ -16,6 +16,8 @@
     let entries;
     let byId;
     let failed = false;
+    let matchedEntries = [];
+    const originalDisclosures = new Map();
 
     const categories = {
         Historical: "历史",
@@ -68,13 +70,25 @@
     };
 
     const locale = () => window.UnilanguageInterface?.language === "zh-Hans" ? "zh-Hans" : "en";
-    const t = (en, zh) => locale() === "zh-Hans" ? zh : en;
+    const bilingual = () => !window.UnilanguageInterface || window.UnilanguageInterface.language === "bilingual";
+    const t = (en, zh) => window.UnilanguageInterface?.text(en, zh) ?? (en === zh ? en : en + " · " + zh);
 
     function element(tag, text, parent) {
         const node = document.createElement(tag);
         node.textContent = text;
         parent.append(node);
         return node;
+    }
+
+    function writePhrase(node, en, zh) {
+        node.replaceChildren();
+        if (bilingual() && en !== zh && node.tagName !== "OPTION") {
+            element("span", en, node).lang = "en";
+            node.append(" · ");
+            element("span", zh, node).lang = "zh-Hans";
+        } else {
+            node.textContent = t(en, zh);
+        }
     }
 
     function link(text, href, parent) {
@@ -104,7 +118,9 @@
     }
 
     function row(card, field, label, values) {
-        const paragraph = element("p", [label, ...values].join(" · "), card);
+        const paragraph = element("p", "", card);
+        writePhrase(paragraph, ...label);
+        paragraph.append(" · " + values.join(" · "));
         paragraph.dataset.bookField = field;
     }
 
@@ -120,27 +136,48 @@
         return { text: english || chinese || fallback, code: english || !chinese ? "en" : "zh-Hans" };
     }
 
+    function discloseOriginal(text, code, parent) {
+        const original = element("details", "", parent);
+        original.className = "reader-source";
+        original.dataset.bookOriginal = parent.dataset.bookEvidence ?? "gloss";
+        original.open = originalDisclosures.get(parent.closest("article").dataset.entryId)?.has(original.dataset.bookOriginal) ?? false;
+        element("summary", t("Read the Chinese original", "查看英文原文"), original);
+        element("p", text, original).lang = code;
+    }
+
     function showResearch(record, parent) {
         const english = nonEmptyText(record?.en);
-        const translation = locale() === "zh-Hans" && english === record?.["zh-Hans"]
+        const translation = english === record?.["zh-Hans"]
             ? globalThis.UnilanguageEvidenceTranslations?.get(english) : null;
-        if (translation) {
+        if (bilingual()) {
+            const chinese = translation || nonEmptyText(record?.["zh-Hans"]);
+            if (english) element("p", english, parent).lang = "en";
+            if (chinese && chinese !== english) element("p", chinese, parent).lang = "zh-Hans";
+            return;
+        }
+        if (translation && locale() === "zh-Hans") {
             const paragraph = element("p", "简体中文译文 · ", parent);
             element("span", translation, paragraph).lang = "zh-Hans";
-            const original = element("details", "", parent);
-            original.className = "reader-source";
-            element("summary", "查看英文原文", original);
-            element("p", english, original).lang = "en";
+            discloseOriginal(english, "en", parent);
             return;
         }
         const { text, code } = recordedText(record, "", true);
         if (!text) return;
-        const paragraph = element("p", "", parent);
-        if (code !== locale()) paragraph.append(t("Chinese original · ", "英文原文 · "));
-        element("span", text, paragraph).lang = code;
+        if (code === locale()) {
+            element("p", text, parent).lang = code;
+            return;
+        }
+        discloseOriginal(text, code, parent);
     }
 
     function title(entry, node) {
+        if (bilingual()) {
+            const en = nonEmptyText(entry.title?.en) || entry.slug;
+            const zh = nonEmptyText(entry.title?.["zh-Hans"]) || en;
+            writePhrase(node, en, zh);
+            if (node.hasAttribute("lang")) node.removeAttribute("lang");
+            return;
+        }
         const label = recordedText(entry.title, entry.slug);
         node.textContent = label.text;
         node.lang = label.code;
@@ -161,10 +198,10 @@
         title(entry, element("h3", "", card));
         const forms = element("dl", "", card);
         for (const { value: code, dataset } of languages) {
-            element("dt", t(dataset.readerEn, dataset.readerZh), forms);
+            writePhrase(element("dt", "", forms), dataset.readerEn, dataset.readerZh);
             const formsInLanguage = entry.languages.filter(form => form.code === code);
             const list = element("dd", "", forms);
-            if (!formsInLanguage.length) element("span", t("No recorded form", "未收录该语言的词形"), list);
+            if (!formsInLanguage.length) writePhrase(element("span", "", list), "No recorded form", "未收录该语言的词形");
             for (const form of formsInLanguage) {
                 const line = element("div", "", list);
                 const word = nonEmptyText(form.word);
@@ -190,7 +227,7 @@
         const translationValues = target || recordedField(translation?.source)
             ? [mappingLabel(source, target), statusLabel(translationStatus)]
             : [notRecorded(), ...(translationStatus ? [statusLabel(translationStatus)] : [])];
-        row(card, "translation", t("Standard translation", "通用译义"), translationValues);
+        row(card, "translation", ["Standard translation", "通用译义"], translationValues);
 
         const featured = entry.featured_mapping;
         const featuredSource = recordedField(featured?.source);
@@ -199,10 +236,10 @@
         const featuredValues = featuredSource || featuredTarget
             ? [mappingLabel(featuredSource, featuredTarget), statusLabel(featuredStatus)]
             : [statusLabel(featuredStatus)];
-        row(card, "featured", t("Featured mapping", "精选映射"), featuredValues);
+        row(card, "featured", ["Featured mapping", "精选映射"], featuredValues);
 
         const structure = entry.semantic_structure;
-        row(card, "structure", t("Semantic structure", "语义结构"), [
+        row(card, "structure", ["Semantic structure", "语义结构"], [
             recordedField(structure?.relation) || notRecorded(), statusLabel(structure?.status),
         ]);
         const grades = element("p", [
@@ -212,23 +249,34 @@
         ].join(" | "), card);
         grades.dataset.bookField = "statuses";
         const evidence = element("details", "", card);
+        evidence.setAttribute("data-book-evidence-section", "");
         evidence.open = evidenceOpen;
-        element("summary", t("Evidence by category", "按类别查看证据"), evidence);
-        element("p", t(
+        writePhrase(element("summary", "", evidence), "Evidence by category", "按类别查看证据");
+        writePhrase(element("p", "", evidence),
             "Each category has its own status and confidence. A candidate mapping does not establish a historical relation.",
             "各证据类别分别记录状态和置信度。候选映射不代表历史关系已经确立。",
-        ), evidence);
+        );
         for (const [category, record] of Object.entries(entry.evidence ?? {})) {
             const group = element("section", "", evidence);
+            group.dataset.bookEvidence = category;
             const recordedGrade = recordedField(record?.confidence);
             const grade = recordedGrade
                 ? t(recordedGrade + " confidence", "置信度：" + (confidence[recordedGrade] ?? recordedGrade))
                 : t("Confidence: not recorded", "置信度：未记录");
-            element("h4", t(category, categories[category] ?? category) + " · " + statusLabel(record?.status) + " · " + grade, group);
+            const heading = element("h4", "", group);
+            if (bilingual()) {
+                const status = recordedField(record?.status);
+                writePhrase(heading,
+                    [category, status || "Not recorded", recordedGrade ? recordedGrade + " confidence" : "Confidence: not recorded"].join(" · "),
+                    [categories[category] ?? category, statuses[status] ?? (status || "未记录"),
+                        recordedGrade ? "置信度：" + (confidence[recordedGrade] ?? recordedGrade) : "置信度：未记录"].join(" · "));
+            } else {
+                heading.textContent = t(category, categories[category] ?? category) + " · " + statusLabel(record?.status) + " · " + grade;
+            }
             showResearch(record?.summary, group);
             const sources = data.resolveSources(entry, [...new Set(record?.source_refs ?? [])]);
             if (sources.length) {
-                element("p", t("Sources · Original titles", "来源 · 标题保留原文"), group);
+                writePhrase(element("p", "", group), "Sources · Original titles", "来源 · 标题保留原文");
                 const list = element("ul", "", group);
                 for (const source of sources) {
                     const item = element("li", "", list);
@@ -246,33 +294,34 @@
     }
 
     function compare() {
+        for (const card of comparison.querySelectorAll("article[data-entry-id]")) {
+            const originals = Array.from(card.querySelectorAll("[data-book-original]"));
+            if (originals.length) originalDisclosures.set(card.dataset.entryId,
+                new Set(originals.filter(detail => detail.open).map(detail => detail.dataset.bookOriginal)));
+        }
         const expanded = new Set(Array.from(comparison.querySelectorAll("article"), card =>
-            card.querySelector("details").open ? card.dataset.entryId : null));
+            card.querySelector("[data-book-evidence-section]").open ? card.dataset.entryId : null));
         comparison.replaceChildren();
         for (const [side, id] of [["left", left.value], ["right", right.value]]) {
             if (side === "right" && id && id === left.value) {
-                element("p", t("Both sides use the same record.", "两侧选中了同一词条。"), comparison);
+                writePhrase(element("p", "", comparison), "Both sides use the same record.", "两侧选中了同一词条。");
             } else if (byId.has(id)) {
                 renderEntry(byId.get(id), expanded.has(id));
             } else {
-                element("p", side === "left"
-                    ? t("Choose a left record to compare.", "请选择左侧词条。")
-                    : t("Choose a right record to compare.", "请选择右侧词条。"), comparison);
+                const placeholder = element("p", "", comparison);
+                if (side === "left") writePhrase(placeholder, "Choose a left record to compare.", "请选择左侧词条。");
+                else writePhrase(placeholder, "Choose a right record to compare.", "请选择右侧词条。");
             }
         }
     }
 
-    function search() {
+    function findMatches() {
         const term = data.normalize(query.value);
-        const filtered = entries.filter(entry => matches(entry, term, language.value));
-        status.textContent = filtered.length
-            ? t(filtered.length + (filtered.length === 1 ? " record" : " records"), filtered.length + " 条匹配词条")
-            : t("No matching records. Try another form or language.", "没有匹配词条。请尝试其他词形或语言。");
+        matchedEntries = entries.filter(entry => matches(entry, term, language.value));
         results.replaceChildren();
-        for (const entry of filtered) {
+        for (const entry of matchedEntries) {
             const item = element("li", "", results);
             const button = element("button", "", item);
-            title(entry, button);
             button.type = "button";
             button.addEventListener("click", () => {
                 left.value = entry.id;
@@ -280,13 +329,26 @@
                 left.focus();
             });
         }
+        translateMatches();
+    }
+
+    function translateMatches() {
+        const count = matchedEntries.length;
+        if (count) {
+            writePhrase(status, count + (count === 1 ? " record" : " records"), count + " 条匹配词条");
+        } else {
+            writePhrase(status, "No matching records. Try another form or language.", "没有匹配词条。请尝试其他词形或语言。");
+        }
+        results.querySelectorAll("button").forEach((button, index) => title(matchedEntries[index], button));
     }
 
     function translate() {
         if (!entries) {
-            status.textContent = failed
-                ? t("The Explorer could not load. Try reloading or browse the Dictionary.", "无法加载语言书浏览器。请重新加载页面，或浏览词典。")
-                : t("Loading the Language Book…", "正在加载语言书…");
+            if (failed) {
+                writePhrase(status, "The Explorer could not load. Try reloading or browse the Dictionary.", "无法加载语言书浏览器。请重新加载页面，或浏览词典。");
+            } else {
+                writePhrase(status, "Loading the Language Book…", "正在加载语言书…");
+            }
             return;
         }
         for (const select of [left, right]) {
@@ -294,12 +356,12 @@
                 if (byId.has(option.value)) title(byId.get(option.value), option);
             }
         }
-        search();
+        translateMatches();
         compare();
     }
 
     function showMatches() {
-        search();
+        findMatches();
         matchesPanel.open = true;
     }
 
@@ -319,6 +381,7 @@
         left.addEventListener("change", compare);
         right.addEventListener("change", compare);
         controls.hidden = false;
+        findMatches();
         translate();
     }).catch(() => {
         entries = undefined;

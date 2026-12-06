@@ -21,6 +21,121 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+async function verifyReaderModes(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    page.setDefaultTimeout(5000);
+    await page.addInitScript(() => {
+        Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
+    });
+    const switcher = page.locator(".reader-language");
+    const choose = mode => switcher.locator('button[data-reader-language="' + mode + '"]').click();
+    try {
+        await page.goto(base);
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "bilingual");
+        assert.equal(await switcher.getByRole("button", { pressed: true }).getAttribute("data-reader-language"), "bilingual");
+        await switcher.getByRole("button", { name: "简体中文", exact: true }).focus();
+        await page.keyboard.press("Space");
+        await page.locator(".reader-navigation").getByRole("link", { name: "通语", exact: true }).click();
+        await page.waitForURL("**/collanguage.html?ui=zh-Hans");
+        await choose("bilingual");
+        await page.reload();
+        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.goBack();
+        assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
+        await page.goForward();
+        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.goto(base + "/index.html?ui=zh");
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
+
+        await page.goto(base + "/book.html?ui=bilingual");
+        const query = page.locator("#book-query");
+        await query.fill("sky");
+        await page.locator("#book-language").selectOption("en");
+        await page.locator("#book-results button").first().evaluate(node => { node.dataset.matchProbe = "kept"; });
+        const selections = await page.locator("#book-left,#book-right").evaluateAll(nodes => nodes.map(node => node.value));
+        const evidence = page.locator("#book-comparison article > details").first();
+        await evidence.locator("summary").click();
+        for (const mode of ["en", "zh-Hans", "bilingual"]) {
+            await choose(mode);
+            assert.equal(await query.inputValue(), "sky");
+            assert.equal(await page.locator("#book-language").inputValue(), "en");
+            assert.deepEqual(await page.locator("#book-left,#book-right").evaluateAll(nodes => nodes.map(node => node.value)), selections);
+            assert.equal(await evidence.getAttribute("open"), "");
+            assert.equal(await page.locator("#book-query").count(), 1);
+            assert.equal(await page.locator("#book-results button").first().getAttribute("data-match-probe"), "kept");
+        }
+        assert.equal(await evidence.locator('summary [lang="en"]').count(), 1);
+        assert.equal(await evidence.locator('summary [lang="zh-Hans"]').count(), 1);
+        await query.fill("not-a-record-9179");
+        assert.equal(await page.locator("#book-status[role=status]").count(), 1);
+        assert.match(await page.locator("#book-status").innerText(), /No matching records.*没有匹配词条/);
+
+        const dataset = require("../data/language-book.v1.0.json");
+        const sky = dataset.entries.find(record => record.slug === "sky");
+        await page.goto(base + "/semantic-mapper.html?ui=bilingual&q=sky&domain=legacy&legacyId=" + sky.id);
+        await page.locator("#mapperResult .diachronic-stage-card").first().waitFor();
+        const selectedMapperUrl = page.url();
+        await choose("zh-Hans");
+        await choose("en");
+        await choose("bilingual");
+        assert.equal(page.url(), selectedMapperUrl);
+        assert.equal(await page.locator("#mapperInput").inputValue(), "sky");
+
+        await page.goto(base + "/words/namcha-barwa.html?ui=zh-Hans");
+        const french = page.getByRole("tab", { name: "Français", exact: true });
+        await french.click();
+        await choose("en");
+        assert.equal(await page.getByRole("tabpanel").getAttribute("lang"), "fr");
+        await choose("bilingual");
+        assert.equal(await page.getByRole("tablist").count(), 1);
+        assert.equal(await page.getByRole("tabpanel").getAttribute("lang"), "fr");
+
+        await page.goto(base + "/space-language.html?ui=bilingual");
+        await page.locator("#symbol-relation").selectOption("inside");
+        await page.locator("#symbol-mark").selectOption("▲");
+        await choose("zh-Hans");
+        await choose("en");
+        await choose("bilingual");
+        assert.equal(await page.locator("#symbol-relation").inputValue(), "inside");
+        assert.equal(await page.locator("#symbol-mark").inputValue(), "▲");
+        assert.match(await page.locator("#symbol-description").innerText(), /Triangle inside a frame[\s\S]*三角形在方框内部/);
+        assert.equal(await page.locator("#symbol-description[role=status]").count(), 1);
+        await page.locator("#symbol-relation").evaluate(select => {
+            select.selectedIndex = -1;
+            select.dispatchEvent(new Event("change"));
+        });
+        assert.match(await page.locator("#symbol-description").innerText(), /Preview unavailable[\s\S]*无法显示预览/);
+
+        const routes = ["index.html", "collanguage.html", "space-discussion.html", "dictionary.html", "book.html",
+            "semantic-mapper.html", "protocol.html", "hypothesis-lab.html", "space-language.html"];
+        for (const route of routes) {
+            await page.goto(base + "/" + route + "?ui=bilingual");
+            for (const mode of ["bilingual", "en", "zh-Hans"]) {
+                if (mode !== "bilingual") await choose(mode);
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), route + " " + mode + " " + width);
+                }
+            }
+        }
+        for (const { page: route } of dataset.entries) {
+            await page.goto(base + "/" + route + "?ui=bilingual");
+            const readings = page.locator(".reader-word-full:visible");
+            assert.deepEqual(await readings.evaluateAll(nodes => nodes.map(node => node.lang)), ["en", "zh-Hans"], route);
+            const ids = await page.locator("[id]").evaluateAll(nodes => nodes.map(node => node.id));
+            assert.equal(ids.length, new Set(ids).size, route + " duplicate IDs");
+            for (const mode of ["en", "zh-Hans"]) {
+                await choose(mode);
+                assert.equal(await readings.count(), 1, route);
+                assert.equal(await readings.getAttribute("lang"), mode, route);
+            }
+        }
+        console.log("PASS: three reading modes, URL-only navigation, preserved controls, and 42 bilingual word pages.");
+    } finally {
+        await page.close();
+    }
+}
+
 async function run() {
   await new Promise((done) => server.listen(0, "127.0.0.1", done));
   const base = "http://127.0.0.1:" + server.address().port;
@@ -748,6 +863,7 @@ async function run() {
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
+    await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();
     server.close();

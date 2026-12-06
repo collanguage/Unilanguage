@@ -1,5 +1,6 @@
 (() => {
   const tablists = document.querySelectorAll("[data-literary-tabs]");
+  const parallelTabs = new Map();
 
   tablists.forEach((tablist) => {
     const tabs = [...tablist.querySelectorAll('[role="tab"]')];
@@ -19,8 +20,28 @@
       if (focus) nextTab.focus();
     };
 
+    function choose(tab, focus = false) {
+      select(tab, focus);
+      const key = sourcePanel(tab);
+      for (const selectPeer of parallelTabs.get(key) || []) selectPeer(tab);
+    }
+
+    function sourcePanel(tab) {
+      const panel = tab.getAttribute("aria-controls");
+      return /^reading-(?:en|zh-Hans)-/.test(panel)
+        ? panel.replace(/^reading-(?:en|zh-Hans)-/, "")
+        : null;
+    }
+
     tabs.forEach((tab, index) => {
-      tab.addEventListener("click", () => select(tab));
+      const key = sourcePanel(tab);
+      if (key) {
+        if (!parallelTabs.has(key)) parallelTabs.set(key, []);
+        parallelTabs.get(key).push(active => {
+          if (active !== tab) select(tab);
+        });
+      }
+      tab.addEventListener("click", () => choose(tab));
       tab.addEventListener("keydown", (event) => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
         event.preventDefault();
@@ -29,7 +50,7 @@
         if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
         if (event.key === "Home") nextIndex = 0;
         if (event.key === "End") nextIndex = tabs.length - 1;
-        select(tabs[nextIndex], true);
+        choose(tabs[nextIndex], true);
       });
     });
 

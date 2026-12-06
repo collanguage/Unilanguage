@@ -228,6 +228,7 @@ export function integrateSiteInterface(name, html) {
     '<span id="reader-navigation-label" class="reader-visually-hidden">' + bilingual("Reader navigation", "读者导航") + '</span>' +
     links.join("\n") + '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
     '<span id="reader-language-label" class="reader-visually-hidden">' + bilingual("Reading language", "阅读语言") + '</span>' +
+    '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '</span></nav>';
@@ -313,8 +314,8 @@ export function integrateSiteInterface(name, html) {
       '<title data-reader-en="' + escapeHtml(en + " | Unilanguage") +
       '" data-reader-zh="' + escapeHtml(zh + " | Unilanguage") + '">' + original + '</title>');
   }
-  output = output.replace(/<\/head>/i, '<link rel="stylesheet" href="' + base + 'css/reader-interface.css">\n' +
-    '<script defer src="' + base + 'js/reader-language.js"></script>\n</head>');
+  output = output.replace(/<head\b[^>]*>/i, '$&\n<script defer src="' + base + 'js/reader-language.js"></script>')
+    .replace(/<\/head>/i, '<link rel="stylesheet" href="' + base + 'css/reader-interface.css">\n</head>');
 
   const heading = readerHeadings[name];
   if (heading && !edition) {
@@ -449,8 +450,7 @@ export function integrateSearchNavigation(source) {
   function renderSearchFeedback() {
     const message = document.getElementById("searchMessage");
     if (!message || !searchFeedback) return;
-    const lang = globalThis.UnilanguageInterface?.language;
-    message.textContent = lang === "zh-Hans" ? searchFeedback[1] : searchFeedback[0];
+    message.textContent = globalThis.UnilanguageInterface?.text(...searchFeedback) ?? searchFeedback.join(" · ");
   }
   document.addEventListener("reader-language-change", renderSearchFeedback);
   let datasetPromise`)

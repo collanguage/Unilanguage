@@ -4,25 +4,34 @@
   const buttons = document.querySelectorAll("[data-reader-language]");
   const picker = document.querySelector(".reader-language");
   const root = document.documentElement;
-  const fullPage = root.hasAttribute("data-reader-full-page");
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
   const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const citationDestinations = {};
   const citationNotices = {};
-  const validLanguages = new Set(["en", "zh-Hans"]);
+  const validLanguages = new Set(["bilingual", "en", "zh-Hans"]);
   const preferenceKey = "unilanguage-reader-language";
   let language;
 
+  function normalize(mode) {
+    return mode === "zh" ? "zh-Hans" : mode;
+  }
+
   function preference() {
-    const requested = new URL(location.href).searchParams.get("ui");
+    const requested = normalize(new URL(location.href).searchParams.get("ui"));
     if (validLanguages.has(requested)) return requested;
     try {
-      const saved = localStorage.getItem(preferenceKey);
+      const saved = normalize(localStorage.getItem(preferenceKey));
       if (validLanguages.has(saved)) return saved;
     } catch {
       // The URL carries the preference when storage is unavailable.
     }
-    return fullPage ? "en" : null;
+    return "bilingual";
+  }
+
+  function text(en, zh) {
+    if (language === "zh-Hans") return zh;
+    if (language === "en" || en === zh) return en;
+    return en + " · " + zh;
   }
 
   function readerUrl(href) {
@@ -72,18 +81,17 @@
   }
 
   function apply() {
-    root.dataset.readerLanguage = language || "";
-    if (fullPage) root.lang = language;
+    root.dataset.readerLanguage = language;
+    // English comes first in bilingual labels. Individual translations carry their own tags.
+    root.lang = language === "zh-Hans" ? "zh-Hans" : "en";
     for (const element of translatedText) {
-      if (!language) continue;
-      const text = language === "zh-Hans" ? element.dataset.readerZh : element.dataset.readerEn;
-      if (element.matches("input")) element.placeholder = text;
-      else if (element.textContent !== text) element.textContent = text;
-      element.lang = language;
+      const label = text(element.dataset.readerEn, element.dataset.readerZh);
+      if (element.matches("input")) element.placeholder = label;
+      else if (element.textContent !== label) element.textContent = label;
+      element.lang = root.lang;
     }
     for (const element of ariaLabels) {
-      if (language) element.setAttribute("aria-label", language === "zh-Hans"
-        ? element.dataset.readerAriaZh : element.dataset.readerAriaEn);
+      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh));
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
@@ -92,31 +100,44 @@
     document.dispatchEvent(new Event("reader-language-change"));
   }
 
+  function recordUrl() {
+    const url = new URL(location.href);
+    if (url.searchParams.get("ui") === language) return;
+    url.searchParams.set("ui", language);
+    history.replaceState(history.state, "", url);
+  }
+
   function select(nextLanguage) {
+    if (!validLanguages.has(nextLanguage) || language === nextLanguage) return;
     language = nextLanguage;
     try {
       localStorage.setItem(preferenceKey, language);
     } catch {
       // Update the URL even when storage is unavailable.
     }
-    const url = new URL(location.href);
-    url.searchParams.set("ui", language);
-    history.replaceState(history.state, "", url);
+    recordUrl();
     apply();
   }
 
   // Mapper links and lookup history share the current reader preference.
-  window.UnilanguageInterface = { get language() { return language; }, url: readerUrl };
+  window.UnilanguageInterface = { get language() { return language; }, url: readerUrl, text };
   language = preference();
+  recordUrl();
   for (const button of buttons) {
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
   window.addEventListener("hashchange", revealFragment);
-  window.addEventListener("pageshow", () => {
+  function restore() {
     revealFragment();
-    language = preference();
-    apply();
-  });
+    const restored = preference();
+    if (language !== restored) {
+      language = restored;
+      apply();
+    }
+    recordUrl();
+  }
+  window.addEventListener("pageshow", restore);
+  window.addEventListener("popstate", restore);
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
@@ -126,5 +147,5 @@
   }).observe(document.body, { childList: true, subtree: true });
   apply();
   revealFragment();
-  picker.hidden = false;
+  if (picker) picker.hidden = false;
 })();

@@ -8,7 +8,8 @@ export const namchaCopy = lexicalCopy("NAMCHA BARWA", {
     ["IDENTITY", "身份"], ["NAME", "名称"], ["LITERARY", "文学层"],
   ],
   parallel(html, zh) {
-    const localized = lexicalParallel(html, zh);
+    const localized = lexicalParallel(html, zh)
+      .replace('class="section literary-chapter" id="poem"', 'class="section literary-chapter" id="poem" data-reader-shared-poem');
     if (zh) return localized.replace('aria-label="Poem language"', 'aria-label="诗歌语言"');
     return localized
       .replace('alt="文学视觉创作：云雾环绕的雪山、森林与湖面"', 'alt="Literary illustration of cloud-wrapped snowy peaks, a forest and a lake"')

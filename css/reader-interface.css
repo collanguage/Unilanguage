@@ -74,6 +74,15 @@
   display: none;
 }
 
+[data-reader-language="bilingual"] [data-reader-copy] + [data-reader-copy] {
+  border-block-start: 1px solid #567991;
+  padding-block-start: .6em;
+}
+
+[data-reader-language="bilingual"] .reader-word-full[lang="zh-Hans"] [data-reader-shared-poem] {
+  display: none;
+}
+
 .reader-utilities {
   display: flex;
   flex-wrap: wrap;
