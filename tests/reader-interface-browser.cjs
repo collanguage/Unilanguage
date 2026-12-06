@@ -417,7 +417,7 @@ async function verifyMobileNavigation(browser, base) {
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
                 assert.equal(await navigation.getByRole("link").count(), 0);
-                assert.equal(await picker.getByRole("button").count(), 3);
+                assert.equal(await picker.getByRole("button").count(), 4);
                 const title = await page.locator("main h1").boundingBox();
                 assert.ok(title && title.y + title.height < 844, "Collanguage title fits in the first viewport");
                 await toggle.focus();
@@ -487,6 +487,206 @@ async function verifyMobileNavigation(browser, base) {
         await fallback.close();
     }
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
+}
+
+async function verifyReaderAppearance(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 1920, height: 1000 } });
+    const modes = [
+        ["bilingual", "navy", /Appearance.*外观/],
+        ["en", "light", "Appearance"],
+        ["zh-Hans", "warm", "外观"],
+        ["fr", "abstract", "Apparence"],
+    ];
+    try {
+        for (const [mode, theme, label] of modes) {
+            await page.goto(base + "/book.html?ui=" + mode + "&theme=" + theme);
+            const picker = page.getByRole("combobox", { name: label, exact: true });
+            assert.equal(await picker.inputValue(), theme);
+            assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+            if (theme === "abstract") {
+                assert.match(await page.locator("body").evaluate(element => getComputedStyle(element).backgroundImage),
+                    /radial-gradient.*radial-gradient.*linear-gradient/);
+            }
+            await page.locator("#book-controls").waitFor();
+            for (const width of [320, 390, 1280, 1920]) {
+                await page.setViewportSize({ width, height: 1000 });
+                const sizes = await page.evaluate(() => {
+                    const main = document.querySelector("main[data-reader-layout]").getBoundingClientRect();
+                    return [document.documentElement.scrollWidth, main.left, main.width,
+                        document.querySelector(".reader-navigation").getBoundingClientRect().left];
+                });
+                assert.equal(sizes[0], width);
+                assert.ok(sizes[1] >= 12 && sizes[2] <= 1240);
+                assert.equal(sizes[1], sizes[3]);
+            }
+            const contrast = await page.evaluate(() => {
+                function luminance(color) {
+                    const rgb = color.match(/[\d.]+/g).slice(0, 3).map(value => {
+                        const channel = Number(value) / 255;
+                        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+                    });
+                    return .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+                }
+                const ratio = (a, b) => {
+                    const [dark, light] = [luminance(a), luminance(b)].sort((a, b) => a - b);
+                    return (light + .05) / (dark + .05);
+                };
+                const style = selector => getComputedStyle(document.querySelector(selector));
+                const nav = style(".reader-navigation");
+                const picker = style("[data-reader-theme-picker]");
+                const card = style("#book-comparison .book-item");
+                return [
+                    ratio(style(".reader-navigation a").color, nav.backgroundColor),
+                    ratio(picker.color, picker.backgroundColor),
+                    ratio(card.color, card.backgroundColor),
+                    ratio(style("[aria-pressed=true]").color, style("[aria-pressed=true]").backgroundColor),
+
+                ];
+            });
+            for (const value of contrast) assert.ok(value >= 4.5, theme + " text contrast: " + value);
+        }
+        for (const [route, theme] of [
+            ["index.html", "navy"], ["dictionary.html", "light"], ["collanguage.html", "abstract"],
+            ["semantic-mapper.html?q=sky", "warm"], ["hypothesis-lab.html", "navy"],
+            ["experiments/001a-m-human.html", "light"], ["space-language.html", "abstract"],
+            ["protocol/protocol.space.html", "warm"], ["words/sky.html#word-source-archive", "light"],
+        ]) {
+            for (const width of [320, 1920]) {
+                await page.setViewportSize({ width, height: 1000 });
+                const url = new URL(route, base + "/");
+                url.searchParams.set("theme", theme);
+                await page.goto(url.href);
+                const bounds = await page.evaluate(() => {
+                    const box = selector => document.querySelector(selector)?.getBoundingClientRect();
+                    const main = box("main[data-reader-layout]");
+                    return [document.documentElement.scrollWidth, main.left, main.width,
+                        box(".reader-navigation").left, box(".reader-guide")?.left];
+                });
+                assert.equal(bounds[0], width, route);
+                assert.ok(bounds[1] >= 12 && bounds[2] <= 1240, route);
+                assert.equal(bounds[1], bounds[3], route);
+                if (bounds[4] !== undefined) assert.equal(bounds[1], bounds[4], route);
+            }
+        }
+
+        await page.goto(base + "/index.html?ui=fr&theme=navy");
+        const picker = page.getByRole("combobox", { name: "Apparence", exact: true });
+        await picker.focus();
+        assert.ok(await picker.evaluate(el => el.matches(":focus-visible")));
+        const focusContrast = await picker.evaluate(el => {
+            const value = color => color.match(/[\d.]+/g).slice(0, 3).map(c => Number(c) / 255)
+                .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
+                .reduce((l, c, i) => l + c * [.2126, .7152, .0722][i], 0);
+            const a = value(getComputedStyle(el).outlineColor);
+            const b = value(getComputedStyle(el.closest(".reader-navigation")).backgroundColor);
+            return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+        });
+        assert.ok(focusContrast >= 3);
+        await page.keyboard.press("End");
+        await page.locator("html[data-reader-theme=abstract]").waitFor();
+        await page.getByRole("button", { name: "English", exact: true }).click();
+        assert.equal(await page.locator("[data-reader-theme-picker]").inputValue(), "abstract");
+        await page.goto(base + "/dictionary.html");
+        await page.locator("html[data-reader-language=en][data-reader-theme=abstract]").waitFor();
+        await page.getByRole("combobox", { name: "Appearance", exact: true }).selectOption("navy");
+        await page.reload();
+        await page.locator("html[data-reader-theme=navy]").waitFor();
+    } finally {
+        await page.close();
+    }
+    const blocked = await browser.newPage();
+    try {
+        await blocked.addInitScript(() => {
+            Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
+        });
+        await blocked.goto(base + "/index.html?ui=fr");
+        await blocked.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("warm");
+        await blocked.locator(".reader-navigation a[href*='book.html?']:not([href*='#'])").click();
+        assert.equal(new URL(blocked.url()).searchParams.get("theme"), "warm");
+        await blocked.reload();
+        await blocked.locator("html[data-reader-language=fr][data-reader-theme=warm]").waitFor();
+    } finally {
+        await blocked.close();
+    }
+    console.log("PASS: centered reader layouts, four translated appearance options, theme contrast, keyboard reset, persistence, and storage-blocked navigation.");
+}
+
+async function verifyFrenchReader(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        await page.goto(base + "/index.html?ui=en");
+        const toggle = page.locator(".reader-navigation-toggle");
+        await toggle.focus();
+        await page.keyboard.press("Enter");
+        await page.getByRole("button", { name: "Français", exact: true }).focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await page.locator("html").getAttribute("lang"), "fr");
+        assert.equal(await page.title(), "Protocole linguistique sémantique | Unilanguage");
+        await page.getByRole("navigation", { name: "Navigation de lecture", exact: true })
+            .getByRole("link", { name: "Explorateur du Livre des langues", exact: true }).click();
+        await page.waitForURL("**/book.html?ui=fr");
+        const query = page.getByRole("searchbox", { name: "Mot ou forme attestée" });
+        await query.fill("ciel");
+        await page.locator("#book-status").getByText(/fiche.*correspondante/).waitFor();
+        await page.locator("#book-left").selectOption({ label: "SKY · 天空" });
+        const result = page.locator("#book-comparison article").first();
+        await result.getByText("Traduction usuelle", { exact: false }).first().waitFor();
+        await result.getByText("Éléments de preuve par catégorie", { exact: true }).click();
+        await result.getByText("Lire le texte original (sans traduction française)", { exact: true }).first().waitFor();
+        await query.fill("zzzz-not-recorded");
+        await page.getByText(/Aucune fiche correspondante/).waitFor();
+        const bookSelection = await page.locator("#book-left").inputValue();
+        await toggle.click();
+        await page.getByRole("button", { name: "English", exact: true }).click();
+        await page.getByRole("button", { name: "Français", exact: true }).click();
+        assert.equal(await query.inputValue(), "zzzz-not-recorded");
+        assert.equal(await page.locator("#book-left").inputValue(), bookSelection);
+        await page.reload();
+        await query.waitFor();
+        await page.goto(base + "/dictionary.html");
+        await page.getByRole("heading", { name: "Dictionnaire", level: 1 }).waitFor();
+        await page.getByRole("textbox", { name: "Recherche dans le dictionnaire" }).fill("sky");
+        await page.locator("#dictMessage").getByText(/Fiches du Livre des langues/).waitFor();
+        await page.goto(base + "/collanguage.html");
+        await page.getByRole("heading", { name: "Fiches du Livre des langues de cet auteur" }).waitFor();
+        await page.getByText("Jinkai Liu", { exact: true }).first().waitFor();
+        await page.goto(base + "/semantic-mapper.html?q=zzzz-not-recorded&ui=fr");
+        await page.getByText("Aucun candidat actif ni fiche du Livre des langues pour « zzzz-not-recorded ».", { exact: true }).waitFor();
+        await page.locator("#languageBrowseTitle").getByText("Parcourir par langue", { exact: true }).waitFor();
+        await page.goto(base + "/space-language.html?ui=fr");
+        await page.getByRole("heading", { name: "Registre du patrimoine des symboles" }).waitFor();
+        await page.getByLabel("Relation proposée").selectOption("inside");
+        await page.getByRole("combobox", { name: "Marque", exact: true }).selectOption("▲");
+        await page.locator("#symbol-description").getByText("Symbole candidat original, non testé. Triangle à l’intérieur d’un cadre.").waitFor();
+        await page.getByText(/Consultable dans un navigateur/).waitFor();
+        const modes = ["en", "zh-Hans", "bilingual", "fr"];
+        for (const path of ["/book.html", "/dictionary.html", "/collanguage.html", "/semantic-mapper.html"]) {
+            await page.goto(base + path + "?ui=fr");
+            for (const width of [320, 390, 1280]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path);
+            }
+        }
+        for (const mode of modes) {
+            await page.goto(base + "/space-language.html?ui=" + mode);
+            assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
+            for (const width of [320, 390, 1280]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false });
+    try {
+        await fallback.goto(base + "/book.html?ui=fr");
+        await fallback.getByText(/La recherche et la comparaison interactives nécessitent JavaScript/).waitFor();
+        assert.equal(await fallback.getByRole("button", { name: "Français", exact: true }).count(), 0);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: French interface, keyboard, four modes, persistence, original research, Explorer, Dictionary, Mapper, Space lab and no-script.");
 }
 
 async function verifySpaceLanguageNavigation(browser, base) {
@@ -1623,7 +1823,9 @@ async function run() {
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
     await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
     await withoutScripts.locator("#community").getByText(/Agreeing to take part does not mean agreeing to public sharing/).waitFor();
-    assert.equal(await withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]').count(), 2);
+    const fixedHeritageCharts = withoutScripts.locator('#heritage a[href^="https://www.unicode.org/Public/17.0.0/charts/PDF/"]');
+    assert.deepEqual(await fixedHeritageCharts.evaluateAll(links => links.map(link => new URL(link.href).pathname.split("/").at(-1))),
+        ["U13000.pdf", "U12000.pdf", "U14400.pdf"]);
     await withoutScripts.getByText(/If the controls are unavailable/).waitFor();
     assert.equal(await withoutScripts.getByRole("combobox").count(), 0);
     await withoutScripts.goto(base + "/search.html?ui=zh-Hans");
@@ -1659,6 +1861,8 @@ async function run() {
     await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
+    await verifyFrenchReader(browser, base);
+    await verifyReaderAppearance(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);

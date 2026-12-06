@@ -78,6 +78,8 @@
     const params = new URLSearchParams({q: String(query ?? "")});
     const language = globalThis.UnilanguageInterface?.language;
     if (language) params.set("ui", language);
+    const theme = globalThis.UnilanguageInterface?.themeParameter;
+    if (theme) params.set("theme", theme);
     if (identity.domain) params.set("domain", identity.domain);
     if (identity.candidateId) params.set("candidateId", identity.candidateId);
     if (identity.legacyId) params.set("legacyId", identity.legacyId);

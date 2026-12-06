@@ -49,10 +49,15 @@ async function checkNavigation(browser, origin) {
         await page.goto(origin + "/app?ui=en");
         assert.equal(new URL(page.url()).pathname, "/app/");
         await selected(page, "en");
-        for (const mode of ["zh-Hans", "bilingual", "en"]) {
+        for (const mode of ["zh-Hans", "bilingual", "en", "fr"]) {
             await page.locator('button[data-reader-language="' + mode + '"]').click();
             await page.reload();
             await selected(page, mode);
+            if (mode === "fr") {
+                await page.getByRole("heading", { name: "Rechercher", exact: true }).waitFor();
+                await page.getByRole("heading", { name: "Ajouter à l’écran d’accueil" }).waitFor();
+                assert.match(await page.locator("#app-connection").innerText(), /connexion Internet/);
+            }
             for (const width of [320, 390, 1280]) {
                 await page.setViewportSize({ width, height: 844 });
                 assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]), [width, width]);
@@ -65,7 +70,7 @@ async function checkNavigation(browser, origin) {
             await page.keyboard.press("Enter");
             await page.waitForURL("**/dictionary?ui=" + mode);
             assert.equal(await page.evaluate(() => navigator.serviceWorker.controller), null);
-            await page.getByRole("button", { name: /Reading navigation|阅读导航/ }).click();
+            await page.getByRole("button", { name: /Reading navigation|阅读导航|Navigation de lecture/ }).click();
             await page.locator('.reader-navigation a[href*="/app/?"]').click();
             await page.waitForURL("**/app/?ui=" + mode);
             const vocabulary = page.locator('a[href*="/collanguage?"]');
@@ -83,7 +88,7 @@ async function checkNavigation(browser, origin) {
         await page.locator('[data-reader-language="zh-Hans"]').click();
         await page.goto(origin + "/app/");
         await selected(page, "zh-Hans");
-        console.log("PASS: clean links, same-window dictionary and vocabulary, real search result, route back, three modes, keyboard focus, 320/390/1280 width and relaunch.");
+        console.log("PASS: clean links, same-window dictionary and vocabulary, real search result, route back, four modes, keyboard focus, 320/390/1280 width and relaunch.");
     } finally {
         await context.close();
     }
@@ -96,11 +101,20 @@ async function checkNavigation(browser, origin) {
         const page = await blocked.newPage();
         await page.goto(origin + "/app/");
         await selected(page, "bilingual");
-        await page.locator('[data-reader-language="zh-Hans"]').click();
+        await page.locator('[data-reader-language="fr"]').click();
+        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("warm");
         await page.locator('a[href*="/dictionary?"]').click();
         await page.reload();
-        await selected(page, "zh-Hans");
-        assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
+        await selected(page, "fr");
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "fr");
+        assert.equal(new URL(page.url()).searchParams.get("theme"), "warm");
+        await page.goBack();
+        await page.locator("#app-query").fill("sky");
+        await page.locator("#app-query").press("Enter");
+        await page.locator("#mapperResult").waitFor();
+        assert.equal(new URL(page.url()).searchParams.get("theme"), "warm");
+        await page.reload();
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "warm");
         console.log("PASS: URL preserves language across navigation and reload with storage blocked.");
     } finally {
         await blocked.close();
@@ -144,6 +158,14 @@ async function checkInstallAndOffline(origin) {
         await selected(page, "zh-Hans");
         await page.locator("#app-connection[data-offline]").waitFor();
         assert.match(await page.locator("#app-connection").innerText(), /当前离线/);
+        await page.getByRole("button", { name: "Français", exact: true }).click();
+        await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("abstract");
+        await page.reload();
+        await selected(page, "fr");
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "abstract");
+        await page.locator("#app-connection").getByText(/Vous êtes hors ligne/).waitFor();
+        await page.getByRole("button", { name: "简体中文", exact: true }).click();
+        assert.equal(await page.getByRole("combobox", { name: "外观", exact: true }).inputValue(), "abstract");
         await page.locator('a[href*="/dictionary?"]').click();
         assert.equal(new URL(page.url()).pathname, "/app/");
         const outside = await context.newPage();

@@ -3,15 +3,21 @@
 
   const buttons = document.querySelectorAll("[data-reader-language]");
   const picker = document.querySelector(".reader-language");
+  const appearance = document.querySelector("[data-reader-theme-picker]");
   const root = document.documentElement;
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
   const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
   const readerRoutes = null;
+  const frenchPhrases = {};
   const citationDestinations = {};
   const citationNotices = {};
-  const validLanguages = new Set(["bilingual", "en", "zh-Hans"]);
+  const validLanguages = new Set(["bilingual", "en", "zh-Hans", "fr"]);
   const preferenceKey = "unilanguage-reader-language";
+  const validThemes = new Set(["navy", "light", "warm", "abstract"]);
+  const themeKey = "unilanguage-reader-theme";
+  const defaultTheme = "navy";
   let language;
+  let theme;
 
   function normalize(mode) {
     return mode === "zh" ? "zh-Hans" : mode;
@@ -29,7 +35,37 @@
     return "bilingual";
   }
 
-  function text(en, zh) {
+  function themePreference() {
+    const requested = new URL(location.href).searchParams.get("theme");
+    if (validThemes.has(requested)) return requested;
+    try {
+      const saved = localStorage.getItem(themeKey);
+      if (validThemes.has(saved)) return saved;
+    } catch {
+      // The URL carries the preference when storage is unavailable.
+    }
+    return defaultTheme;
+  }
+
+  function themeParameter() {
+    return theme !== defaultTheme || new URL(location.href).searchParams.has("theme") ? theme : null;
+  }
+
+  function applyTheme() {
+    root.dataset.readerTheme = theme;
+    if (appearance) {
+      appearance.value = theme;
+      appearance.closest("label").hidden = false;
+    }
+    document.dispatchEvent(new Event("reader-theme-change"));
+  }
+
+  function french(en) {
+    return Object.hasOwn(frenchPhrases, en) ? frenchPhrases[en] : undefined;
+  }
+
+  function text(en, zh, fr) {
+    if (language === "fr") return fr ?? french(en) ?? en;
     if (language === "zh-Hans") return zh;
     if (language === "en" || en === zh) return en;
     return en + " · " + zh;
@@ -48,6 +84,9 @@
     const readerPage = readerRoutes?.has(target.pathname) ?? target.pathname.endsWith(".html");
     if (!readerPage) return href;
     target.searchParams.set("ui", language);
+    const chosenTheme = themeParameter();
+    if (chosenTheme) target.searchParams.set("theme", chosenTheme);
+    else target.searchParams.delete("theme");
     return target.href;
   }
 
@@ -85,7 +124,12 @@
 
   function updateTranslatedText(element) {
     const { readerEn: en, readerZh: zh } = element.dataset;
-    const label = text(en, zh);
+    const titleSuffix = element.matches("title") ? en.match(/^(.*?)( [|·] Unilanguage)$/) : null;
+    const translatedTitle = titleSuffix && (french(titleSuffix[1]) ||
+      (titleSuffix[1].endsWith(" · Language Book") &&
+        titleSuffix[1].slice(0, -"Language Book".length) + french("Language Book")));
+    const fr = element.dataset.readerFr || (translatedTitle ? translatedTitle + titleSuffix[2] : french(en));
+    const label = text(en, zh, fr);
     if (element.matches("input")) {
       element.placeholder = label;
     } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
@@ -104,16 +148,44 @@
     } else if (element.childElementCount || element.textContent !== label) {
       element.textContent = label;
     }
-    element.lang = root.lang;
+    element.lang = language === "fr" && !fr ? "en" : root.lang;
+  }
+
+  // Only explicitly localized reader copy participates. Unmatched source text is untouched.
+  function localizeFrench(root) {
+    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"]';
+    const elements = root.matches?.(selector) ? [root, ...root.querySelectorAll(selector)] : root.querySelectorAll(selector);
+    for (const element of elements) {
+      if (element.hasAttribute("data-reader-has-fr")) continue;
+      const inline = element.hasAttribute("data-reader-text");
+      const english = inline ? element.querySelector(':scope > [lang="en"]') : element;
+      if (!english || (!inline && english.childElementCount)) continue;
+      const key = english.textContent.trim().replace(/\s+/g, " ");
+      const translation = french(key);
+      if (!translation) continue;
+      const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
+      alternative.lang = "fr";
+      alternative.textContent = translation;
+      alternative.setAttribute("data-reader-fr-copy", "");
+      element.setAttribute("data-reader-has-fr", "");
+      if (inline) {
+        element.append(alternative);
+      } else {
+        const chinese = element.nextElementSibling;
+        if (chinese?.matches('[data-reader-copy][lang="zh-Hans"]')) chinese.setAttribute("data-reader-has-fr", "");
+        element.after(alternative);
+      }
+    }
   }
 
   function apply() {
     root.dataset.readerLanguage = language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
-    root.lang = language === "zh-Hans" ? "zh-Hans" : "en";
+    root.lang = language === "bilingual" ? "en" : language;
+    if (language === "fr") localizeFrench(document);
     translatedText.forEach(updateTranslatedText);
     for (const element of ariaLabels) {
-      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh));
+      element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh, element.dataset.readerAriaFr));
     }
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
@@ -124,9 +196,10 @@
 
   function recordUrl() {
     const url = new URL(location.href);
-    if (url.searchParams.get("ui") === language) return;
     url.searchParams.set("ui", language);
-    history.replaceState(history.state, "", url);
+    const chosenTheme = themeParameter();
+    if (chosenTheme) url.searchParams.set("theme", chosenTheme);
+    if (url.href !== location.href) history.replaceState(history.state, "", url);
   }
 
   function select(nextLanguage) {
@@ -159,28 +232,48 @@
   }
 
   // Mapper links and lookup history share the current reader preference.
-  window.UnilanguageInterface = { get language() { return language; }, url: readerUrl, text };
+  window.UnilanguageInterface = { get language() { return language; }, get themeParameter() { return themeParameter(); }, url: readerUrl, text };
   language = preference();
+  theme = themePreference();
   recordUrl();
+  applyTheme();
+  appearance?.addEventListener("change", () => {
+    if (!validThemes.has(appearance.value) || theme === appearance.value) return;
+    theme = appearance.value;
+    try {
+      localStorage.setItem(themeKey, theme);
+    } catch {
+      // The URL carries the theme for navigation and reload.
+    }
+    recordUrl();
+    applyTheme();
+    updateLinks(document);
+  });
   for (const button of buttons) {
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
   window.addEventListener("hashchange", revealFragment);
   function restore() {
     revealFragment();
-    const restored = preference();
-    if (language !== restored) {
-      language = restored;
-      apply();
-    }
+    const restoredLanguage = preference();
+    const restoredTheme = themePreference();
+    const languageChanged = language !== restoredLanguage;
+    const themeChanged = theme !== restoredTheme;
+    language = restoredLanguage;
+    theme = restoredTheme;
     recordUrl();
+    if (themeChanged) applyTheme();
+    if (languageChanged) apply();
+    else if (themeChanged) updateLinks(document);
   }
   window.addEventListener("pageshow", restore);
   window.addEventListener("popstate", restore);
   new MutationObserver((records) => {
     for (const record of records) {
       for (const node of record.addedNodes) {
-        if (node.nodeType === Node.ELEMENT_NODE) updateLinks(node);
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        updateLinks(node);
+        if (language === "fr") localizeFrench(node);
       }
     }
   }).observe(document.body, { childList: true, subtree: true });

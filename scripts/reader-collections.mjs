@@ -131,10 +131,10 @@ export function syncDictionaryAlphabet(entries, records, query) {
 }
 
 export function readerCollections(bilingual, escapeHtml) {
-  const text = (en, zh) => bilingual(en, zh);
+  const text = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
   const link = (href, en, zh) => '<a href="' + escapeHtml(href) + '">' + text(en, zh) + "</a>";
   const state = entry => text(...bookStates[entry.entry_status]);
-  const prose = (en, zh) => "<p>" + text(en, zh) + "</p>";
+  const prose = (en, zh, fr) => "<p>" + text(en, zh, fr) + "</p>";
   const heading = (level, en, zh) => "<h" + level + ">" + text(en, zh) + "</h" + level + ">";
   const sectionLink = (href, en, zh) => "<li>" + link(href, en, zh) + "</li>";
 
@@ -178,7 +178,7 @@ export function readerCollections(bilingual, escapeHtml) {
     '<p>' + authorName + ' · ' + text("Author vocabulary", "作者词汇集") + '</p>' +
     prose("Browse this author’s vocabulary entries in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集这位作者在语言书中的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
     '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
-    prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。") +
+    prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。", "Fiches dans le Livre des langues actuel : " + authorEntries.length + ".") +
     authorNavigation + authorCards + '</section>' +
     '<section class="section" id="author-candidates">' + heading(2, "Author-attributed candidates", "有明确作者归属的候选") +
     prose("There are no separately indexed production candidates with verified attribution to this author. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于这位作者的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
