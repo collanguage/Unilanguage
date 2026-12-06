@@ -236,7 +236,7 @@ export function applyReaderCollections(name, html, views) {
     const promotions = /<section class="(?:section|cards)">(?:(?!<section\b)[\s\S])*?<\/section>/g;
     html = html.replace(promotions, section =>
       /<h2>(?:Language Book · NEW|horizon ↔|ABHOR ↔|HORSE ·)/.test(section) ? "" : section);
-    return html.replace(/(<header class="hero">[\s\S]*?<\/header>)/, (_, hero) => hero + views.home);
+    return html.replace("<!-- home browse guide -->", marker => marker + views.home);
   }
   if (name === "dictionary.html") return html.replace('<div class="cards" id="dictionaryGrid"', opener => views.dictionaryIndex() + opener);
   if (name === "collanguage.html") return html.replace('<article data-collanguage-collection></article>',

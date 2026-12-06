@@ -498,6 +498,9 @@ async function verifyHomeIntroduction(browser, base) {
     };
     try {
         const intro = page.locator(".hero .home-introduction");
+        const guide = page.locator(".hero + .home-browse-guide");
+        const links = guide.getByRole("link");
+        const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             await page.goto(base + "/index.html?theme=" + theme + "&ui=bilingual");
             for (const mode of ["bilingual", "fr", "en", "zh-Hans"]) {
@@ -508,6 +511,19 @@ async function verifyHomeIntroduction(browser, base) {
                 const blackLabel = { bilingual: "Black · 黑色", fr: "Noir", en: "Black", "zh-Hans": "黑色" };
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
                 const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
+                assert.equal(await guide.getByRole("article").count(), 3);
+                assert.deepEqual(await guide.locator("h2 [lang]:visible").evaluateAll(parts =>
+                    parts.map(part => part.lang)), languages);
+                for (const paragraph of await guide.locator("article p").all()) {
+                    assert.deepEqual(await paragraph.locator("[lang]:visible").evaluateAll(parts =>
+                        parts.map(part => part.lang)), languages);
+                }
+                for (const [index, link] of (await links.all()).entries()) {
+                    const url = new URL(await link.getAttribute("href"), base);
+                    assert.equal(url.pathname, expectedRoutes[index]);
+                    assert.equal(url.searchParams.get("ui"), mode);
+                    assert.equal(url.searchParams.get("theme") ?? "navy", theme);
+                }
                 assert.deepEqual(await intro.locator(":scope > div:visible").evaluateAll(panels =>
                     panels.map(panel => panel.lang)), languages);
                 for (const lang of languages) {
@@ -524,6 +540,13 @@ async function verifyHomeIntroduction(browser, base) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
                     const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
+                    const layout = await guide.evaluate(section => {
+                        const { left, right, width } = section.getBoundingClientRect();
+                        return { left, right, width, columns: getComputedStyle(section.querySelector(".cards"))
+                            .gridTemplateColumns.split(/\s+/).length };
+                    });
+                    assert.equal(layout.columns, width >= 1280 ? 3 : 1);
+                    assert.ok(layout.width <= 1240 && Math.abs(layout.left - (width - layout.right)) <= 1);
                     assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
                 }
             }
@@ -534,12 +557,14 @@ async function verifyHomeIntroduction(browser, base) {
     const fallback = await browser.newPage({ javaScriptEnabled: false });
     try {
         await fallback.goto(base + "/index.html?ui=fr");
+        assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        assert.equal(await fallback.locator(".home-browse-guide").getByRole("link").count(), 3);
         assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
             panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction and browse guide in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {

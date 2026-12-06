@@ -60,6 +60,41 @@ function bilingual(english, chinese, renderText = escapeHtml, french) {
     renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
 }
 
+function homeBrowseGuide() {
+  const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+  const cards = [
+    ["book.html",
+      ["Language Book Explorer", "语言书浏览器", "Explorateur du Livre des langues"],
+      ["Search entries in the Language Book and compare meanings, proposed mappings and evidence side by side.",
+        "检索语言书已收录的词条，并排比较词义、拟议映射和证据。",
+        "Recherchez des entrées du livre des langues et comparez côte à côte les sens, les correspondances proposées et les éléments de preuve."]],
+    ["collanguage.html",
+      ["Collanguage", "通语", "Collanguage"],
+      ["Browse Jinkai Liu’s vocabulary collection from A to Z and read the original entries.",
+        "按 A–Z 浏览劉金凱署名的作者词汇集，阅读原词条。",
+        "Parcourez de A à Z la collection de vocabulaire signée Jinkai Liu et lisez les entrées originales."]],
+    ["semantic-mapper.html",
+      ["Semantic Mapper", "语义映射器", "Cartographe sémantique"],
+      ["Look up a recorded word form. See separate statuses for standard translations, proposed mappings, historical relationships and experiments. The Mapper distinguishes Language Book entries from unpublished records in the separate candidate collection.",
+        "输入已收录的词形，分别查看通用译义、拟议映射、历史关系和实验状态。映射器区分语言书词条与独立候选库中的未发表记录。",
+        "Saisissez une forme répertoriée pour consulter les statuts distincts de la traduction standard, des correspondances proposées, des liens historiques et des expériences. Le cartographe distingue les entrées du livre des langues des fiches inédites du corpus distinct des candidats."]],
+  ];
+  return `<section class="section home-browse-guide" aria-labelledby="home-browse-title">
+    <h2 id="home-browse-title">${copy(["Where to start", "从哪里开始", "Par où commencer ?"])}</h2>
+    <div class="cards home-browse-cards">
+      ${cards.map(([href, title, description]) => `<article class="card">
+        <h3><a href="${href}">${copy(title)}</a></h3>
+        <p>${copy(description)}</p>
+      </article>`).join("\n")}
+    </div>
+    <p class="small">${copy([
+      "These tools share some records. Inclusion alone does not establish a common origin.",
+      "这些入口共享部分资料。收录本身不能证明词语同源。",
+      "Ces outils partagent certaines fiches. Leur inclusion ne suffit pas à établir une origine commune.",
+    ])}</p>
+  </section>`;
+}
+
 function readerAppearance() {
   const options = [
     ["navy", "Deep blue (default)", "深蓝（默认）"],
@@ -255,6 +290,7 @@ export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
+  if (name === "index.html") html = html.replace("<!-- home browse guide -->", homeBrowseGuide);
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");

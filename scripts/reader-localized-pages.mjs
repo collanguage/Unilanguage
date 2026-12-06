@@ -32,12 +32,16 @@ const localizedFragments = {
       "        <p><a class=\"btn\" href=\"semantic-mapper.html\"><span data-reader-text><span lang=\"en\">Enter a word →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">输入一个词 →</span></span></a></p>\r\n",
     ],
     [
+      "      </header>\r\n      <section class=\"section\">\r\n",
+      "      </header>\r\n      <!-- home browse guide -->\r\n      <section class=\"section\">\r\n",
+    ],
+    [
       "        <h2>Knowledge System · 知识系统</h2>\r\n",
       "        <h2><span data-reader-text><span lang=\"en\">Knowledge System</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">知识系统</span></span></h2>\r\n",
     ],
     [
-      "            <h3>🔎 Semantic Mapper · 语义映射器</h3>\r\n            <p>Enter a word to inspect reviewed mappings, evidence and evaluation status.</p>\r\n            <p lang=\"zh-Hans\">输入一个词，查看已审核映射、证据与评估状态。</p>\r\n            <a href=\"semantic-mapper.html\">Enter a word · 输入一个词 →</a>\r\n",
-      "            <h3>🔎 <span data-reader-text><span lang=\"en\">Semantic Mapper</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">语义映射器</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Enter a word to inspect reviewed mappings, evidence and evaluation status.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>输入一个词，查看已审核映射、证据与评估状态。</p>\r\n            <a href=\"semantic-mapper.html\"><span data-reader-text><span lang=\"en\">Enter a word →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">输入一个词 →</span></span></a>\r\n",
+      "          <article class=\"card\">\r\n            <h3>🔎 Semantic Mapper · 语义映射器</h3>\r\n            <p>Enter a word to inspect reviewed mappings, evidence and evaluation status.</p>\r\n            <p lang=\"zh-Hans\">输入一个词，查看已审核映射、证据与评估状态。</p>\r\n            <a href=\"semantic-mapper.html\">Enter a word · 输入一个词 →</a>\r\n          </article>\r\n",
+      "",
     ],
     [
       "            <h3>📖 Language Book · 语言书</h3>\n            <p>Complete word entries and mapping evidence.</p>\r\n            <p lang=\"zh-Hans\">完整词条与映射证据。</p>\r\n            <a href=\"dictionary.html\">Explore · 进入 →</a>\n",
