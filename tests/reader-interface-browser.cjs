@@ -408,7 +408,7 @@ async function verifyMobileNavigation(browser, base) {
                 await toggle.focus();
                 await page.keyboard.press("Space");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-                assert.equal(await navigation.getByRole("link").count(), 8);
+                assert.equal(await navigation.getByRole("link").count(), 7);
                 assert.equal(await toggle.locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="en"]:visible').count(), mode === "zh-Hans" ? 0 : 1);
@@ -433,7 +433,7 @@ async function verifyMobileNavigation(browser, base) {
         }
         await page.setViewportSize({ width: 1280, height: 844 });
         assert.equal(await toggle.isVisible(), false);
-        assert.equal(await navigation.getByRole("link").count(), 8);
+        assert.equal(await navigation.getByRole("link").count(), 7);
 
         await page.route("**/collanguage.html?ui=bilingual&fixture=1", async route => {
             const response = await route.fetch();
@@ -465,13 +465,70 @@ async function verifyMobileNavigation(browser, base) {
     try {
         await fallback.goto(base + "/collanguage.html");
         assert.equal(await fallback.locator(".reader-navigation-toggle").isVisible(), false);
-        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 8);
+        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 7);
         await fallback.locator(".reader-navigation a[href='index.html']").click();
         await fallback.waitForURL("**/index.html");
     } finally {
         await fallback.close();
     }
     console.log("PASS: narrow navigation in three modes, keyboard and focus, URL persistence, desktop, localized text markup and no-script fallback.");
+}
+
+async function verifySpaceLanguageNavigation(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        const shared = page.locator("#reader-navigation-links");
+        const toggle = page.locator(".reader-navigation-toggle");
+        const contents = page.locator('nav[aria-labelledby="initiative-sections-nav"]');
+        for (const [mode, title] of [["en", "Space Language"], ["zh-Hans", "航太语言"], ["bilingual", "Space Language · 航太语言"]]) {
+            await page.goto(base + "/index.html?ui=" + mode);
+            await toggle.focus();
+            await page.keyboard.press("Enter");
+            const label = mode === "bilingual" ? /^Space Language\s*·?\s*航太语言$/ : title;
+            const space = shared.getByRole("link", { name: label, exact: true });
+            assert.equal(await space.count(), 1);
+            assert.equal(await shared.locator('a[href*="space-discussion"]').count(), 0);
+            await space.focus();
+            await page.keyboard.press("Enter");
+            await page.getByRole("heading", { name: mode === "bilingual" ? /Space Language.*航太语言/ : title, level: 1, exact: true }).waitFor();
+            await contents.waitFor();
+            assert.equal(await contents.getByRole("link").count(), 5);
+            for (const width of [320, 390, 1280]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.deepEqual(await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]), [width, width]);
+            }
+            await page.setViewportSize({ width: 390, height: 844 });
+            await contents.locator('a[href="#symbol-lab"]').click();
+            assert.equal(new URL(page.url()).hash, "#symbol-lab");
+            await contents.locator('a[href*="space-discussion"]').click();
+            await page.waitForURL("**/space-discussion.html?ui=" + mode);
+            await page.reload();
+            await page.locator('button[data-reader-language="' + mode + '"][aria-pressed="true"]').waitFor();
+            assert.equal(await shared.locator('a[aria-current="true"][href*="space-language"]').count(), 1);
+            assert.equal(await page.locator("form, [contenteditable]").count(), 0);
+            await toggle.click();
+            await shared.getByRole("link", { name: label, exact: true }).click();
+            await page.waitForURL("**/space-language.html?ui=" + mode);
+        }
+    } finally {
+        await page.close();
+    }
+
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
+    try {
+        await fallback.goto(base + "/index.html");
+        await fallback.locator(".reader-navigation").getByRole("link", { name: /Space Language.*航太语言/ }).click();
+        const contents = fallback.locator('nav[aria-labelledby="initiative-sections-nav"]');
+        assert.equal(await contents.getByRole("link").count(), 5);
+        await contents.locator('a[href="#heritage"]').click();
+        await fallback.locator("#heritage").getByRole("heading", { name: /Symbol Heritage Registry.*符号遗产登记库/ }).waitFor();
+        await contents.locator('a[href="space-discussion.html"]').focus();
+        await fallback.keyboard.press("Enter");
+        await fallback.getByText(/目前尚未收录社区词汇建议/).waitFor();
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
 }
 
 async function verifyReaderModes(browser, base) {
@@ -737,16 +794,16 @@ async function run() {
     assert.equal(await chinese.getAttribute("aria-pressed"), "true");
     assert.equal(new URL(page.url()).searchParams.get("legacyId"), result.searchParams.get("legacyId"));
 
-    await navigation.getByRole("link", { name: "航天共通语言计划", exact: true }).click();
+    await navigation.getByRole("link", { name: "航太语言", exact: true }).click();
     const english = navigation.getByRole("button", { name: "English" });
     const relation = page.locator("#symbol-relation");
     const mark = page.locator("#symbol-mark");
     const status = page.getByRole("status");
     await page.getByRole("heading", { name: "航天共通语言计划", exact: true }).waitFor();
     await page.getByRole("navigation", { name: "相关资源", exact: true }).waitFor();
-    const contents = page.getByRole("navigation", { name: "计划页面目录", exact: true });
+    const contents = page.getByRole("navigation", { name: "航太语言栏目", exact: true });
     await contents.getByRole("link", { name: "共同研究与讨论", exact: true }).waitFor();
-    assert.match(await page.title(), /^航天共通语言计划/);
+    assert.match(await page.title(), /^航太语言/);
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
     const chineseRelation = page.getByRole("combobox", { name: "拟表达的关系", exact: true });
     await chineseRelation.selectOption("inside");
@@ -785,7 +842,7 @@ async function run() {
     await english.click();
     assert.match(await status.innerText(), /^Preview unavailable/);
     assert.doesNotMatch(await status.innerText(), /无法显示预览/);
-    await page.getByRole("navigation", { name: "Initiative sections", exact: true }).waitFor();
+    await page.getByRole("navigation", { name: "Space Language sections", exact: true }).waitFor();
     await page.getByRole("combobox", { name: "Proposed relation", exact: true }).selectOption("inside");
     assert.equal(await mark.inputValue(), "▲");
     assert.match(await status.innerText(), /Triangle inside a frame/);
@@ -1360,7 +1417,9 @@ async function run() {
     assert.equal(await methods.locator("[data-index-candidate]").count(), 54);
     assert.equal(await methods.locator("[data-index-entry]").count(), 42);
     await methods.locator(".reader-navigation-toggle").click();
-    await methods.locator(".reader-navigation").getByRole("link", { name: "航天语言讨论版", exact: true }).click();
+    await methods.locator(".reader-navigation").getByRole("link", { name: "航太语言", exact: true }).click();
+    await methods.getByRole("navigation", { name: "航太语言栏目" })
+      .getByRole("link", { name: "航天语言讨论版", exact: true }).click();
     await methods.getByRole("heading", { name: "航天语言讨论版", exact: true }).waitFor();
     await methods.getByText("目前尚未收录社区词汇建议。", { exact: false }).waitFor();
     assert.equal(await methods.locator("form, [contenteditable]").count(), 0);
@@ -1395,7 +1454,8 @@ async function run() {
     await withoutScripts.locator(".reader-guide").getByText("探索 Unilanguage", { exact: true }).waitFor();
     assert.equal(await withoutScripts.getByRole("button", { name: "简体中文" }).count(), 0);
     await withoutScripts.goto(base + "/space-language.html?ui=zh-Hans");
-    await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/ }).waitFor();
+    await withoutScripts.getByRole("heading", { name: /Space Language.*航太语言/, level: 1 }).waitFor();
+    await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/, level: 2 }).waitFor();
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
     await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
     await withoutScripts.locator("#community").getByText(/Agreeing to take part does not mean agreeing to public sharing/).waitFor();
@@ -1434,6 +1494,7 @@ async function run() {
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
+    await verifySpaceLanguageNavigation(browser, base);
     await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();

@@ -38,10 +38,9 @@ const destinations = [
   ["index.html", "Home", "首页"],
   ["book.html", "Language Book Explorer", "语言书浏览器"],
   ["collanguage.html", "Collanguage", "通语"],
-  ["space-discussion.html", "Space Language Discussion", "航天语言讨论版"],
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
-  ["space-language.html", "Space Language Initiative", "航天共通语言计划"],
+  ["space-language.html", "Space Language", "航太语言"],
   ["app/", "App", "应用"],
 ];
 const bookScope = [
@@ -244,7 +243,8 @@ export function integrateSiteInterface(name, html) {
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
   const base = prefix ? prefix + "/" : "";
   const links = destinations.map(([href, en, zh]) => {
-    const current = href === name ? ' aria-current="page"' : "";
+    const current = href === name ? ' aria-current="page"' :
+      name === "space-discussion.html" && href === "space-language.html" ? ' aria-current="true"' : "";
     return '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh) + '</a>';
   });
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
@@ -347,12 +347,6 @@ export function integrateSiteInterface(name, html) {
   if (heading && !edition) {
     output = output.replace("<h1>" + heading[0] + "</h1>", () => "<h1>" +
       bilingual(heading[0].replace("&amp;", "&"), heading[1]) + "</h1>");
-  }
-  if (name === "space-language.html") {
-    output = output.replace('<section class="book-section panel" id="heritage">',
-      () => '<p class="reader-collection-links"><a href="space-discussion.html">' +
-        bilingual("Open the Space Language Discussion index", "打开航天语言讨论版") + '</a></p>' +
-        '<section class="book-section panel" id="heritage">');
   }
   if (name === "graph.html") {
     output = output.replace("<p>Knowledge Graph</p>", () => "<p>" + bilingual("Knowledge Graph", "知识图谱") + "</p>");

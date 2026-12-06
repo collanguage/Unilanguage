@@ -710,3 +710,21 @@ test("UNIVERSE keeps blocked URLs in the archive and scopes readable citations i
   assert.doesNotMatch(reading, /href="https:\/\/ctext\.org\//);
   assert.equal((archived.match(/href="https:\/\/ctext\.org\//g) || []).length, 3);
 });
+
+test("Space Language unifies reader navigation and retains the individual sections and discussion route", async () => {
+  const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+  const page = route => integrateSiteInterface(route, readFileSync(join(__dirname, "..", route), "utf8"));
+  for (const route of ["index.html", "space-language.html", "space-discussion.html", "words/sky.html"]) {
+    const nav = page(route).match(/<div id="reader-navigation-links"[^>]*>([\s\S]*?)<\/div>/)[1];
+    assert.equal((nav.match(/href="(?:\.\.\/)?space-language\.html"/g) || []).length, 1);
+    assert.match(nav, />Space Language<\/span>.*>航太语言<\/span>/);
+    assert.doesNotMatch(nav, /space-discussion\.html|Space Language Initiative/);
+    if (route === "space-language.html") assert.match(nav, /href="space-language\.html" aria-current="page"/);
+    if (route === "space-discussion.html") assert.match(nav, /href="space-language\.html" aria-current="true"/);
+  }
+
+  const contents = page("space-language.html").match(/<nav[^>]*aria-labelledby="initiative-sections-nav"[^>]*>([\s\S]*?)<\/nav>/)[1];
+  assert.deepEqual([...contents.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
+    ["#initiative", "#symbol-lab", "#community", "space-discussion.html", "#heritage"]);
+  assert.match(page("space-discussion.html"), /目前尚未收录社区词汇建议/);
+});
