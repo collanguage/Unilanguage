@@ -495,18 +495,22 @@ async function verifySpaceLanguageNavigation(browser, base) {
         const shared = page.locator("#reader-navigation-links");
         const toggle = page.locator(".reader-navigation-toggle");
         const contents = page.locator('nav[aria-labelledby="initiative-sections-nav"]');
-        for (const [mode, title] of [["en", "Space Language"], ["zh-Hans", "航太语言"], ["bilingual", "Space Language · 航太语言"]]) {
+        for (const [mode, title] of [["en", "Space Language"], ["zh-Hans", "航天语言"], ["bilingual", "Space Language · 航天语言"]]) {
             await page.goto(base + "/index.html?ui=" + mode);
             await toggle.focus();
             await page.keyboard.press("Enter");
-            const label = mode === "bilingual" ? /^Space Language\s*·?\s*航太语言$/ : title;
+            const label = mode === "bilingual" ? /^Space Language\s*·?\s*航天语言$/ : title;
             const space = shared.getByRole("link", { name: label, exact: true });
             assert.equal(await space.count(), 1);
             assert.equal(await shared.locator('a[href*="space-discussion"]').count(), 0);
             await space.focus();
             await page.keyboard.press("Enter");
-            await page.getByRole("heading", { name: mode === "bilingual" ? /Space Language.*航太语言/ : title, level: 1, exact: true }).waitFor();
-            await contents.waitFor();
+            await page.getByRole("heading", { name: mode === "bilingual" ? /Space Language.*航天语言/ : title, level: 1, exact: true }).waitFor();
+            assert.equal(await page.title(), mode === "bilingual"
+                ? "Space Language | Unilanguage · 航天语言 | Unilanguage" : title + " | Unilanguage");
+            const contentsName = mode === "en" ? "Space Language sections"
+                : mode === "zh-Hans" ? "航天语言栏目" : /Space Language sections.*航天语言栏目/;
+            await page.getByRole("navigation", { name: contentsName, exact: true }).waitFor();
             assert.equal(await contents.getByRole("link").count(), 5);
             for (const width of [320, 390, 1280]) {
                 await page.setViewportSize({ width, height: 844 });
@@ -532,8 +536,10 @@ async function verifySpaceLanguageNavigation(browser, base) {
     const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
     try {
         await fallback.goto(base + "/index.html");
-        await fallback.locator(".reader-navigation").getByRole("link", { name: /Space Language.*航太语言/ }).click();
-        const contents = fallback.locator('nav[aria-labelledby="initiative-sections-nav"]');
+        await fallback.locator(".reader-navigation").getByRole("link", { name: /Space Language.*航天语言/ }).click();
+        await fallback.getByRole("heading", { name: /Space Language.*航天语言/, level: 1 }).waitFor();
+        assert.equal(await fallback.title(), "Space Language · 航天语言 | Unilanguage");
+        const contents = fallback.getByRole("navigation", { name: /Space Language sections.*航天语言栏目/ });
         assert.equal(await contents.getByRole("link").count(), 5);
         await contents.locator('a[href="#heritage"]').click();
         await fallback.locator("#heritage").getByRole("heading", { name: /Symbol Heritage Registry.*符号遗产登记库/ }).waitFor();
@@ -809,16 +815,16 @@ async function run() {
     assert.equal(await chinese.getAttribute("aria-pressed"), "true");
     assert.equal(new URL(page.url()).searchParams.get("legacyId"), result.searchParams.get("legacyId"));
 
-    await navigation.getByRole("link", { name: "航太语言", exact: true }).click();
+    await navigation.getByRole("link", { name: "航天语言", exact: true }).click();
     const english = navigation.getByRole("button", { name: "English" });
     const relation = page.locator("#symbol-relation");
     const mark = page.locator("#symbol-mark");
     const status = page.getByRole("status");
     await page.getByRole("heading", { name: "航天共通语言计划", exact: true }).waitFor();
     await page.getByRole("navigation", { name: "相关资源", exact: true }).waitFor();
-    const contents = page.getByRole("navigation", { name: "航太语言栏目", exact: true });
+    const contents = page.getByRole("navigation", { name: "航天语言栏目", exact: true });
     await contents.getByRole("link", { name: "共同研究与讨论", exact: true }).waitFor();
-    assert.match(await page.title(), /^航太语言/);
+    assert.match(await page.title(), /^航天语言/);
     assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
     const chineseRelation = page.getByRole("combobox", { name: "拟表达的关系", exact: true });
     await chineseRelation.selectOption("inside");
@@ -1432,8 +1438,8 @@ async function run() {
     assert.equal(await methods.locator("[data-index-candidate]").count(), 54);
     assert.equal(await methods.locator("[data-index-entry]").count(), 42);
     await methods.locator(".reader-navigation-toggle").click();
-    await methods.locator(".reader-navigation").getByRole("link", { name: "航太语言", exact: true }).click();
-    await methods.getByRole("navigation", { name: "航太语言栏目" })
+    await methods.locator(".reader-navigation").getByRole("link", { name: "航天语言", exact: true }).click();
+    await methods.getByRole("navigation", { name: "航天语言栏目" })
       .getByRole("link", { name: "航天语言讨论版", exact: true }).click();
     await methods.getByRole("heading", { name: "航天语言讨论版", exact: true }).waitFor();
     await methods.getByText("目前尚未收录社区词汇建议。", { exact: false }).waitFor();
@@ -1469,7 +1475,7 @@ async function run() {
     await withoutScripts.locator(".reader-guide").getByText("探索 Unilanguage", { exact: true }).waitFor();
     assert.equal(await withoutScripts.getByRole("button", { name: "简体中文" }).count(), 0);
     await withoutScripts.goto(base + "/space-language.html?ui=zh-Hans");
-    await withoutScripts.getByRole("heading", { name: /Space Language.*航太语言/, level: 1 }).waitFor();
+    await withoutScripts.getByRole("heading", { name: /Space Language.*航天语言/, level: 1 }).waitFor();
     await withoutScripts.getByRole("heading", { name: /Space Language Initiative.*航天共通语言计划/, level: 2 }).waitFor();
     await withoutScripts.getByText(/如果无法使用控件/).waitFor();
     await withoutScripts.locator("#community").getByText(/同意参加练习不等于同意公开分享/).waitFor();
