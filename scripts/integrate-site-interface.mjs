@@ -114,6 +114,28 @@ function repairCitationLinks(html) {
     });
 }
 
+export function integrateReaderRoutes(source, publishedFiles) {
+  const marker = "const readerRoutes = null;";
+  if (!source.includes(marker)) throw new Error("Reader route marker changed");
+  const files = new Set(publishedFiles.map(name => "/" + name));
+  const routes = new Set();
+  for (const file of files) {
+    if (!file.endsWith(".html")) continue;
+    const clean = file.slice(0, -".html".length);
+    const aliases = [clean, clean + "/"];
+    if (file.endsWith("/index.html")) {
+      const directory = file.slice(0, -"index.html".length);
+      aliases.push(directory, directory.replace(/\/$/, "") || "/");
+    }
+    routes.add(file);
+    // A real asset at an alias takes precedence over the clean HTML route.
+    for (const alias of aliases) {
+      if (!files.has(alias)) routes.add(alias);
+    }
+  }
+  return source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");");
+}
+
 export function integrateCitationDestinations(source) {
   // The same map and notes cover static pages and links rendered from frozen data.
   for (const [name, values] of Object.entries({ citationDestinations, citationNotices })) {

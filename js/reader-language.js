@@ -6,6 +6,7 @@
   const root = document.documentElement;
   const translatedText = document.querySelectorAll("[data-reader-en][data-reader-zh]");
   const ariaLabels = document.querySelectorAll("[data-reader-aria-en][data-reader-aria-zh]");
+  const readerRoutes = null;
   const citationDestinations = {};
   const citationNotices = {};
   const validLanguages = new Set(["bilingual", "en", "zh-Hans"]);
@@ -43,7 +44,9 @@
       return href;
     }
     if (Object.hasOwn(citationDestinations, target.href)) return citationDestinations[target.href];
-    if (!language || target.origin !== location.origin || !target.pathname.endsWith(".html")) return href;
+    if (!language || target.origin !== location.origin) return href;
+    const readerPage = readerRoutes?.has(target.pathname) ?? target.pathname.endsWith(".html");
+    if (!readerPage) return href;
     target.searchParams.set("ui", language);
     return target.href;
   }
