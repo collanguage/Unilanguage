@@ -7,7 +7,7 @@ const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright");
 
 const dist = path.resolve(__dirname, "../dist");
-const mime = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json" };
+const mime = { ".html": "text/html", ".css": "text/css", ".js": "application/javascript", ".json": "application/json", ".woff2": "font/woff2" };
 const server = http.createServer(async (req, res) => {
   try {
     const base = "http://127.0.0.1";
@@ -550,6 +550,60 @@ async function verifySpaceLanguageNavigation(browser, base) {
         await fallback.close();
     }
     console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
+}
+
+async function verifyYiHeritage(browser, base) {
+    const labels = {
+        en: "Yi script",
+        "zh-Hans": "彝族文字（彝文）",
+        bilingual: /Yi script.*彝族文字（彝文）/,
+    };
+    for (const javaScriptEnabled of [true, false]) {
+        const page = await browser.newPage({ javaScriptEnabled, viewport: { width: 390, height: 844 } });
+        try {
+            const cdp = await page.context().newCDPSession(page);
+            await cdp.send("DOM.enable");
+            await cdp.send("CSS.enable");
+            for (const mode of javaScriptEnabled ? Object.keys(labels) : ["bilingual"]) {
+                const fontResponse = page.waitForResponse(response =>
+                    response.url() === base + "/fonts/yi-heritage-samples.woff2" && response.ok());
+                await page.goto(base + "/space-language.html?ui=" + mode + "#heritage-yi");
+                const article = page.locator("#heritage-yi");
+                await article.getByRole("heading", { name: labels[mode], exact: true }).waitFor();
+                assert.deepEqual(await article.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
+                assert.deepEqual(await article.locator(".yi-samples code").allTextContents(), ["U+A000", "U+A001", "U+A002"]);
+                assert.deepEqual(await article.locator(".yi-samples [lang=en]").allTextContents(),
+                    ["YI SYLLABLE IT", "YI SYLLABLE IX", "YI SYLLABLE I"]);
+                for (const url of [
+                    "https://www.unicode.org/charts/PDF/UA000.pdf",
+                    "https://www.unicode.org/charts/PDF/UA490.pdf",
+                    "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/",
+                ]) {
+                    await article.locator('a[href="' + url + '"]').waitFor();
+                }
+                assert.equal(await article.getByText(/do not represent all Yi language varieties/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/不能代表所有彝语变体/).isVisible(), mode !== "en");
+                assert.equal(await article.getByText(/Design reference proposal · Jinkai Liu/).isVisible(), mode !== "zh-Hans");
+                assert.equal(await article.getByText(/设计参考提案 · 劉金凱/).isVisible(), mode !== "en");
+                await fontResponse;
+                await page.evaluate(() => document.fonts.ready.then(() => undefined));
+                const { root } = await cdp.send("DOM.getDocument");
+                const { nodeIds } = await cdp.send("DOM.querySelectorAll", { nodeId: root.nodeId, selector: "#heritage-yi .yi-glyph" });
+                assert.equal(nodeIds.length, 3);
+                for (const nodeId of nodeIds) {
+                    const { fonts } = await cdp.send("CSS.getPlatformFontsForNode", { nodeId });
+                    assert.ok(fonts.some(font => font.isCustomFont && font.familyName === "Yi Heritage Samples" && font.glyphCount === 1));
+                }
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                }
+            }
+        } finally {
+            await page.close();
+        }
+    }
+    console.log("PASS: Yi heritage in three modes and without scripts, Unicode sources and code points, three rendered local glyphs and 320/390/1280px.");
 }
 
 async function verifyReaderModes(browser, base) {
@@ -1516,6 +1570,7 @@ async function run() {
     await verifyAuthorCards(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
+    await verifyYiHeritage(browser, base);
     await verifyReaderModes(browser, base);
   } finally {
     if (browser) await browser.close();
