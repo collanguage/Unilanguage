@@ -651,16 +651,19 @@ async function verifyHistoricalHeritage(browser, base) {
                     assert.deepEqual(await card.locator("a").evaluateAll(links => links.map(a => a.href)), record.urls);
                     if (!record.glyph) {
                         const statuses = [
-                            ["Article text verified", "已核验文章正文"],
+                            ["Article text verified on the independent cultural platform", "已在民间文化平台核验文章正文"],
                             ["Original: cloud connection blocked", "原公告：云端连接受限"],
                             ["Indexed notice text was readable", "已核对公告索引正文"],
-                            ["The journal abstract was readable", "已通过网页索引核对期刊摘要"],
+                            ["Readable in a browser", "浏览器可读"],
+                            ["The automated cloud request returned 403", "云端自动请求返回 403"],
                         ];
                         for (const [en, zh] of statuses) {
                             assert.equal(await card.getByText(new RegExp(en)).isVisible(), mode !== "zh-Hans");
                             assert.equal(await card.getByText(new RegExp(zh)).isVisible(), mode !== "en");
                         }
                         assert.equal(await card.locator("li").count(), 3);
+                        assert.equal(await card.getByText(/credited to the Yunnan Provincial Ethnic Languages Office/).isVisible(), mode !== "zh-Hans");
+                        assert.equal(await card.getByText(/彝族人网刊载，署名云南省民语委办公室/).isVisible(), mode !== "en");
                         continue;
                     }
                     assert.deepEqual(await card.locator("code").allTextContents(), record.points);
