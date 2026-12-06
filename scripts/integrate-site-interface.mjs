@@ -55,7 +55,7 @@ function escapeHtml(value) {
 }
 
 function bilingual(english, chinese, renderText = escapeHtml, french) {
-  return '<span data-reader-text><span lang="en">' + renderText(english) +
+  return '<span data-reader-text' + (french ? ' data-reader-has-fr' : '') + '><span lang="en">' + renderText(english) +
     '</span><span class="reader-separator"> · </span><span lang="zh-Hans">' +
     renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
 }
@@ -92,6 +92,56 @@ function homeBrowseGuide() {
       "这些入口共享部分资料。收录本身不能证明词语同源。",
       "Ces outils partagent certaines fiches. Leur inclusion ne suffit pas à établir une origine commune.",
     ])}</p>
+  </section>`;
+}
+
+function homeParticipation() {
+  const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+  const topics = [
+    [["Vocabulary", "词汇与词条", "Vocabulaire et entrées"], [
+      "For the dictionary, Language Book Explorer and Semantic Mapper, readers could suggest new words, report errors or add evidence for review before inclusion.",
+      "词典、语言书浏览器和语义映射器拟接受新词建议、纠错和证据补充，经审核后决定是否收录。",
+      "Pour le dictionnaire, l’explorateur et le cartographe, il serait possible de proposer des mots, de signaler des erreurs ou d’apporter des preuves examinées avant toute inclusion.",
+    ]],
+    [["Space language", "航天语言", "Langage spatial"], [
+      "The Space Language Initiative and its discussion page could welcome designs for symbols and writing systems, and discussion of how they are understood.",
+      "航天语言计划及讨论版拟开放符号和文字设计建议，并讨论不同读者如何理解这些设计。",
+      "L’initiative de langage spatial et sa page de discussion pourraient accueillir des propositions de symboles et de systèmes d’écriture, ainsi que des échanges sur leur interprétation.",
+    ]],
+    [["Research", "研究", "Recherche"], [
+      "For the Protocol Book, Hypothesis Lab and other research pages, readers could supply sources, challenge claims or suggest tests. Changes would be documented.",
+      "协议书、假说实验室等研究页拟接受来源补充、质疑和检验建议，并保留修改记录。",
+      "Pour le Livre des protocoles, le Laboratoire d’hypothèses et les autres pages de recherche, il serait possible d’ajouter des sources, de contester des affirmations ou de proposer des tests. Les modifications seraient consignées.",
+    ]],
+    [["Collanguage", "通语", "Collanguage"], [
+      "Feedback on Jinkai Liu’s author collection is welcome in principle. The original entries would keep their original author credit.",
+      "通语仍是劉金凱的作者词汇集。欢迎日后提供反馈，原词条保留原作者署名。",
+      "Les retours sur la collection de Jinkai Liu seraient les bienvenus. Les entrées originales conserveraient leur attribution à l’auteur.",
+    ]],
+  ];
+  return `<section class="section home-participation" aria-labelledby="home-participation-title">
+    <h2 id="home-participation-title">${copy(["How to contribute", "如何参与", "Comment contribuer ?"])}</h2>
+    <p class="home-participation-status">${copy([
+      "Online submissions and comments are not open. You cannot edit pages or submit material directly on this site. The topics below describe planned ways to contribute.",
+      "本站尚未开放在线投稿或评论，也无法直接在线编辑页面或提交资料。以下是拟开放的参与方式。",
+      "Les contributions et les commentaires en ligne ne sont pas ouverts. Vous ne pouvez ni modifier les pages ni soumettre du contenu sur ce site. Voici les formes de participation envisagées.",
+    ])}</p>
+    <div class="cards">
+      ${topics.map(([title, description]) => `<article class="card">
+        <h3>${copy(title)}</h3>
+        <p>${copy(description)}</p>
+      </article>`).join("\n")}
+    </div>
+    <p>${copy([
+      "Future public contributions would be reviewed before publication. Sources and contributor credits would be retained according to each contributor’s preference. Anonymous or pseudonymous credit is welcome. Please keep sensitive personal information private.",
+      "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
+      "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
+    ])}</p>
+    <p><a href="space-language.html#community">${copy([
+      "Try the offline space-language exercise",
+      "试做航天语言离线练习",
+      "Essayer l’exercice de langage spatial hors ligne",
+    ])}</a></p>
   </section>`;
 }
 
@@ -290,7 +340,7 @@ export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
-  if (name === "index.html") html = html.replace("<!-- home browse guide -->", homeBrowseGuide);
+  if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeParticipation());
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");

@@ -499,6 +499,7 @@ async function verifyHomeIntroduction(browser, base) {
     try {
         const intro = page.locator(".hero .home-introduction");
         const guide = page.locator(".hero + .home-browse-guide");
+        const participation = page.locator(".home-browse-guide + .home-participation");
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
@@ -512,6 +513,26 @@ async function verifyHomeIntroduction(browser, base) {
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
                 const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
                 assert.equal(await guide.getByRole("article").count(), 3);
+                assert.equal(await participation.getByRole("article").count(), 4);
+                assert.equal(await participation.locator("form, input, button, [contenteditable]").count(), 0);
+                const notices = {
+                    en: /Online submissions and comments are not open/,
+                    "zh-Hans": /尚未开放在线投稿或评论/,
+                    fr: /Les contributions et les commentaires en ligne ne sont pas ouverts/,
+                };
+                for (const lang of languages) {
+                    await participation.getByText(notices[lang]).waitFor();
+                }
+                for (const item of await participation.locator("h2, h3, p").all()) {
+                    assert.deepEqual(await item.locator("[data-reader-text] > [lang]:visible").evaluateAll(parts =>
+                        parts.map(part => part.lang)), languages);
+                }
+                const offlineLink = participation.getByRole("link");
+                const exercise = new URL(await offlineLink.getAttribute("href"), base);
+                assert.equal(exercise.pathname, "/space-language.html");
+                assert.equal(exercise.hash, "#community");
+                assert.equal(exercise.searchParams.get("ui"), mode);
+                assert.equal(exercise.searchParams.get("theme") ?? "navy", theme);
                 assert.deepEqual(await guide.locator("h2 [lang]:visible").evaluateAll(parts =>
                     parts.map(part => part.lang)), languages);
                 for (const paragraph of await guide.locator("article p").all()) {
@@ -546,6 +567,9 @@ async function verifyHomeIntroduction(browser, base) {
                             .gridTemplateColumns.split(/\s+/).length };
                     });
                     assert.equal(layout.columns, width >= 1280 ? 3 : 1);
+                    const participationColumns = await participation.locator(".cards").evaluate(cards =>
+                        getComputedStyle(cards).gridTemplateColumns.split(/\s+/).length);
+                    assert.equal(participationColumns, width >= 1280 ? 2 : 1);
                     assert.ok(layout.width <= 1240 && Math.abs(layout.left - (width - layout.right)) <= 1);
                     assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
                 }
@@ -558,13 +582,19 @@ async function verifyHomeIntroduction(browser, base) {
     try {
         await fallback.goto(base + "/index.html?ui=fr");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        const participation = fallback.locator(".home-participation");
+        await participation.getByText(/Online submissions and comments are not open/).waitFor();
+        await participation.getByText(/尚未开放在线投稿或评论/).waitFor();
         assert.equal(await fallback.locator(".home-browse-guide").getByRole("link").count(), 3);
         assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
             panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
+        await participation.getByRole("link").click();
+        await fallback.locator("#community").waitFor();
+        assert.equal(new URL(fallback.url()).hash, "#community");
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction and browse guide in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction, browse guide and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {
