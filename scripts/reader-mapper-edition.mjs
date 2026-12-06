@@ -86,6 +86,73 @@ const interfaceLabels = [
   ["Sources / original observations · 来源与原始观察", "Sources and original observations", "来源与原始观察"],
 ];
 
+function recordedPinyin(entry, term) {
+  const historical = entry.legacy?.primary_chinese_mapping;
+  const featured = entry.featured_mapping;
+  const readings = [
+    ...(entry.languages || []).filter(form => form.code === "zh-Hans"),
+    entry.primary_mapping?.target,
+    { word: featured?.target, pronunciation: featured?.reading },
+    { word: historical?.chinese_form, pronunciation: historical?.pinyin },
+  ];
+  for (const form of readings) {
+    if (!form?.word || !form.pronunciation) continue;
+    const words = form.word.split(/\s*[／/]\s*/);
+    const index = words.indexOf(term);
+    const pronunciations = form.pronunciation.split(/\s*[／/]\s*/);
+    if (index < 0 || (words.length > 1 && words.length !== pronunciations.length)) continue;
+    const reading = pronunciations[index].split(/\s*[(\[]/)[0].trim();
+    if (!/^(?:not|unknown|unrecorded|pending)\b/i.test(reading) && pinyinKey(reading)) return reading;
+  }
+  return "";
+}
+
+function pinyinKey(reading) {
+  const key = reading.toLowerCase().normalize("NFD")
+    .replace(/u\u0308/g, "v")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[\s'’·.…-]/g, "");
+  return /^[a-z]+$/.test(key) ? key : "";
+}
+
+function renderReaderLanguageBrowse() {
+  const groups = dataset ? UnilanguageData.languageForms(dataset) : [];
+  const byId = new Map((dataset?.entries || []).map(entry => [entry.id, entry]));
+  for (const record of production.activeRecords(sources.corpus)) {
+    const code = ({ English: "en", French: "fr" })[record.baseline_record?.source_language];
+    const group = groups.find(item => item.code === code);
+    if (group && !group.forms.some(form => UnilanguageData.normalize(form.term) === UnilanguageData.normalize(record.source_word))) {
+      group.forms.push({ term: record.source_word, role: "production candidate", slug: record.candidate_id });
+    }
+  }
+
+  const renderButtons = forms => '<div class="language-form-list">' + forms.map(form => {
+    const identity = production.resolve(dataset, sources.corpus, form.term).candidateId || form.slug;
+    const reading = form.reading ? ' <small lang="zh-Latn-pinyin">' + escapeHtml(form.reading) + '</small>' : "";
+    return '<button type="button" data-language-form="' + escapeHtml(form.term) +
+      '" title="' + escapeHtml(identity) + " · " + escapeHtml(form.role) + '">' + escapeHtml(form.term) + reading + '</button>';
+  }).join("") + "</div>";
+  ui.languageGroups.innerHTML = groups.map(group => {
+    const chinese = group.code === "zh-Hans";
+    const alphabet = new Intl.Collator(chinese ? "en" : group.code, { sensitivity: "base" });
+    const forms = group.forms.map(form => {
+      const reading = chinese ? recordedPinyin(byId.get(form.recordId), form.term) : "";
+      return { ...form, reading, key: chinese ? pinyinKey(reading) : form.term };
+    });
+    const ordered = forms.filter(form => form.key).sort((a, b) =>
+      alphabet.compare(a.key, b.key) || (a.recordId || a.slug).localeCompare(b.recordId || b.slug, "en"));
+    const missing = forms.filter(form => !form.key).sort((a, b) => a.recordId.localeCompare(b.recordId, "en"));
+    const id = "language-" + group.code;
+    return '<section class="language-group" aria-labelledby="' + id + '"><h3 id="' + id + '">' +
+      term(group.label) + '<small>' + term(chinese ? "Pinyin A–Z" : "A–Z") + '</small></h3>' +
+      renderButtons(ordered) + (missing.length ? '<div class="language-missing" role="group" aria-labelledby="' + id +
+        '-missing"><h4 id="' + id + '-missing">' + term("Pronunciation pending") + '</h4>' + renderButtons(missing) + '</div>' : "") +
+      '</section>';
+  }).join("");
+  ui.languageGroups.querySelectorAll("[data-language-form]").forEach(button =>
+    button.addEventListener("click", () => runLookup(button.dataset.languageForm)));
+}
+
 export function localizeLegacyMapper(source, bilingual) {
   for (const [old, en, zh] of interfaceLabels) {
     const html = bilingual(en, zh);
@@ -100,7 +167,8 @@ export function localizeLegacyMapper(source, bilingual) {
       ["English｜英语", bilingual("English", "英语")],
       ["中文｜Chinese", bilingual("Chinese", "中文")],
       ["Français｜法语", bilingual("French", "法语")],
-      ["新华字典式笔画序", bilingual("Xinhua-style stroke order", "按新华字典式笔画序")],
+      ["Pinyin A–Z", bilingual("Pinyin A–Z", "按拼音 A–Z")],
+      ["Pronunciation pending", bilingual("Pronunciation pending", "待补读音")],
       ...semanticStructureTranslations.map(([key, [en, zh]]) => [key, bilingual(en, zh)]),
       ...[...originalChineseStructures].map(([zh, en]) => [zh, bilingual(en, zh)]),
     ])) + ";",
@@ -119,5 +187,8 @@ export function localizeLegacyMapper(source, bilingual) {
   source = source.replace('${escapeHtml(entry.semantic_structure.relation)}', '${term(entry.semantic_structure.relation)}');
   source = source.replaceAll('${escapeHtml(item.status || "Not evaluated")}', '${term(item.status || "Not evaluated")}')
     .replaceAll('${escapeHtml(item.confidence || "Unknown")}', '${term(item.confidence || "Unknown")}');
-  return source;
+  const browse = /  function renderLanguageBrowse\(\) \{[\s\S]*?\n  \}/;
+  if (!browse.test(source)) throw new Error("Mapper language index renderer changed");
+  return source.replace(browse, () => [recordedPinyin, pinyinKey, renderReaderLanguageBrowse]
+    .map(render => render.toString()).join("\n").replace("function renderReaderLanguageBrowse(", "function renderLanguageBrowse("));
 }

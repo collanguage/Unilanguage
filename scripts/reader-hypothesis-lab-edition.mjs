@@ -43,6 +43,44 @@ function splitPair(value, chinese) {
   return (record?.[0] ?? "") + right + (missingLinks.length ? " (" + missingLinks.join(" · ") + ")" : "");
 }
 
+function groupSoundRecords(html, locale) {
+  const zh = locale === "zh-Hans";
+  const records = [
+    ["uni-vowel-direction-001", ["A", "I", "O", "U"]],
+    ["uni-sound-gkh-001", ["G", "H", "K"]],
+    ["uni-sound-m-001", ["M"]],
+    ["uni-sound-mn-001", ["M", "N"]],
+    ["uni-sound-v-001", ["V"]],
+  ];
+  const groups = new Map();
+  const jumps = new Map();
+  for (const [id, [primary, ...related]] of records) {
+    const record = html.match(new RegExp('<section class="section" id="reading-' + locale + '-' + id + '">[\\s\\S]*?<\\/section>'))?.[0] ||
+      html.match(new RegExp('<article class="card">\\s*<p class="label">[^<]*<\\/p>\\s*<h3>' + id.toUpperCase() + '<\\/h3>[\\s\\S]*?<\\/article>'))?.[0];
+    if (!record) throw new Error("Missing sound research record: " + id);
+    const target = "reading-" + locale + "-sound-letter-" + primary;
+    const recordTarget = "reading-" + locale + "-" + id;
+    html = html.replace(record, "");
+    groups.set(primary, (groups.get(primary) || "") + (record.startsWith("<article")
+      ? record.replace('<article class="card">', '<article class="card" id="' + recordTarget + '">')
+      : record));
+    jumps.set(primary, target);
+    for (const letter of related) jumps.set(letter, recordTarget);
+  }
+  html = html.replace(/\s*<h3>(?:Reserved Sound Records|预留声音记录)<\/h3>\s*<div class="cards">\s*<\/div>/, "");
+  const label = zh ? "声音研究字母目录（A–Z）" : "Sound research index (A–Z)";
+  const navigation = '<nav class="reader-sound-index section" aria-label="' + label + '"><h2>' +
+    label + '</h2><ul>' + [...jumps.keys()].sort().map(letter => '<li><a href="#' +
+      jumps.get(letter) + '">' + letter + '</a></li>').join("") + '</ul></nav>';
+  const grouped = [...groups].map(([letter, content]) => {
+    const id = "reading-" + locale + "-sound-letter-" + letter;
+    return '<div class="reader-sound-group" id="' + id + '" role="group" aria-labelledby="' + id +
+      '-title"><h2 id="' + id + '-title">' + letter + '</h2>' + content + '</div>';
+  }).join("");
+  return html.replace('<section class="section" id="reading-' + locale + '-workflow">',
+    () => navigation + grouped + '<section class="section" id="reading-' + locale + '-workflow">');
+}
+
 function render(archive, locale) {
   const zh = locale === "zh-Hans";
   let html = archive.replace(/(<div class="pair">)\s*<div>([\s\S]*?)<\/div>\s*<div lang="zh-Hans">([\s\S]*?)<\/div>\s*<\/div>/g,
@@ -86,7 +124,7 @@ function render(archive, locale) {
     (_, heading, description) => heading + splitPair(description, zh));
   for (const [en, chinese] of localizedText) if (zh) html = html.replaceAll('aria-label="' + en + '"', 'aria-label="' + chinese + '"');
   html = html.replace(/\bid="([^"]+)"/g, (_, id) => 'id="reading-' + locale + "-" + id + '"');
-  return '<article class="reader-hypothesis-lab" lang="' + locale + '" data-reader-copy>' + html + "</article>";
+  return '<article class="reader-hypothesis-lab" lang="' + locale + '" data-reader-copy>' + groupSoundRecords(html, locale) + "</article>";
 }
 
 export function hypothesisLabEdition(source) {

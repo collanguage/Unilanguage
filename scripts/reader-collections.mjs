@@ -18,8 +18,23 @@ export function authorVocabulary(entries) {
   return entries.filter(entry => entry.author === author && entry.page && Object.hasOwn(bookStates, entry.entry_status));
 }
 
-const byForm = (a, b) => a.localeCompare(b, "en");
-const authorEntries = authorVocabulary(entries).sort((a, b) => byForm(a.primary_mapping.source.word, b.primary_mapping.source.word));
+export function sortVocabulary(records, form, id) {
+  const alphabet = new Intl.Collator("en", { sensitivity: "base" });
+  const hasLatinKey = value => /^[^\p{L}]*\p{Script=Latin}/u.test(value);
+  return [...records].sort((a, b) => {
+    const first = form(a);
+    const second = form(b);
+    const latinFirst = hasLatinKey(first);
+    const latinSecond = hasLatinKey(second);
+    return Number(latinSecond) - Number(latinFirst) ||
+      (latinFirst ? alphabet.compare(first, second) : 0) ||
+      id(a).localeCompare(id(b), "en");
+  });
+}
+
+const entryForm = entry => entry.primary_mapping.source.word;
+const entryId = entry => entry.id;
+const authorEntries = sortVocabulary(authorVocabulary(entries), entryForm, entryId);
 
 export function readerCollections(bilingual, escapeHtml) {
   const text = (en, zh) => bilingual(en, zh);
@@ -64,12 +79,11 @@ export function readerCollections(bilingual, escapeHtml) {
 
   function dictionaryIndex() {
     const byState = Object.keys(bookStates).map(key => {
-      const group = entries.filter(entry => entry.entry_status === key && entry.page)
-        .sort((a, b) => byForm(a.primary_mapping.source.word, b.primary_mapping.source.word));
+      const group = sortVocabulary(entries.filter(entry => entry.entry_status === key && entry.page), entryForm, entryId);
       return '<section>' + heading(3, ...bookStates[key]) + '<ul class="reader-vocabulary-list">' +
         group.map(entry => '<li data-index-entry="' + escapeHtml(entry.id) + '">' + entryLink(entry) + "</li>").join("") + '</ul></section>';
     }).join("");
-    const candidates = [...visibleCandidates].sort((a, b) => byForm(a.source_word, b.source_word));
+    const candidates = sortVocabulary(visibleCandidates, record => record.source_word, record => record.candidate_id);
     return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes", "浏览自动汇集的词汇索引") +
       '</summary><section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
       '<p>' + link("collanguage.html", "Browse the Collanguage author collection", "浏览通语作者词汇集") + '</p>' + byState +

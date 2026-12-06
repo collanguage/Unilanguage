@@ -113,6 +113,85 @@ async function verifyCleanReaderRoutes(browser, base) {
     console.log("PASS: Netlify-style clean links preserve three modes without storage, including dotted routes, history and reload.");
 }
 
+async function verifyAlphabeticalReaderIndexes(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        // Blank just one recorded reading in the fixture to exercise the missing-reading group.
+        await page.route("**/data/language-book.v1.0.json", async route => {
+            const response = await route.fetch();
+            const dataset = await response.json();
+            const namcha = dataset.entries.find(entry => entry.slug === "namcha-barwa");
+            namcha.languages.find(form => form.word === "南迦巴瓦").pronunciation = "";
+            await route.fulfill({ response, json: dataset });
+        });
+        await page.goto(base + "/semantic-mapper.html?ui=zh-Hans&q=sky");
+        const chinese = page.locator("#language-zh-Hans").locator("..");
+        const ordered = chinese.locator(":scope > .language-form-list button");
+        await ordered.first().waitFor();
+        assert.equal(await chinese.getByText("按拼音 A–Z", { exact: true }).isVisible(), true);
+        assert.equal(await chinese.getByRole("group", { name: "待补读音" }).locator('[data-language-form="南迦巴瓦"]').count(), 1);
+        const readings = await ordered.locator("[lang=zh-Latn-pinyin]").allTextContents();
+        const key = text => text.toLowerCase().normalize("NFD").replace(/u\u0308/g, "v")
+            .replace(/[^a-z]/g, "");
+        assert.deepEqual(readings.map(key), readings.map(key).sort());
+        const pronunciation = form => chinese.locator('[data-language-form="' + form + '"] small').textContent();
+        assert.equal(await pronunciation("盖"), "gài");
+        assert.equal(await pronunciation("斡"), "wò");
+        assert.equal(await pronunciation("籁"), "lài");
+        assert.equal(await pronunciation("女修道院"), "nǚxiūdàoyuàn");
+        const orderedTerms = await ordered.evaluateAll(buttons => buttons.map(button => button.dataset.languageForm));
+        for (const code of ["en", "fr"]) {
+            const forms = await page.locator('#language-' + code).locator("..").locator("button")
+                .evaluateAll(buttons => buttons.map(button => button.dataset.languageForm));
+            assert.deepEqual(forms, [...forms].sort(new Intl.Collator(code, { sensitivity: "base" }).compare));
+        }
+        const french = page.locator('#language-fr').locator("..").locator('[data-language-form="abandonner"]');
+        for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            assert.equal(await page.locator("#mapperInput").inputValue(), "sky");
+            assert.deepEqual(await ordered.evaluateAll(buttons => buttons.map(button => button.dataset.languageForm)), orderedTerms);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            assert.equal(await french.evaluate(button => {
+                const range = document.createRange();
+                range.selectNodeContents(button);
+                return range.getClientRects().length;
+            }), 1);
+        }
+        await french.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await page.locator("#mapperInput").inputValue(), "abandonner");
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(base + "/hypothesis-lab.html?ui=zh-Hans");
+        for (const mode of ["zh-Hans", "en", "bilingual"]) {
+            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            const visible = page.locator(".reader-hypothesis-lab:visible");
+            assert.equal(await visible.count(), mode === "bilingual" ? 2 : 1);
+            for (const article of await visible.all()) {
+                assert.deepEqual(await article.locator(".reader-sound-index a").allTextContents(),
+                    ["A", "G", "H", "I", "K", "M", "N", "O", "U", "V"]);
+                assert.deepEqual(await article.locator(".reader-sound-group > h2").allTextContents(), ["A", "G", "M", "V"]);
+                const jump = article.locator(".reader-sound-index").getByRole("link", { name: "M", exact: true });
+                await jump.focus();
+                await page.keyboard.press("Enter");
+                const fragment = await jump.getAttribute("href");
+                await page.waitForURL("**" + fragment);
+                const record = page.locator(fragment).locator('[id$="-uni-sound-m-001"]');
+                assert.match(await record.locator("h2").innerText(), /UNI-SOUND-M-001/);
+                assert.equal(await record.locator(".number").innerText(), "05");
+                assert.match(await record.innerText(), /moon.*month/i);
+                assert.equal(await record.locator('a[href*="merriam-webster.com/dictionary/moon"]').count(), 1);
+            }
+        }
+        await page.goto(base + "/hypothesis-lab.html?ui=en#uni-sound-m-001");
+        assert.equal(await page.locator(".reader-source[open] #uni-sound-m-001").isVisible(), true);
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: Mapper pinyin and pending readings, unbroken French buttons, real sound-letter groups, keyboard jumps and original anchors.");
+}
+
 async function verifyMobileNavigation(browser, base) {
     const page = await browser.newPage();
     const navigation = page.locator(".reader-navigation");
@@ -946,6 +1025,50 @@ async function run() {
     await dictionary.locator("a[href*=legacyId]").first().waitFor();
     assert.equal(await dictionary.locator("a[href*=legacyId]").count(), 42);
     assert.equal(await dictionary.locator("[data-candidate-id]").count(), 54);
+    const dictionaryEntries = require("../data/language-book.v1.0.json").entries;
+    const dictionaryCandidates = require("../data/candidates/production-corpus.v0.1.json").records;
+    const order = (records, word, id) => [...records].sort((a, b) => {
+        const latin = value => /^\p{Script=Latin}/u.test(value);
+        return Number(latin(word(b))) - Number(latin(word(a))) ||
+            (latin(word(a)) ? word(a).localeCompare(word(b), "en", { sensitivity: "base" }) : 0) ||
+            id(a).localeCompare(id(b), "en");
+    });
+    const orderedCandidates = order(dictionaryCandidates, record => record.source_word, record => record.candidate_id);
+    const orderedEntries = order(dictionaryEntries, entry => entry.primary_mapping.source.word, entry => entry.id);
+    const readCards = () => dictionary.locator(":scope > article.word-card").evaluateAll(cards => cards.map(card => {
+        const link = card.querySelector("a[href*=legacyId]");
+        return {
+            id: card.dataset.candidateId || new URL(link.href).searchParams.get("legacyId"),
+            heading: card.querySelector("h2").innerText,
+        };
+    }));
+    const cards = await readCards();
+    const candidateIds = orderedCandidates.map(record => record.candidate_id);
+    const entryIds = orderedEntries.map(entry => entry.id);
+    assert.deepEqual(cards.map(card => card.id), [...candidateIds, ...entryIds]);
+    assert.deepEqual(await methods.locator("[data-index-candidate]").evaluateAll(rows => rows.map(row => row.dataset.indexCandidate)), candidateIds);
+    const normalizeHeading = value => value.toLowerCase().replaceAll("-", " ");
+    const displayedForms = [...orderedCandidates.map(record => record.source_word), ...orderedEntries.map(entry => entry.primary_mapping.source.word)];
+    for (const [index, card] of cards.entries()) {
+        assert.ok(normalizeHeading(card.heading).startsWith(normalizeHeading(displayedForms[index])), card.heading);
+    }
+    assert.ok(cards.findIndex(card => /^containment\b/i.test(card.heading)) <
+        cards.findIndex(card => /^time\b/i.test(card.heading)));
+    const dictQuery = methods.locator("#dictSearch");
+    await dictQuery.fill("a");
+    await methods.waitForFunction(() => document.querySelectorAll("#dictionaryGrid > article.word-card").length < 96);
+    const filtered = (await readCards()).map(card => card.id);
+    assert.ok(filtered.length > 2);
+    assert.deepEqual(filtered, [...candidateIds, ...entryIds].filter(id => filtered.includes(id)));
+    for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
+        await methods.setViewportSize({ width, height: 844 });
+        await methods.locator('button[data-reader-language="' + mode + '"]').click();
+        assert.deepEqual((await readCards()).map(card => card.id), filtered);
+        assert.equal(await dictQuery.inputValue(), "a");
+        assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), width);
+    }
+    await methods.setViewportSize({ width: 390, height: 844 });
+    console.log("PASS: Dictionary cards and candidate index use A–Z order, preserving 54 candidate and 42 entry identities across filtering and locale changes.");
     await methods.locator("#dictSearch").fill("abhor");
     await dictionary.getByText("现代标准语义", { exact: true }).waitFor();
     await methods.getByRole("button", { name: "English", exact: true }).click();
@@ -973,6 +1096,7 @@ async function run() {
     await methods.getByRole("link", { name: "通语 · 作者词汇集", exact: true }).click();
     await methods.getByRole("heading", { name: "通语", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-author-entry]").count(), 42);
+    assert.deepEqual(await methods.locator("[data-author-entry]").evaluateAll(rows => rows.map(row => row.dataset.authorEntry)), entryIds);
     for (const slug of ["new", "horizon", "abhor", "horse"]) {
       assert.equal(await methods.locator('[data-author-entry] a[href*="words/' + slug + '.html"]').count(), 1);
     }
@@ -1045,6 +1169,7 @@ async function run() {
     await withoutScripts.locator("#references").getByText(/Original PDF unavailable/).waitFor();
     assert.ok(requests.every((request) => request.startsWith(base)));
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
+    await verifyAlphabeticalReaderIndexes(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifyReaderModes(browser, base);
