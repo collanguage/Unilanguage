@@ -722,6 +722,9 @@ test("Space Language unifies reader navigation and retains the individual sectio
   for (const route of ["index.html", "space-language.html", "space-discussion.html", "words/sky.html"]) {
     const nav = page(route).match(/<div id="reader-navigation-links"[^>]*>([\s\S]*?)<\/div>/)[1];
     assert.equal((nav.match(/href="(?:\.\.\/)?space-language\.html"/g) || []).length, 1);
+    const destinations = [...nav.matchAll(/href="(?:\.\.\/)?([^"]+)"/g)].map(match => match[1]);
+    assert.deepEqual(destinations.slice(-2), ["app/", "collanguage.html"]);
+    assert.equal(destinations.filter(link => link === "collanguage.html").length, 1);
     assert.match(nav, />Space Language<\/span>.*>航天语言<\/span>/);
     assert.doesNotMatch(nav, /space-discussion\.html|Space Language Initiative/);
     if (route === "space-language.html") assert.match(nav, /href="space-language\.html" aria-current="page"/);

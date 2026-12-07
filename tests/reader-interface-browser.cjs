@@ -417,6 +417,40 @@ async function verifyAuthorCards(browser, base) {
     console.log("PASS: Collanguage 42 author cards retain attribution, evidence and source links; A/S touch and keyboard focus, deep link, reader modes, 320/390/1280px, and no-script.");
 }
 
+async function verifyVocabularyNavigationOrder(browser, base) {
+    const page = await browser.newPage();
+    const navigation = page.locator(".reader-navigation");
+    const toggle = navigation.locator(".reader-navigation-toggle");
+    const links = navigation.locator("#reader-navigation-links a");
+    const firstLanguage = navigation.locator(".reader-language button").first();
+    const vocabulary = navigation.locator('a[href*="collanguage.html"]');
+    try {
+        for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+            for (const mode of ["bilingual", "en", "zh-Hans", "fr"]) {
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    await page.goto(base + "/index.html?ui=" + mode + "&theme=" + theme);
+                    await firstLanguage.waitFor();
+                    if (width < 640) await toggle.press("Enter");
+                    assert.equal(await vocabulary.count(), 1);
+                    const paths = await links.evaluateAll(items => items.map(link => new URL(link.href).pathname));
+                    assert.deepEqual(paths.slice(-2), ["/app/", "/collanguage.html"]);
+                    assert.ok(await vocabulary.isVisible());
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    await links.nth(paths.length - 2).focus();
+                    await page.keyboard.press("Tab");
+                    assert.ok(await vocabulary.evaluate(link => link === document.activeElement));
+                    await page.keyboard.press("Tab");
+                    assert.ok(await firstLanguage.evaluate(button => button === document.activeElement));
+                }
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: App, vocabulary and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
+}
+
 async function verifyMobileNavigation(browser, base) {
     const page = await browser.newPage();
     const navigation = page.locator(".reader-navigation");
@@ -2019,6 +2053,7 @@ async function run() {
     await verifyAlphabeticalReaderIndexes(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
+    await verifyVocabularyNavigationOrder(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
     await verifyFrenchReader(browser, base);
