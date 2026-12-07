@@ -633,7 +633,7 @@ async function verifyHomeIntroduction(browser, base) {
         const directoryPaths = [
             "/dictionary.html", "/book.html", "/semantic-mapper.html", "/collanguage.html",
             "/data-foundation.html", "/protocol.html", "/hypothesis-lab.html", "/translation-protocol.html",
-            "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/community-research.html", "/research-contribute.html", "/contribute.html",
+            "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/inspiration.html", "/community-research.html", "/research-contribute.html", "/contribute.html",
         ];
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
@@ -776,8 +776,8 @@ async function verifyHomeIntroduction(browser, base) {
         assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
         assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
-        assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 15);
-        assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 30);
+        assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 16);
+        assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 32);
         await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
         assert.equal(await fallback.locator(".home-site-directory").getByRole("link", {name: /AI tools|人工智能工具/}).count(), 0);
         const participation = fallback.locator(".home-participation");
@@ -792,7 +792,7 @@ async function verifyHomeIntroduction(browser, base) {
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction, browse guide, all 15 site destinations and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction, browse guide, all 16 site destinations and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {
