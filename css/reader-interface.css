@@ -677,3 +677,19 @@ main[data-reader-layout] pre {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.hero .home-brand {
+  font-size: clamp(1.35rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: .55rem 0 .25rem;
+}
+
+.hero .home-brand-credit {
+  font-size: .9rem;
+  margin: 0 0 1rem;
+}
+
+:root:is([data-reader-language="en"], [data-reader-language="fr"]) .home-brand-zh {
+  display: none;
+}

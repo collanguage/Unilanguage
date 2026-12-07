@@ -15,6 +15,12 @@ const localizedFragments = {
       "        <p class=\"eyebrow\"><span data-reader-text><span lang=\"en\">Language, a system.</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">语言，一个系统。</span></span></p>\r\n",
     ],
     [
+      "        <h1>Unilanguage</h1>\r\n",
+      "        <h1>Unilanguage</h1>\r\n" +
+        "        <p class=\"home-brand\"><span lang=\"en\">Collanguage</span><span class=\"home-brand-zh\"> · <span lang=\"zh-Hans\">通语</span></span></p>\r\n" +
+        "        <p class=\"home-brand-credit\"><span data-reader-text data-reader-has-fr><span lang=\"en\">Name coined by Jinkai Liu</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">名称由<span lang=\"zh-Hant\">劉金凱</span>创制</span><span lang=\"fr\" data-reader-fr-copy>Nom créé par Jinkai Liu</span></span></p>\r\n",
+    ],
+    [
       "          Rules, Mappings and Evaluation · 规则、映射与评测\r\n",
       "          <span data-reader-text><span lang=\"en\">Rules, Mappings and Evaluation</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">规则、映射与评测</span></span>\r\n",
     ],

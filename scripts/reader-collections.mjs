@@ -177,9 +177,9 @@ export function readerCollections(bilingual, escapeHtml) {
   const collection = '<header class="hero">' + heading(1, "Jinkai Liu’s Vocabulary", "劉金凱词汇集") +
     '<p>' + authorName + ' · ' + text("Author vocabulary", "作者词汇集") + '</p>' +
     prose("Browse this author’s vocabulary entries in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集这位作者在语言书中的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
-    prose("Collanguage is the name of a future language system that has yet to launch.",
-      "「通语（Collanguage）」是未来语言体系的名称，目前尚未推出。",
-      "Collanguage est le nom d’un futur système linguistique qui n’a pas encore été lancé.") +
+    prose("Jinkai Liu coined the name Collanguage for a proposed language system that has yet to launch.",
+      "「通语（Collanguage）」是劉金凱为构想中的语言体系创制的名称，该体系尚未推出。",
+      "Jinkai Liu a créé le nom Collanguage pour un projet de système linguistique qui n’a pas encore été lancé.") +
     '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
     prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。", "Fiches dans le Livre des langues actuel : " + authorEntries.length + ".") +
     authorNavigation + authorCards + '</section>' +

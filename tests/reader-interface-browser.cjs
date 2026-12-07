@@ -523,6 +523,21 @@ async function verifyHomeIntroduction(browser, base) {
                 await page.locator('button[data-reader-language="' + mode + '"]').click();
                 assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
                 assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+                const hero = page.locator("main .hero").first();
+                const mainHeading = page.getByRole("heading", { level: 1 });
+                assert.equal(await mainHeading.count(), 1);
+                assert.equal((await mainHeading.innerText()).trim(), "Unilanguage");
+                const brand = hero.locator("h1 + .home-brand");
+                const withChinese = mode === "zh-Hans" || mode === "bilingual";
+                assert.equal(await brand.innerText(), withChinese ? "Collanguage · 通语" : "Collanguage");
+                assert.equal(await brand.getByRole("link").count(), 0);
+                const credit = hero.locator(".home-brand-credit");
+                const credits = {
+                    en: "Name coined by Jinkai Liu", "zh-Hans": "名称由劉金凱创制",
+                    fr: "Nom créé par Jinkai Liu", bilingual: "Name coined by Jinkai Liu · 名称由劉金凱创制",
+                };
+                assert.equal(await credit.innerText(), credits[mode]);
+                await hero.locator(".home-brand-credit + .subtitle").waitFor();
                 const blackOption = page.locator('[data-reader-theme-picker] option[value="black"]');
                 const blackLabel = { bilingual: "Black · 黑色", fr: "Noir", en: "Black", "zh-Hans": "黑色" };
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
@@ -608,6 +623,8 @@ async function verifyHomeIntroduction(browser, base) {
     const fallback = await browser.newPage({ javaScriptEnabled: false });
     try {
         await fallback.goto(base + "/index.html?ui=fr");
+        assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
+        assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
         const participation = fallback.locator(".home-participation");
         await participation.getByText(/Send a contribution for private editorial review/).waitFor();
