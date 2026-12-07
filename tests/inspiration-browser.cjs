@@ -34,12 +34,24 @@ async function check() {
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium"});
     const page = await browser.newPage();
+    const screenshot = async (target,name) => {
+      if (process.env.INSPIRATION_PREVIEW_DIR) {
+        await target.screenshot({type:"jpeg",quality:65,path:path.join(process.env.INSPIRATION_PREVIEW_DIR,name+".jpg")});
+      }
+    };
     const headings = {"zh-Hans":"灵感广场",en:"Inspiration Square",fr:"Place des idées",
-      bilingual:"Inspiration Square · 灵感广场"};
+      bilingual:"Inspiration Square · 灵感广场","zh-Hant":"靈感廣場"};
     for (const theme of ["navy","light","warm","abstract","black"]) {
       for (const [mode,heading] of Object.entries(headings)) {
         await page.goto(origin+"/inspiration.html?ui="+mode+"&theme="+theme);
         await page.getByRole("heading",{level:1,name:heading,exact:true}).waitFor();
+        await page.locator('html[data-reader-language="'+mode+'"]').waitFor({state:"attached"});
+        const music = page.locator('select[name=kind] option[value=music]');
+        const optionLabel = {en:"Music link","zh-Hans":"音乐链接","zh-Hant":"音樂鏈接",fr:"Lien musical",bilingual:"Music link · 音乐链接"};
+        assert.equal(await music.textContent(),optionLabel[mode]);
+        const rulesLabel = {en:"Sharing rules and review","zh-Hans":"分享责任与筛查",
+          "zh-Hant":"分享責任與篩查",fr:"Règles de partage et examen",bilingual:"Sharing rules and review · 分享责任与筛查"};
+        await page.getByRole("heading",{level:2,name:rulesLabel[mode],exact:true}).waitFor();
         for (const width of [320,390,1280,1920]) {
           await page.setViewportSize({width,height:844});
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -60,26 +72,73 @@ async function check() {
     await page.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
     await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
     await page.getByText("本地演示 · 虚构示例",{exact:true}).waitFor();
-    if (process.env.INSPIRATION_PREVIEW_DIR) {
-      await page.evaluate(()=>document.fonts.ready);
-      await page.screenshot({fullPage:true,type:"jpeg",quality:45,
-        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-square-mobile.jpg")});
-    }
-
-    await page.locator("summary").filter({hasText:"分享灵感"}).press("Enter");
+    await page.goto(origin+"/recommend-art.html?ui=zh-Hans&theme=black");
+    await page.getByRole("link",{name:"在灵感广场公开分享音乐或画作链接"}).press("Enter");
+    await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-art");
     const draft = page.locator("[data-draft]");
+    assert.equal(await draft.locator('[name="kind"]').inputValue(),"art");
+    await draft.locator('[name="kind"]').selectOption("music");
+    await draft.locator('[name="title"]').fill("虚构示例：天空的节奏");
+    await draft.locator('[name="link"]').fill("https://example.com/music");
+    const relation = draft.locator('[name="relation"]');
+    assert.equal(await relation.evaluate(box=>box.validity.valueMissing),true);
+    const description = "用三段节奏区分航天交流中的呼叫、确认和结束信号。";
+    await relation.fill(description);
+    await screenshot(page.locator(".inspiration-rules"),"space-share-rules-zh-mobile");
+    await screenshot(draft.locator("[data-work-relation]"),"space-share-relation-zh-mobile");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    const workPreview = page.locator("[data-preview]");
+    await workPreview.getByText("匿名访客",{exact:true}).waitFor();
+    assert.equal(await workPreview.locator("[data-credential-output]").isVisible(),false);
+    assert.equal(await page.locator("[data-feed] a").count(),0);
+    await workPreview.getByText(description,{exact:true}).waitFor();
+    await screenshot(workPreview,"space-share-consent-zh-mobile");
+    await workPreview.locator("[data-credential-result] summary").press("Enter");
+    const workCode = await workPreview.locator("[data-credential-output]").inputValue();
+    await workPreview.locator('[name="saved"]').press("Space");
+    await workPreview.locator('[name="confirmed"]').press("Space");
+    await workPreview.getByRole("button",{name:"确认公开",exact:true}).press("Enter");
+    const viewer = await browser.newPage({viewport:{width:390,height:844}});
+    const outside = [];
+    viewer.on("request",request => { if (!request.url().startsWith(origin)) outside.push(request.url()); });
+    await viewer.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
+    const workCard = viewer.locator("[data-feed] article").filter({hasText:"虚构示例：天空的节奏"});
+    const work = workCard.getByRole("link",{name:"打开外部作品链接"});
+    assert.equal(await work.getAttribute("href"),"https://example.com/music");
+    assert.match(await work.getAttribute("rel"),/ugc noreferrer/);
+    assert.deepEqual(outside,[]);
+    assert.ok(!(await viewer.locator("[data-feed]").innerText()).includes(workCode));
+    await workCard.getByText(description,{exact:true}).waitFor();
+    await screenshot(workCard,"space-share-card-zh-mobile");
+    await workCard.getByRole("button",{name:"举报此灵感"}).press("Enter");
+    await viewer.locator("[data-report]").waitFor();
+
+    await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
+    await page.locator("[data-manage] input").fill(workCode);
+    await page.locator("[data-manage] button").press("Enter");
+    await page.locator("[data-withdraw]").waitFor();
+    assert.equal(await draft.locator('[name="link"]').inputValue(),"https://example.com/music");
+    assert.equal(await page.locator("[data-manage] input").inputValue(),"");
+    assert.equal(await relation.inputValue(),description);
+    await relation.fill("航天信号交流，联系 reader@example.invalid。");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    await workPreview.getByText(/确认后，此版本将进入私下待审/).waitFor();
+    await screenshot(workPreview,"space-share-held-zh-mobile");
+    await workPreview.locator('[name="confirmed"]').press("Space");
+    await workPreview.getByRole("button",{name:"确认送交私下审核",exact:true}).press("Enter");
+    await page.getByText("你的灵感已转入待检查，当前未公开。",{exact:true}).waitFor();
+    await viewer.reload();
+    await viewer.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
+    assert.equal(await workCard.count(),0);
+    await viewer.close();
+    await page.locator("[data-manage] input").fill(workCode);
+    await page.locator("[data-manage] button").press("Enter");
+    await page.getByText("此分享当前正在私下待审。",{exact:true}).waitFor();
+    await page.locator("[data-withdraw] input").press("Space");
+    await page.locator("[data-withdraw] button").press("Enter");
+    await page.getByText("已从公开列表撤回。",{exact:true}).waitFor();
+    await draft.locator('[name="kind"]').selectOption("text");
     await draft.locator('[name="alias"]').fill("笔名观察者");
-    if (process.env.INSPIRATION_PREVIEW_DIR) {
-      await draft.locator('[name="body"]').fill("如果用影子的长短给一天做一份记录，会看到怎样的变化？");
-      await draft.screenshot({type:"jpeg",quality:45,
-        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-draft-mobile.jpg")});
-      await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
-      const preview = page.locator("[data-preview]");
-      await preview.locator("h3").first().waitFor();
-      assert.equal(await preview.locator("[data-credential-output]").isVisible(),false);
-      await preview.screenshot({type:"jpeg",quality:45,
-        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-preview-mobile.jpg")});
-    }
     await draft.locator('[name="body"]').fill("<img src=x onerror=alert(1)> 安全测试");
     await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
     const preview = page.locator("[data-preview]");
@@ -127,7 +186,10 @@ async function check() {
     await page.goBack();
     await page.locator("[data-inspiration-ui]").waitFor();
     assert.equal(await page.locator("[data-credential-output]").inputValue(),"");
-    await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
+    const management = page.locator("[data-manage]").locator("..");
+    if (!(await management.evaluate(element => element.open))) {
+      await management.locator("summary").press("Enter");
+    }
     await page.locator("[data-manage] input").fill(code);
     await page.locator("[data-manage] button").press("Enter");
     await page.locator("[data-withdraw]").waitFor();
@@ -155,7 +217,7 @@ async function check() {
     await fallback.locator('.inspiration-page a[href="research-contribute.html"]').press("Enter");
     await fallback.locator('form[name="community-research"]').waitFor();
     await fallback.close();
-    console.log("PASS: shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, four modes and five themes, 320/390/1280/1920 px, and no-script research link.");
+    console.log("PASS: anonymous work links and text on a shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, topic connection and private review after editing, five modes and five themes, 320/390/1280/1920 px, and no-script research link.");
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));

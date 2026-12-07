@@ -10,6 +10,11 @@ const fields = [
 export function renderArtRecommendation(copy) {
   return `<section class="section contribution-page art-recommendation">
     <h1>${copy(...recommendationTitle)}</h1>
+    <p><a href="inspiration.html#share-art">${copy(
+      "Share a music or art link publicly in Inspiration Square",
+      "在灵感广场公开分享音乐或画作链接",
+      "Partager publiquement un lien musical ou artistique sur la Place des idées"
+    )}</a></p>
     <p id="art-review-privacy">${copy(
       "Netlify Forms receives your recommendation for private review by authorized editors. Sending it does not publish it. Publication requires separate permission and uses the credit you choose.",
       "推荐由 Netlify Forms 接收，仅供授权编辑私下整理。提交后不会立即公开。公开须另行取得同意，并保留你选择的署名。",

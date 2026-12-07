@@ -13,7 +13,8 @@ if (!["reports","moderate"].includes(command) || !siteID || !token ||
     await transact((service,state) => {
       if (command === "moderate") return service.moderate(id,decision);
       for (const item of state.entries.filter(entry => entry.status === "held" || entry.reports.length)) {
-        console.log(JSON.stringify({id:item.id,status:item.status,title:item.title,body:item.body,alias:item.alias,
+        console.log(JSON.stringify({id:item.id,status:item.status,title:item.title,body:item.body,alias:item.alias,kind:item.kind,link:item.link,
+          relation:item.relation,reviewReasons:item.reviewReasons,
           reports:item.reports.map(({reason,at}) => ({reason,at}))}));
       }
     });

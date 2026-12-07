@@ -57,6 +57,74 @@ test("Inspiration publication is opt-in, private and bound to the exact preview"
   assert.throws(() => preview({...draft,body:"x".repeat(1201)}), /invalid/);
 });
 
+test("Public work sharing binds link and kind to consent and keeps management private", async t => {
+  const {store,run,preview,publish,defaultKey} = await fixture(t);
+  const draft = {kind:"music", link:"https://example.com/audio#track", relation:"Pulse timing suggests a space-signal rhythm."};
+  const proof = preview(draft);
+  const post = {action:"publish",...draft,keyHash:defaultKey.keyHash,proof,confirmed:true};
+  assert.deepEqual(run({action:"list"}),{items:[]});
+  for (const altered of [{confirmed:"true"},{kind:"art"},{link:"https://example.org/art"},{alias:"Other"},{relation:"A different connection."}]) {
+    assert.throws(() => run({...post,...altered}), /confirm/);
+  }
+  for (const link of [
+    "javascript:alert(1)", "data:text/html,x", "//example.com/art", "https://user@example.com/x",
+    "http://0x7f000001/", "https://[::1]/", "https://dev.internal/a", "https://localhost./",
+    "https://example.com:8080/", "https://example.com/\\x", "https://example.com/"+"x".repeat(1500),
+  ]) {
+    assert.throws(() => preview({...draft,link}), /link|invalid/,link);
+  }
+  assert.throws(() => preview({...draft,kind:"text"}), /link/);
+  for (const relation of [undefined, " ", "a".repeat(241)]) {
+    assert.throws(() => preview({...draft,relation}), /relation/);
+    assert.throws(() => run({...post,relation}), /relation/);
+  }
+  const created = publish(draft);
+  assert.equal(created.item.alias,"");
+  assert.equal(created.item.kind,"music");
+  assert.equal(created.item.body,"");
+  assert.equal(created.item.link,draft.link);
+  assert.equal(created.item.relation,draft.relation);
+  assert.throws(() => publish({...draft,kind:"art",link:"https://example.com/audio#other"},"other"), /duplicate/);
+  assert.doesNotMatch(JSON.stringify(run({action:"list"})), /keyHash|proof|credential/);
+
+  const owner = {id:created.item.id,version:1,credential:created.credential};
+  assert.throws(() => run({action:"withdraw",...owner,credential:defaultKey.credential}), /credential/);
+  const edit = {...owner,kind:"art",link:"http://example.org/picture",relation:"Shapes suggest common space signals."};
+  run({action:"publish",...edit,proof:preview(edit),confirmed:true});
+  assert.equal(run({action:"list"}).items[0].link,edit.link);
+  run({action:"withdraw",...owner,version:2});
+  const persisted = store.load().entries[0];
+  assert.equal(persisted.link,"");
+  assert.equal(persisted.relation,"");
+  assert.doesNotMatch(JSON.stringify(persisted), /example\.(com|org)/);
+  assert.deepEqual(run({action:"list"}),{items:[]});
+});
+
+test("Rule flags keep unclear or possibly private content out of the public list on creation and edit", async t => {
+  const {store,run,preview,publish,defaultKey} = await fixture(t);
+  const work = {kind:"art",link:"https://example.com/figure",relation:"A diagram of spacecraft signal vocabulary."};
+  for (const [fields, reason] of [
+    [{...work,relation:"?"},"unclear-relation"],
+    [{...work,link:"https://example.com/secret?access_token=fictional"},"possible-private-data"],
+    [{...draft,body:"Fictional contact reader@example.invalid"},"possible-private-data"],
+  ]) {
+    assert.equal(run({action:"preview",keyHash:defaultKey.keyHash,...fields}).held,true);
+    assert.equal(publish(fields).held,true);
+    assert.deepEqual(store.load().entries.at(-1).reviewReasons,[reason]);
+  }
+  assert.deepEqual(run({action:"list"}),{items:[]});
+  const original = publish({kind:"music",link:"https://example.com/sound",relation:"用节奏表示航天交流中的不同信号。"});
+  assert.equal(original.held,false);
+  const edit = {id:original.item.id,credential:original.credential,version:1,kind:"music",
+    link:original.item.link,relation:"Contact reader@example.invalid for the space signal."};
+  assert.equal(run({action:"publish",...edit,confirmed:true,proof:preview(edit)}).held,true);
+  assert.deepEqual(run({action:"list"}),{items:[]});
+  assert.equal(run({action:"manage",id:edit.id,credential:edit.credential}).held,true);
+  const corrected = {...edit,version:2,relation:"不同音高可以表示不同航天信号。"};
+  assert.equal(run({action:"publish",...corrected,confirmed:true,proof:preview(corrected)}).held,true);
+  assert.deepEqual(run({action:"list"}),{items:[]});
+});
+
 test("Inspiration editing rejects tampering and stale versions and withdrawal purges public text", async t => {
   const {store,run,preview,publish} = await fixture(t);
   const a = publish();
@@ -134,6 +202,12 @@ test("Inspiration HTTP rejects cross-origin and oversize requests and disables c
   const response = await fetch(endpoint);
   assert.match(response.headers.get("Cache-Control"),/no-store/);
   assert.deepEqual(await response.json(),{items:[]});
+  let status;
+  for (let count = 0; count < 121; count++) {
+    status = (await fetch(endpoint)).status;
+    if (status === 429) break;
+  }
+  assert.equal(status,429);
   assert.equal(publicationFileAllowed("server/inspiration.mjs"),false);
   assert.equal(publicationFileAllowed("scripts/serve-inspiration.mjs"),false);
 });
@@ -178,6 +252,9 @@ test("Netlify adapter fails closed and commits concurrent requests by strong CAS
   assert.equal((await post({action:"publish"})).status,503);
   assert.equal(opens,0);
   env.INSPIRATION_ENABLED = "1";
+  assert.equal((await get()).status,503);
+  assert.equal(opens,0);
+  env.INSPIRATION_NO_EXTRA_FEES_VERIFIED = "1";
   assert.equal((await handler(new Request(url),{...context,deploy:{context:"deploy-preview",published:true}})).status,503);
   assert.equal((await post({action:"preview"},"https://cross-origin.invalid")).status,403);
   assert.equal((await handler(new Request(url+"?credential=NO"),context)).status,405);

@@ -4,7 +4,7 @@ import { extname, resolve, sep } from "node:path";
 import { limits } from "./inspiration.mjs";
 
 const mime = {".html":"text/html; charset=utf-8", ".css":"text/css", ".js":"text/javascript",
-  ".json":"application/json", ".png":"image/png", ".webmanifest":"application/manifest+json"};
+  ".json":"application/json", ".woff2":"font/woff2", ".png":"image/png", ".webmanifest":"application/manifest+json"};
 
 export function inspirationHttp({service, root, origin, enabled = false, demo = false}) {
   const requests = new Map();

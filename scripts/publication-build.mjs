@@ -17,7 +17,8 @@ execFileSync(process.execPath,['--test','--test-name-pattern=Final structural ga
 execFileSync(process.execPath,['scripts/build-final-structural.mjs','--check'],{stdio:'inherit'});
 // Publish only tracked files; ignored private research and dependencies never ship.
 // Default builds publish neither the API nor an interactive page.
-const inspirationEnabled = process.env.CONTEXT === 'production' && process.env.INSPIRATION_ENABLED === '1';
+const inspirationEnabled = process.env.CONTEXT === 'production' && process.env.INSPIRATION_ENABLED === '1' &&
+  process.env.INSPIRATION_NO_EXTRA_FEES_VERIFIED === '1';
 const functionsDir = path.resolve('.inspiration-functions');
 const inspirationFunction = path.join(functionsDir, 'inspiration.mjs');
 if (fs.existsSync(functionsDir) && fs.lstatSync(functionsDir).isSymbolicLink()) throw Error('Unsafe functions directory');

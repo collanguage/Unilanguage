@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 
-export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, report: 240, records: 200,
+export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, link:1500, relation:240, report: 240, records: 200,
   dailyWrites: 120, dailyActorWrites: 10, reports: 12, requestBytes: 8192 });
 const idPattern = /^[0-9a-f]{24}$/;
 const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -13,14 +14,41 @@ export function newInspirationState(key = secret()) {
   return {key, entries:[], day:"", writes:0, otherWrites:{}, actors:{}};
 }
 const date = time => new Date(time).toISOString();
-const publicItem = ({id, title, body, alias, version, createdAt, updatedAt}) =>
-  ({id, title, body, alias, version, createdAt, updatedAt});
+const publicItem = ({id, title, body, alias, kind = "text", link = "", relation = "", version, createdAt, updatedAt}) =>
+  ({id, title, body, alias, kind, link, relation, version, createdAt, updatedAt});
 const fail = (status, code) => { throw Object.assign(new Error(code), {status, code}); };
 const text = (value, max) => {
   if (typeof value !== "string" || !value.trim() || value.length > max ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) fail(400, "invalid");
   return value.trim();
 };
+
+function workLink(value) {
+  const raw = text(value, limits.link);
+  if (!/^https?:\/\//i.test(raw) || /[\s\\]/u.test(raw)) fail(400, "link");
+  let url;
+  try { url = new URL(raw); }
+  catch { fail(400, "link"); }
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (url.username || url.password || url.port || raw.slice(raw.indexOf("//") + 2).split(/[/?#]/,1)[0].includes("@") ||
+      isIP(host) || !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/.test(host) ||
+      /(?:^|\.)(?:localhost|local|internal|lan|home|test|invalid|onion)$/.test(host) ||
+      url.href.length > limits.link) fail(400, "link");
+  url.hostname = host;
+  return url.href;
+}
+
+function screeningReasons({title, alias, body, relation, link}) {
+  const content = [title, alias, body, relation].join("\n").normalize("NFKC");
+  const reasons = [];
+  if (/(.)\1{29}/u.test(content) || (content.match(/https?:\/\//gi) || []).length > 3) reasons.push("spam-signal");
+  if (link && (relation.match(/\p{L}/gu) || []).length < 3) reasons.push("unclear-relation");
+  const contactOrCredential = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}|(?<!\w)\+(?:\d[ .()-]*){8,15}(?!\d)|\b[0-9a-f]{24}\.[A-Za-z0-9_-]{43}\b/iu;
+  const privateLink = link && [...new URL(link).searchParams.keys()].some(key =>
+    /^(?:(?:access|auth)[_-]?token|token|password|api[_-]?key|signature|x-amz-signature)$/i.test(key));
+  if (contactOrCredential.test(content) || privateLink) reasons.push("possible-private-data");
+  return reasons;
+}
 
 // Single-writer local datastore. The lock spans the process lifetime.
 export function openInspirationStore(file) {
@@ -82,12 +110,16 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     if (input.action === "list") {
       return {items:state.entries.filter(item => item.status === "public").reverse().map(publicItem)};
     }
-    if (input.action === "manage") return {item:publicItem(verifyOwner())};
+    if (input.action === "manage") {
+      const item = verifyOwner();
+      return {item:publicItem(item), held:item.status === "held"};
+    }
     if (input.action === "withdraw") {
       const item = verifyOwner();
       if (input.version !== item.version) fail(409, "conflict");
       item.status = "withdrawn";
-      item.title = item.body = item.alias = "";
+      item.title = item.body = item.alias = item.link = item.relation = "";
+      item.reviewReasons = [];
       item.reports = [];
       // Removal of an existing record remains available when the publication quota is full.
       store.save(state);
@@ -100,7 +132,10 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
       const reason = text(input.reason, limits.report);
       if (item.reports.length >= limits.reports || item.reports.some(report => report.actor === actorKey)) fail(409, "duplicate");
       item.reports.push({actor:actorKey, reason, at:date(time)});
-      if (item.reports.length >= 3) item.status = "held";
+      if (item.reports.length >= 3) {
+        item.status = "held";
+        item.reviewReasons = ["reports"];
+      }
       save("report");
       return {};
     }
@@ -109,15 +144,24 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     const item = input.id === undefined ? null : verifyOwner();
     if (item && item.version !== input.version) fail(409, "conflict");
     const title = input.title === undefined || input.title === "" ? "" : text(input.title, limits.title);
-    const body = text(input.body, limits.body);
-    const alias = item?.alias ?? text(input.alias, limits.alias);
+    const kind = input.kind ?? item?.kind ?? "text";
+    if (!["text","music","art"].includes(kind)) fail(400, "invalid");
+    if (kind === "text" && input.link) fail(400, "link");
+    const link = kind === "text" ? "" : workLink(input.link);
+    if (link && (typeof input.relation !== "string" || !input.relation.trim() ||
+        input.relation.length > limits.relation)) fail(400, "relation");
+    const relation = link ? text(input.relation, limits.relation) : "";
+    const body = kind !== "text" && (input.body === undefined || input.body === "") ? "" : text(input.body, limits.body);
+    const alias = item ? item.alias : input.alias === undefined || input.alias === "" ? "" : text(input.alias, limits.alias);
     const keyHash = item?.keyHash ?? input.keyHash;
     if (typeof keyHash !== "string" || !hashPattern.test(keyHash)) fail(400, "invalid");
     const id = item?.id ?? keyHash.slice(0,24);
-    const preview = {id, title, body, alias};
+    const preview = {id, title, body, alias, kind, link, relation};
+    const reviewReasons = screeningReasons(preview);
+    const held = reviewReasons.length > 0 || item?.status === "held";
     const signed = stamp => createHmac("sha256", state.key)
       .update(JSON.stringify([stamp,actorKey,item?.version,keyHash,preview])).digest("base64url");
-    if (input.action === "preview") return {item:preview, proof:time + "." + signed(time)};
+    if (input.action === "preview") return {item:preview, held, proof:time + "." + signed(time)};
     if (input.confirmed !== true || typeof input.proof !== "string") fail(400, "confirm");
     const [stamp, signature, extra] = input.proof.split(".");
     const created = Number(stamp);
@@ -125,21 +169,25 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
         !credentialPattern.test(signature ?? "") ||
         !timingSafeEqual(Buffer.from(signature), Buffer.from(signed(created)))) fail(400, "confirm");
 
-    const fingerprint = hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
+    const work = link ? new URL(link) : null;
+    if (work) work.hash = "";
+    const fingerprint = work ? hash(work.href) : hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
     if (state.entries.some(entry => entry !== item && entry.fingerprint === fingerprint)) fail(409, "duplicate");
-    const suspicious = /(.)\1{29}/u.test(body) || (body.match(/https?:\/\//gi) || []).length > 3;
     if (item) {
-      Object.assign(item, {title, body, fingerprint, version:item.version + 1, updatedAt:date(time)});
-      if (suspicious) item.status = "held";
+      Object.assign(item, {title, body, kind, link, relation, fingerprint, version:item.version + 1, updatedAt:date(time)});
+      if (held) {
+        item.status = "held";
+        item.reviewReasons = [...new Set([...(item.reviewReasons ?? []), ...reviewReasons])];
+      }
       save("edit");
-      return {item:publicItem(item), held:item.status === "held"};
+      return {item:publicItem(item), held};
     }
     if (state.entries.length >= limits.records) fail(429, "limit");
     if (state.entries.some(entry => entry.id === id)) fail(409, "duplicate");
-    const entry = {...preview, version:1, fingerprint, keyHash, createdAt:date(time), updatedAt:date(time), reports:[], status:suspicious?"held":"public"};
+    const entry = {...preview, version:1, fingerprint, keyHash, createdAt:date(time), updatedAt:date(time), reports:[], reviewReasons, status:held?"held":"public"};
     state.entries.push(entry);
     save();
-    return {item:publicItem(entry), held:suspicious};
+    return {item:publicItem(entry), held};
   }
 
   function moderate(id, decision) {
@@ -150,10 +198,12 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     if (decision === "restore") {
       item.status = "public";
       item.reports = [];
+      item.reviewReasons = [];
       item.version++;
     } else {
       item.status = "withdrawn";
-      item.title = item.body = item.alias = "";
+      item.title = item.body = item.alias = item.link = item.relation = "";
+      item.reviewReasons = [];
       item.reports = [];
     }
     store.save(state);
