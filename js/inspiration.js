@@ -189,10 +189,16 @@
     if (!owner && !previewForm.elements.saved.checked) {
       credentialResult.open = true;
       previewForm.elements.saved.focus();
-      show(status,"confirm");
+      show(status,"save-code");
       return;
     }
-    const result = await request({action:"publish",...draftApproval,confirmed:true});
+    let result;
+    try {
+      result = await request({action:"publish",...draftApproval,confirmed:true});
+    } catch (error) {
+      if (error.message === "confirm") invalidate();
+      throw error;
+    }
     resetDraft();
     show(status,result.held ? "held" : "published");
     status.focus();
