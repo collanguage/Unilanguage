@@ -48,32 +48,26 @@
     submit.disabled = true;
     showStatus("sending");
     const action = new URL(form.action);
-    // POST to the detected form document. A static echo of it has no receipt marker.
-    const endpoint = new URL("/contribute.html", action);
     try {
-      const response = await fetch(endpoint, {
+      const response = await fetch("/contribute.html", {
         method: "POST",
         mode: "same-origin",
         cache: "no-store",
         signal: AbortSignal.timeout(20000),
-        body: new URLSearchParams(fields),
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(fields).toString(),
       });
-      const receipt = response.ok &&
-        new URL(response.url).origin === action.origin &&
-        new DOMParser().parseFromString(await response.text(), "text/html")
-          .querySelector("[data-contribution-receipt]");
-      if (!receipt) {
-        showStatus("error");
+      if (response.ok && new URL(response.url).origin === location.origin) {
+        form.reset();
+        showStatus("success");
+        location.assign(window.UnilanguageInterface?.url(action.href) ?? action.href);
         return;
       }
-      form.reset();
-      showStatus("success");
-      location.assign(window.UnilanguageInterface?.url(action.href) ?? action.href);
-    } catch {
-      showStatus(navigator.onLine ? "error" : "offline");
-    } finally {
-      sending = false;
-      submit.disabled = false;
+      showStatus("error");
+    } catch (error) {
+      showStatus(error.name === "TimeoutError" ? "timeout" : "error");
     }
+    sending = false;
+    submit.disabled = false;
   });
 })();

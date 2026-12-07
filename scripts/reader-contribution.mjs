@@ -100,6 +100,7 @@ export function renderContributionPage(name, localized, escapeHtml) {
         <p data-contribution-status="sending" hidden>${copy("Sending…", "正在发送…", "Envoi en cours…")}</p>
         <p data-contribution-status="offline" hidden>${copy("You’re offline. Reconnect to send. Nothing is queued.", "当前离线。请联网后发送，投稿不会排队。", "Vous êtes hors ligne. Reconnectez-vous pour envoyer. Aucun envoi n’est mis en attente.")}</p>
         <p data-contribution-status="error" hidden>${copy("Delivery could not be confirmed. Your text is still here. Check your connection before trying again.", "未能确认投稿送达。已填写内容仍在本页，请检查连接后再试。", "La réception n’a pas pu être confirmée. Votre texte est toujours ici. Vérifiez votre connexion avant de réessayer.")}</p>
+        <p data-contribution-status="timeout" hidden>${copy("The server did not reply in time. Your submission may have arrived. Please avoid sending it again right away.", "服务器响应超时，投稿可能已送达。请不要立即重复发送。", "Le serveur n’a pas répondu à temps. Votre contribution a peut-être été reçue. Évitez de la renvoyer immédiatement.")}</p>
         <p data-contribution-status="invalid" hidden>${copy("Enter a description and check that each source is a valid HTTP or HTTPS URL.", "请填写说明，并检查来源网址是否均为有效的 HTTP 或 HTTPS 网址。", "Saisissez une description et vérifiez que chaque source est une URL HTTP ou HTTPS valide.")}</p>
         <p data-contribution-status="success" hidden>${copy("Submission accepted for review.", "投稿已接收，等待审核。", "Contribution reçue pour examen.")}</p>
       </div>

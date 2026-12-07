@@ -7,7 +7,8 @@ const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright");
 
 const dist = path.resolve(__dirname, "../dist");
 const posts = [];
-let reply = "reject";
+let reply = 503;
+let pendingStarted;
 const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript" };
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://127.0.0.1");
@@ -17,14 +18,13 @@ const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     posts.push(Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString())));
-    if (reply === "reject") return res.writeHead(503).end();
-    if (reply === "unrelated") {
-      const receipt = await fs.readFile(path.join(dist, "contribute.html"));
-      return res.writeHead(200, {"Content-Type": "text/html"}).end(receipt);
-    }
     if (req.url === "/contribute.html") {
-      const receipt = await fs.readFile(path.join(dist, "contribution-thanks.html"));
-      return res.writeHead(200, {"Content-Type": "text/html"}).end(receipt);
+      if (reply === "timeout") return;
+      if (reply === "pending") {
+        pendingStarted(() => res.writeHead(204).end());
+        return;
+      }
+      return res.writeHead(reply, {"Content-Type": "text/html"}).end(reply === 200 ? "<p>OK</p>" : "");
     }
     return res.writeHead(303, { Location: "/contribution-thanks.html" }).end();
   }
@@ -94,18 +94,49 @@ async function verify(browser, base) {
   await form.getByText(/未能确认投稿送达/).waitFor();
   assert.equal(await form.locator('[name="description"]').inputValue(), "Synthetic feedback + test");
   assert.equal(posts.length, 1);
-  reply = "unrelated";
+  reply = 422;
   await submit.click();
   await form.getByText(/未能确认投稿送达/).waitFor();
   assert.equal(posts.length, 2);
+  const endpoint = "**/contribute.html";
+  const abort = route => route.abort("failed");
+  await page.route(endpoint, abort);
+  await submit.click();
+  await form.getByText(/未能确认投稿送达/).waitFor();
+  await page.unroute(endpoint, abort);
+  assert.equal(posts.length, 2);
+  await page.evaluate(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = () => timeout(400);
+  });
+  reply = "timeout";
+  await submit.click();
+  await form.getByText(/投稿可能已送达/).waitFor();
+  assert.equal(posts.length, 3);
   assert.equal(await form.locator('[name="email"]').inputValue(), "example@example.invalid");
   assert.equal(await page.evaluate(() => JSON.stringify(localStorage).includes("example@example.invalid")), false);
-  reply = "accept";
-  await form.locator('[name="publication"][value="anonymous"]').check();
-  // A second event in the same task must not create another request.
-  await form.evaluate(element => { element.requestSubmit(); element.requestSubmit(); });
+
+  // A generic HTML 200 response must lead to the local confirmation page.
+  reply = 200;
+  await submit.click();
   await page.getByRole("heading", {name: "感谢参与", exact: true}).waitFor();
-  assert.equal(posts.length, 3);
+  assert.equal(posts.length, 4);
+  await page.goto(base + "/contribute.html?ui=zh-Hans&theme=black");
+  await fill(form);
+  await form.locator('[name="publication"][value="anonymous"]').check();
+
+  // Keep the response pending until a second submit has been attempted.
+  reply = "pending";
+  const pending = new Promise(resolve => { pendingStarted = resolve; });
+  await form.evaluate(element => element.requestSubmit());
+  const finishPending = await pending;
+  await form.getByText("正在发送…", {exact: true}).waitFor();
+  assert.ok(await submit.isDisabled());
+  await form.evaluate(element => element.requestSubmit());
+  assert.equal(posts.length, 5);
+  finishPending();
+  await page.getByRole("heading", {name: "感谢参与", exact: true}).waitFor();
+  assert.equal(posts.length, 5);
   assert.deepEqual(posts.at(-1), {
     "form-name": "reader-contribution", website: "", section: "research", kind: "evidence",
     subject: "天空 & ciel", description: "Synthetic feedback + test",
@@ -121,7 +152,7 @@ async function verify(browser, base) {
   await fill(noScript.locator("form"));
   await noScript.locator('button[type="submit"]').press("Enter");
   await noScript.locator("[data-contribution-receipt]").waitFor();
-  assert.equal(posts.length, 4);
+  assert.equal(posts.length, 6);
   assert.equal(posts.at(-1).publication, "private");
   assert.equal(new URL(noScript.url()).search, "");
   await noScript.close();
@@ -141,7 +172,7 @@ async function verify(browser, base) {
       await preview.close();
     }
   }
-  console.log("PASS: four reading modes, five themes, four widths, native POST, mock HTTP failure and receipt, offline, privacy, duplicate prevention, keyboard and preference persistence.");
+  console.log("PASS: four reading modes, five themes, four widths, native POST, mock 200/204, 422/503, network failure and timeout, offline, privacy, duplicate prevention, keyboard and preference persistence.");
 }
 
 (async () => {
