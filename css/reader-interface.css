@@ -196,6 +196,26 @@
   .reader-navigation-toggle:not([hidden])[aria-expanded="false"] + .reader-navigation-links {
     display: none;
   }
+  .reader-navigation-preferences:has(.reader-language:not([hidden])) {
+    display: grid;
+  }
+  .reader-navigation .reader-language:not([hidden]),
+  .reader-language:not([hidden]) + .reader-yi-preparation-link {
+    grid-area: 1 / 1;
+  }
+  .reader-language:not([hidden]) + .reader-yi-preparation-link {
+    justify-self: end;
+    align-self: end;
+    inline-size: calc((100% - .35rem) / 2);
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .reader-language:not([hidden]) + .reader-yi-preparation-link a {
+    display: grid;
+    align-content: center;
+    font-size: .875rem;
+    padding-block: 0;
+  }
   .reader-navigation .reader-language:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

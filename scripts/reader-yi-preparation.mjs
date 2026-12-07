@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const register = JSON.parse(readFileSync(new URL("../data/yi-reader-preparation.json", import.meta.url), "utf8"));
 
 export const yiPreparationTitle = ["Yi reader preparation", "彝文阅读准备", "Préparation de la lecture en yi"];
-export const yiPreparationLink = ["Yi (translation pending)", "彝文（待翻译）", "Yi (traduction en attente)"];
+export const yiPreparationLink = ["Yi (pending)", "彝文（待翻译）", "Yi (traduction en attente)"];
 
 const groups = [
   ["navigation", ["Navigation", "导航", "Navigation"]],
