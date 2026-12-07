@@ -49,6 +49,9 @@ async function check() {
         const music = page.locator('select[name=kind] option[value=music]');
         const optionLabel = {en:"Music link","zh-Hans":"音乐链接","zh-Hant":"音樂鏈接",fr:"Lien musical",bilingual:"Music link · 音乐链接"};
         assert.equal(await music.textContent(),optionLabel[mode]);
+        const rulesLabel = {en:"Sharing rules and review","zh-Hans":"分享责任与筛查",
+          "zh-Hant":"分享責任與篩查",fr:"Règles de partage et examen",bilingual:"Sharing rules and review · 分享责任与筛查"};
+        await page.getByRole("heading",{level:2,name:rulesLabel[mode],exact:true}).waitFor();
         for (const width of [320,390,1280,1920]) {
           await page.setViewportSize({width,height:844});
           assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -77,13 +80,19 @@ async function check() {
     await draft.locator('[name="kind"]').selectOption("music");
     await draft.locator('[name="title"]').fill("虚构示例：天空的节奏");
     await draft.locator('[name="link"]').fill("https://example.com/music");
-    await screenshot(draft,"public-share-draft-zh-mobile");
+    const relation = draft.locator('[name="relation"]');
+    assert.equal(await relation.evaluate(box=>box.validity.valueMissing),true);
+    const description = "用三段节奏区分航天交流中的呼叫、确认和结束信号。";
+    await relation.fill(description);
+    await screenshot(page.locator(".inspiration-rules"),"space-share-rules-zh-mobile");
+    await screenshot(draft.locator("[data-work-relation]"),"space-share-relation-zh-mobile");
     await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
     const workPreview = page.locator("[data-preview]");
     await workPreview.getByText("匿名访客",{exact:true}).waitFor();
     assert.equal(await workPreview.locator("[data-credential-output]").isVisible(),false);
     assert.equal(await page.locator("[data-feed] a").count(),0);
-    await screenshot(workPreview,"public-share-consent-zh-mobile");
+    await workPreview.getByText(description,{exact:true}).waitFor();
+    await screenshot(workPreview,"space-share-consent-zh-mobile");
     await workPreview.locator("[data-credential-result] summary").press("Enter");
     const workCode = await workPreview.locator("[data-credential-output]").inputValue();
     await workPreview.locator('[name="saved"]').press("Space");
@@ -99,10 +108,10 @@ async function check() {
     assert.match(await work.getAttribute("rel"),/ugc noreferrer/);
     assert.deepEqual(outside,[]);
     assert.ok(!(await viewer.locator("[data-feed]").innerText()).includes(workCode));
-    await screenshot(workCard,"public-share-card-zh-mobile");
+    await workCard.getByText(description,{exact:true}).waitFor();
+    await screenshot(workCard,"space-share-card-zh-mobile");
     await workCard.getByRole("button",{name:"举报此灵感"}).press("Enter");
-    await screenshot(viewer.locator("[data-report]"),"public-share-report-zh-mobile");
-    await viewer.close();
+    await viewer.locator("[data-report]").waitFor();
 
     await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
     await page.locator("[data-manage] input").fill(workCode);
@@ -110,7 +119,21 @@ async function check() {
     await page.locator("[data-withdraw]").waitFor();
     assert.equal(await draft.locator('[name="link"]').inputValue(),"https://example.com/music");
     assert.equal(await page.locator("[data-manage] input").inputValue(),"");
-    await screenshot(page.locator("[data-manage]").locator(".."),"public-share-management-zh-mobile");
+    assert.equal(await relation.inputValue(),description);
+    await relation.fill("航天信号交流，联系 reader@example.invalid。");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    await workPreview.getByText(/确认后，此版本将进入私下待审/).waitFor();
+    await screenshot(workPreview,"space-share-held-zh-mobile");
+    await workPreview.locator('[name="confirmed"]').press("Space");
+    await workPreview.getByRole("button",{name:"确认送交私下审核",exact:true}).press("Enter");
+    await page.getByText("你的灵感已转入待检查，当前未公开。",{exact:true}).waitFor();
+    await viewer.reload();
+    await viewer.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
+    assert.equal(await workCard.count(),0);
+    await viewer.close();
+    await page.locator("[data-manage] input").fill(workCode);
+    await page.locator("[data-manage] button").press("Enter");
+    await page.getByText("此分享当前正在私下待审。",{exact:true}).waitFor();
     await page.locator("[data-withdraw] input").press("Space");
     await page.locator("[data-withdraw] button").press("Enter");
     await page.getByText("已从公开列表撤回。",{exact:true}).waitFor();
@@ -194,7 +217,7 @@ async function check() {
     await fallback.locator('.inspiration-page a[href="research-contribute.html"]').press("Enter");
     await fallback.locator('form[name="community-research"]').waitFor();
     await fallback.close();
-    console.log("PASS: anonymous work links and text on a shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, five modes and five themes, 320/390/1280/1920 px, and no-script research link.");
+    console.log("PASS: anonymous work links and text on a shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, topic connection and private review after editing, five modes and five themes, 320/390/1280/1920 px, and no-script research link.");
   } finally {
     await browser?.close();
     await new Promise(resolve => server.close(resolve));
