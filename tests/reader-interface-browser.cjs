@@ -589,6 +589,24 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                         "/book.html", "/space-language.html", "/app/", "/collanguage.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const controls = await navigation.locator(".reader-language button, .reader-submission-menu summary, .reader-appearance select")
+                        .evaluateAll(nodes => nodes.map(node => {
+                            const style = getComputedStyle(node);
+                            return { background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderRadius,
+                                height: node.getBoundingClientRect().height, outline: style.outlineStyle, weight: Number(style.fontWeight),
+                                decoration: style.textDecorationLine, selected: node.getAttribute("aria-pressed") === "true" };
+                        }));
+                    assert.equal(controls.length, 6);
+                    for (const control of controls) {
+                        assert.equal(control.background, "rgba(0, 0, 0, 0)");
+                        assert.equal(control.border, "0px");
+                        assert.equal(control.radius, "0px");
+                        assert.equal(control.outline, "none");
+                        assert.ok(control.height >= 44);
+                    }
+                    const active = controls.filter(control => control.selected);
+                    assert.equal(active.length, 1);
+                    assert.ok(active[0].weight >= 700 && active[0].decoration.includes("underline"));
                     const chrome = await navigation.evaluate(element => {
                         const style = getComputedStyle(element);
                         return [style.backgroundColor, style.borderTopWidth, style.borderRadius,
@@ -613,6 +631,9 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                     for (const next of [vocabulary, submission, art, inspiration, firstLanguage]) {
                         await page.keyboard.press("Tab");
                         assert.ok(await next.evaluate(element => element === document.activeElement));
+                        if (next === submission || next === firstLanguage) {
+                            assert.equal(await next.evaluate(element => getComputedStyle(element).outlineStyle), "solid");
+                        }
                     }
                     assert.ok(await firstLanguage.evaluate(button => button === document.activeElement));
                 }
@@ -622,6 +643,31 @@ async function verifyVocabularyNavigationOrder(browser, base) {
         await page.close();
     }
     console.log("PASS: Separate reading, participation and preferences zones at 320–1920 px across the 640/641 and 800/801 boundaries across four modes and five themes, with desktop language stack and keyboard order.");
+}
+
+async function verifyNavigationTouchControls(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+        await page.goto(base + "/index.html?ui=zh-Hans&theme=navy");
+        const nav = page.locator(".reader-navigation");
+        const summary = nav.locator(".reader-submission-menu summary");
+        const appearance = nav.locator("[data-reader-theme-picker]");
+        assert.equal(await summary.evaluate(el => getComputedStyle(el).display), "list-item");
+        assert.equal(await appearance.evaluate(el => getComputedStyle(el).appearance), "auto");
+        await summary.tap();
+        assert.equal(await nav.locator(".reader-submission-links").getByRole("link").count(), 2);
+        const french = nav.locator('button[data-reader-language="fr"]');
+        await french.tap();
+        assert.equal(await french.getAttribute("aria-pressed"), "true");
+        await appearance.selectOption("warm");
+        assert.equal(await page.locator("html").getAttribute("data-reader-theme"), "warm");
+        await page.reload();
+        assert.equal(await french.getAttribute("aria-pressed"), "true");
+        assert.equal(await appearance.inputValue(), "warm");
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: mobile touch opens the native submission menu, changes language and preserves the native appearance selection.");
 }
 
 async function verifySubmissionNavigation(browser, base) {
@@ -1047,9 +1093,10 @@ async function verifyReaderAppearance(browser, base) {
                 const card = style("#book-comparison .book-item");
                 return [
                     ratio(style(".reader-navigation a").color, canvas),
-                    ratio(picker.color, picker.backgroundColor),
+                    ratio(picker.color, canvas),
                     ratio(card.color, card.backgroundColor),
-                    ratio(style("[aria-pressed=true]").color, style("[aria-pressed=true]").backgroundColor),
+                    ratio(style(".reader-language [aria-pressed=true]").color, canvas),
+                    ratio(style(".reader-submission-menu summary").color, canvas),
 
                 ];
             });
@@ -2385,6 +2432,7 @@ async function run() {
     await verifyAuthorCards(browser, base);
     await verifyReaderStylesheetUpgrade(browser, base);
     await verifyVocabularyNavigationOrder(browser, base);
+    await verifyNavigationTouchControls(browser, base);
     await verifySubmissionNavigation(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);

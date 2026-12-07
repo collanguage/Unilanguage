@@ -110,10 +110,6 @@
 .reader-submission-menu summary {
   min-height: 44px;
   padding: .35rem .65rem;
-  border: 1px solid var(--reader-border);
-  border-radius: .4rem;
-  background: var(--reader-control);
-  color: var(--reader-control-text);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -136,7 +132,7 @@
   color: #11263b;
 }
 .reader-navigation :focus-visible {
-  outline: 3px solid #ffd46b;
+  outline: 3px solid var(--reader-focus);
   outline-offset: 3px;
 }
 :root:is(:not([data-reader-theme]), [data-reader-theme="navy"]) .research-record .reader-navigation {
@@ -680,13 +676,36 @@ main[data-reader-layout] pre {
 }
 :root[data-reader-theme]:not([data-reader-theme="navy"]) body :is(
   [aria-pressed="true"], button[type="submit"], #app-update-button, #app-install-button
-) {
+):not(:where(.reader-navigation .reader-language button)) {
   background: var(--reader-selected);
   color: var(--reader-selected-text);
 }
 :root[data-reader-theme]:not([data-reader-theme="navy"]) body :focus-visible {
   outline: 3px solid var(--reader-focus);
   outline-offset: 3px;
+}
+/* Navigation controls are text actions; forms and the app retain their controls. */
+:root body .reader-navigation :is(.reader-language button[data-reader-language], .reader-submission-menu summary, .reader-appearance select) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--reader-link, currentColor);
+}
+.reader-navigation .reader-language button {
+  text-align: start;
+}
+.reader-navigation .reader-language button[aria-pressed="true"] {
+  font-weight: 700;
+}
+.reader-navigation :is(.reader-language button[aria-pressed="true"], .reader-language button:hover, .reader-submission-menu summary:hover) {
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+:root body .reader-navigation .reader-appearance select[data-reader-theme-picker] {
+  border-block-end: 1px solid var(--reader-border);
+}
+:root:is(:not([data-reader-theme]), [data-reader-theme="navy"]) body:not(.research-record) .reader-navigation .reader-appearance select {
+  color-scheme: dark;
 }
 :root[data-reader-theme="abstract"] .app .reader-appearance {
   padding: .65rem .8rem .5rem;
