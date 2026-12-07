@@ -517,8 +517,10 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
+    '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
     '</span>' + readerAppearance() + '</div></nav>' +
+    '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
@@ -665,7 +667,8 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
         () => '<a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") + '</a>')
       .replace('<script src="js/semantic-mapper.js?',  '<script defer src="js/semantic-mapper.js?');
   }
-  return output.replace(/<main\b/i, "<main data-reader-layout");
+  const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
+  return output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse);
 }
 
 
@@ -691,7 +694,8 @@ export function integrateMapperMessages(source) {
   for (const [original, en, zh, fr] of messages) {
     if (!source.includes(original)) throw new Error("Mapper reader message changed: " + original);
     // These strings also occur in single-quoted JavaScript HTML literals.
-    source = source.replace(original, () => bilingual(en, zh, templateText, fr));
+    source = source.replace(original, () => bilingual(en, zh, value =>
+      templateText(value).replaceAll('${escapeHtml(query)}', '<bdi data-reader-original-copy>${escapeHtml(query)}</bdi>'), fr));
   }
   const resultLabels = [
     ["Entry Status", "词条"], ["Translation Status", "翻译"], ["Mapping Summary", "映射摘要"],

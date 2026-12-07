@@ -219,7 +219,12 @@
 [data-reader-language="en"] [data-reader-copy][lang="zh-Hans"],
 [data-reader-language="zh-Hans"] [data-reader-copy][lang="en"],
 [data-reader-language="en"] [data-reader-text] > :is([lang="zh-Hans"], .reader-separator),
-[data-reader-language="zh-Hans"] [data-reader-text] > :is([lang="en"], .reader-separator) {
+[data-reader-language="zh-Hans"] [data-reader-text] > :is([lang="en"], .reader-separator),
+[data-reader-language="zh-Hant"] [data-reader-copy][lang="en"]:has(
+  + [data-reader-copy]:is([lang="zh-Hans"], [data-reader-hant-converted]),
+  + [data-reader-fr-copy] + [data-reader-copy]:is([lang="zh-Hans"], [data-reader-hant-converted])
+),
+[data-reader-language="zh-Hant"] [data-reader-text]:has(> :is([lang="zh-Hans"], [data-reader-hant-converted])) > :is([lang="en"], .reader-separator) {
   display: none;
 }
 
@@ -425,6 +430,7 @@
   margin-block-start: 1.5rem;
 }
 
+:root:not([data-reader-language="zh-Hant"]) [data-reader-traditional-only],
 :root:not([data-reader-language="fr"]) [data-reader-fr-copy],
 [data-reader-language="fr"] [data-reader-has-fr][data-reader-copy],
 [data-reader-language="fr"] [data-reader-text]:has(> [data-reader-fr-copy]) > :not([lang="fr"]),

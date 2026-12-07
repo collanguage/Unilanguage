@@ -44,6 +44,85 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+async function verifyTraditionalChinese(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const requests = [];
+    page.on("request", request => requests.push(request.url()));
+    const mode = page.locator('html[lang="zh-Hant"][data-reader-language="zh-Hant"]');
+    try {
+        await page.goto(base + "/?ui=zh-Hans&theme=warm");
+        assert.ok(!requests.some(url => url.endsWith("/js/reader-opencc.js")));
+        await page.getByRole("button", { name: "繁體中文", exact: true }).press("Enter");
+        await mode.waitFor();
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hant");
+        assert.equal(await page.evaluate(() => localStorage.getItem("unilanguage-reader-language")), "zh-Hant");
+        await page.getByRole("button", { name: "閱讀導航", exact: true }).press("Enter");
+        const nav = page.locator(".reader-navigation");
+        await nav.getByRole("link", { name: "語言書瀏覽器", exact: true }).click();
+        await mode.waitFor();
+        assert.equal(new URL(page.url()).searchParams.get("theme"), "warm");
+        await page.reload();
+        await mode.waitFor();
+        await page.locator("#book-query").fill("unknown-traditional-fixture");
+        await page.locator("#book-status").getByText(/沒有匹配詞條/).waitFor();
+        await page.locator("#book-query").fill("sky");
+        await page.locator("#book-status").getByText(/匹配詞條/).waitFor();
+        assert.equal(await page.locator("#book-query").inputValue(), "sky");
+
+        for (const [route, expected] of [
+            ["/dictionary.html", null],
+            ["/semantic-mapper.html?q=简体查无此词-test", /未找到與「简体查无此词-test」匹配/],
+            ["/space-language.html", /共通符號創造實驗室/],
+            ["/art-associations.html", /大陸音樂平臺檢索|大陸音樂平台檢索/],
+            ["/recommend-art.html", /推薦音樂或畫作/],
+            ["/contribute.html", /在線投稿/],
+            ["/research-contribute.html", /研究投稿/],
+            ["/app/", /詞或短語/],
+        ]) {
+            await page.goto(base + route);
+            await mode.waitFor();
+            if (expected) await page.locator("main").getByText(expected).filter({ visible: true }).first().waitFor({ timeout: 8000 });
+            else await page.locator('#dictSearch[aria-label="搜索詞典"]').waitFor();
+            assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hant");
+        }
+
+        await page.goto(base + "/space-language.html?ui=zh-Hant");
+        await mode.waitFor();
+        await page.locator("#symbol-mark").selectOption("▲");
+        await page.waitForFunction(() => /尚未經檢驗/.test(document.querySelector('#symbol-description [lang="zh-Hant"]')?.textContent));
+
+        await page.goto(base + "/art-associations.html?ui=zh-Hant");
+        await mode.waitFor();
+        await page.locator("#bilitis").getByText("劉金凱", {exact:true}).waitFor();
+        await page.goto(base + "/recommend-art.html?ui=zh-Hant");
+        await mode.waitFor();
+        const form = page.locator('form[name="art-recommendation"]');
+        assert.equal(await form.locator("[required]").count(), 1);
+        await form.locator('[name="source"]').fill("https://example.org/music");
+        await form.locator('[name="credit"]').fill("简体署名");
+        await form.locator("[data-art-preview-button]").press("Enter");
+        await form.getByRole("heading", { name: "推薦預覽" }).waitFor();
+        assert.equal(await form.locator('[data-art-preview-field="credit"] dd').textContent(), "简体署名");
+        await page.getByRole("button", { name: "简体中文", exact: true }).press("Enter");
+        await form.getByRole("heading", { name: "推荐预览" }).waitFor();
+        assert.equal(await form.locator('[data-art-preview-field="credit"] dd').textContent(), "简体署名");
+
+        for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+            await page.goto(base + "/?ui=zh-Hant&theme=" + theme);
+            await mode.waitFor();
+            for (const width of [320, 390, 1440, 1750]) {
+                await page.setViewportSize({ width, height: 844 });
+                assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                assert.equal(await nav.locator(".reader-language button").count(), 5);
+            }
+        }
+        assert.ok(requests.every(url => url.startsWith(base + "/")));
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: Traditional Chinese loads locally on demand, persists across pages and reloads, localizes reader operations and preserves user/lexical text.");
+}
+
 async function verifyDisabledInspiration(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const requests = [];
@@ -156,22 +235,23 @@ async function verifyCleanReaderRoutes(browser, base) {
         Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
     });
     const toggle = page.locator(".reader-navigation-toggle");
-    const readerMode = () => page.locator("html").getAttribute("data-reader-language");
+    const waitForMode = mode => page.locator('html[data-reader-language="' + mode + '"]').waitFor();
     try {
-        for (const mode of ["bilingual", "en", "zh-Hans"]) {
+        for (const mode of ["bilingual", "en", "zh-Hans", "zh-Hant"]) {
             await page.goto(base + "/?ui=" + mode);
+            await waitForMode(mode);
             await toggle.click();
             const book = page.locator('.reader-navigation a[href*="/book?"]').first();
             assert.equal(new URL(await book.getAttribute("href")).searchParams.get("ui"), mode);
             await book.click();
             await page.waitForURL("**/book?ui=" + mode);
-            assert.equal(await readerMode(), mode);
+            await waitForMode(mode);
             await page.reload();
-            assert.equal(await readerMode(), mode);
+            await waitForMode(mode);
             await page.goBack();
-            assert.equal(await readerMode(), mode);
+            await waitForMode(mode);
             await page.goForward();
-            assert.equal(await readerMode(), mode);
+            await waitForMode(mode);
         }
         await page.evaluate(() => {
             const anchors = {
@@ -201,7 +281,7 @@ async function verifyCleanReaderRoutes(browser, base) {
         });
         for (const id of ["dot", "word", "directory", "root"]) {
             const href = await page.locator("#clean-test-" + id).getAttribute("href");
-            assert.equal(new URL(href).searchParams.get("ui"), "zh-Hans", id);
+            assert.equal(new URL(href).searchParams.get("ui"), "zh-Hant", id);
         }
         const excluded = {
             download: "/words/sky", external: "https://example.com/words/sky",
@@ -214,17 +294,17 @@ async function verifyCleanReaderRoutes(browser, base) {
             assert.equal(await page.locator("#clean-test-" + id).getAttribute("href"), href, id);
         }
         await page.locator("#clean-test-dot").click();
-        await page.waitForURL("**/protocol/protocol.space?keep=1&ui=zh-Hans#main");
-        assert.equal(await readerMode(), "zh-Hans");
+        await page.waitForURL("**/protocol/protocol.space?keep=1&ui=zh-Hant#main");
+        await waitForMode("zh-Hant");
         const home = page.locator('.reader-navigation a[href^="' + base + '/?ui="]');
         await toggle.click();
         await home.click();
-        await page.waitForURL(base + "/?ui=zh-Hans");
-        assert.equal(await readerMode(), "zh-Hans");
+        await page.waitForURL(base + "/?ui=zh-Hant");
+        await waitForMode("zh-Hant");
     } finally {
         await page.close();
     }
-    console.log("PASS: Netlify-style clean links preserve three modes without storage, including dotted routes, history and reload.");
+    console.log("PASS: Netlify-style clean links preserve four tested modes without storage, including dotted routes, history and reload.");
 }
 
 async function verifyDictionaryLetterNavigation(browser, base) {
@@ -596,7 +676,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                                 height: node.getBoundingClientRect().height, outline: style.outlineStyle, weight: Number(style.fontWeight),
                                 decoration: style.textDecorationLine, selected: node.getAttribute("aria-pressed") === "true" };
                         }));
-                    assert.equal(controls.length, 6);
+                    assert.equal(controls.length, 7);
                     for (const control of controls) {
                         assert.equal(control.background, "rgba(0, 0, 0, 0)");
                         assert.equal(control.border, "0px");
@@ -762,7 +842,7 @@ async function verifyMobileNavigation(browser, base) {
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
                 assert.equal(await links.filter({visible:true}).count(), 0);
-                assert.equal(await picker.getByRole("button").count(), 4);
+                assert.equal(await picker.getByRole("button").count(), 5);
                 const title = await page.locator("main h1").boundingBox();
                 assert.ok(title && title.y < 844, "Collanguage title starts in the first viewport");
                 await toggle.focus();
@@ -2428,6 +2508,7 @@ async function run() {
     await verifyAlphabeticalReaderIndexes(browser, base);
     await verifyArtAssociations(browser, base);
     await verifyDisabledInspiration(browser, base);
+    await verifyTraditionalChinese(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
     await verifyReaderStylesheetUpgrade(browser, base);

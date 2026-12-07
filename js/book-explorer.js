@@ -125,7 +125,8 @@
     }
 
     function recordedText(record, fallback = "", sourceText = false) {
-        const code = locale();
+        // Traditional is a reading preference, not a new lexical-data language.
+        const code = locale() === "zh-Hant" ? "zh-Hans" : locale();
         const value = nonEmptyText(record?.[code]);
         const english = nonEmptyText(record?.en);
         const chinese = nonEmptyText(record?.["zh-Hans"]);
@@ -141,7 +142,9 @@
         original.className = "reader-source";
         original.dataset.bookOriginal = parent.dataset.bookEvidence ?? "gloss";
         original.open = originalDisclosures.get(parent.closest("article").dataset.entryId)?.has(original.dataset.bookOriginal) ?? false;
-        element("summary", t("Read the Chinese original", "查看英文原文", "Lire le texte original (sans traduction française)"), original);
+        const label = locale() === "zh-Hant" ? t("Read the original", "查看原文") :
+            t("Read the Chinese original", "查看英文原文", "Lire le texte original (sans traduction française)");
+        element("summary", label, original);
         element("p", text, original).lang = code;
     }
 
@@ -155,9 +158,10 @@
             if (chinese && chinese !== english) element("p", chinese, parent).lang = "zh-Hans";
             return;
         }
-        if (translation && locale() === "zh-Hans") {
-            const paragraph = element("p", "简体中文译文 · ", parent);
-            element("span", translation, paragraph).lang = "zh-Hans";
+        if (translation && ["zh-Hans", "zh-Hant"].includes(locale())) {
+            const traditional = locale() === "zh-Hant";
+            const paragraph = element("p", traditional ? "繁體中文譯文 · " : "简体中文译文 · ", parent);
+            element("span", traditional ? t("", translation) : translation, paragraph).lang = locale();
             discloseOriginal(english, "en", parent);
             return;
         }

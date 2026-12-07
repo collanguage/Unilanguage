@@ -194,7 +194,7 @@ export function localizeDictionaryScript(source, bilingual) {
   const replacements = [
     ['"Named Entity / Literary Entry · 专名／文学词条"', 'term("Named Entity / Literary Entry")'],
     ['<p>${escapeHtml(mapping.meaning.en)}</p><p lang="zh-Hans">${escapeHtml(mapping.meaning["zh-Hans"])}</p>',
-      '<p>${pair(englishMeanings[entry.slug] || mapping.meaning.en, mapping.meaning["zh-Hans"])}</p>'],
+      '<p data-reader-original-copy>${pair(englishMeanings[entry.slug] || mapping.meaning.en, mapping.meaning["zh-Hans"])}</p>'],
     ['Standard Translation · ${escapeHtml(entry.translation_status)}：', '${term("Standard translation")} · ${term(entry.translation_status)}: '],
     ['Active Association${featured', '${term("Active Association")}${featured'],
     ['${escapeHtml(entry.active_association_status)} · Cognitive / Pedagogical · NOT etymology', '${term(entry.active_association_status)} · ${term("Cognitive / Pedagogical · NOT etymology")}'],
