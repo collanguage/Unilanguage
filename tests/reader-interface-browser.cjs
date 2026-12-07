@@ -508,6 +508,8 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     const submission = navigation.locator(".reader-submission-menu summary");
     const firstLanguage = navigation.locator(".reader-language button").first();
     const vocabulary = navigation.locator('a[href*="collanguage.html"]');
+    const inspiration = navigation.locator('a[href*="inspiration.html"]');
+    const art = navigation.locator('a[href*="art-associations.html"]');
     try {
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             for (const mode of ["bilingual", "en", "zh-Hans", "fr"]) {
@@ -518,12 +520,16 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                     if (width < 640) await toggle.press("Enter");
                     assert.equal(await vocabulary.count(), 1);
                     const paths = await links.evaluateAll(items => items.map(link => new URL(link.href).pathname));
-                    assert.deepEqual(paths.slice(-2), ["/app/", "/collanguage.html"]);
+                    assert.deepEqual(paths.slice(-4), ["/app/", "/collanguage.html", "/inspiration.html", "/art-associations.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-                    await links.nth(paths.length - 2).focus();
+                    await links.nth(paths.length - 4).focus();
                     await page.keyboard.press("Tab");
                     assert.ok(await vocabulary.evaluate(link => link === document.activeElement));
+                    await page.keyboard.press("Tab");
+                    assert.ok(await inspiration.evaluate(link => link === document.activeElement));
+                    await page.keyboard.press("Tab");
+                    assert.ok(await art.evaluate(link => link === document.activeElement));
                     await page.keyboard.press("Tab");
                     assert.ok(await submission.evaluate(summary => summary === document.activeElement));
                     await page.keyboard.press("Tab");
@@ -534,7 +540,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     } finally {
         await page.close();
     }
-    console.log("PASS: App, vocabulary, submission and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
+    console.log("PASS: App, vocabulary, inspiration, art, submission and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
 }
 
 async function verifySubmissionNavigation(browser, base) {
