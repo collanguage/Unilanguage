@@ -2,6 +2,7 @@
 // PLAYWRIGHT_CORE and CHROMIUM can point to tools outside the repository.
 const assert = require("node:assert/strict");
 const http = require("node:http");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || "playwright");
@@ -12,6 +13,16 @@ const server = http.createServer(async (req, res) => {
   try {
     const base = "http://127.0.0.1";
     const { pathname } = new URL(req.url, base);
+    if (pathname === "/reader-cache-fixture") {
+        res.writeHead(200, { "Content-Type": "text/html" });
+        res.end('<link rel="stylesheet" href="/css/reader-interface.css"><nav class="reader-navigation">Previous reader</nav>');
+        return;
+    }
+    if (pathname === "/css/reader-interface.css" && req.headers["x-test-reader-cache"] === "previous") {
+        res.writeHead(200, { "Content-Type": "text/css", "Cache-Control": "public, max-age=31536000" });
+        res.end(".reader-navigation{display:flex;flex-wrap:wrap}.reader-language:not([hidden]){display:flex}");
+        return;
+    }
     const pretty = req.headers["x-test-pretty-links"] === "1";
     let file = path.resolve(dist, "." + (pathname === "/" ? "/index.html" : pathname));
     if (!file.startsWith(dist + path.sep)) throw new Error("Invalid path");
@@ -63,7 +74,17 @@ async function verifyArtAssociations(browser, base) {
         "zh-Hans": /作者艺术联想提案/,
         fr: /Proposition artistique de l’auteur/,
     };
+    const platformStatus = {
+        bilingual: /have not verified a specific listing.*尚未核验/s,
+        en: /have not verified a specific listing/,
+        "zh-Hans": /尚未核验两家平台/,
+        fr: /aucune fiche précise/,
+    };
+    const platformRequests = [];
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on("request", request => {
+        if (!request.url().startsWith(base + "/")) platformRequests.push(request.url());
+    });
     try {
         await page.goto(base + "/?ui=zh-Hans");
         await page.locator(".home-site-directory").getByRole("link", { name: "艺术联想", exact: true }).click();
@@ -77,7 +98,13 @@ async function verifyArtAssociations(browser, base) {
                 assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
                 assert.match(await proposal.innerText(), label);
                 if (locale === "zh-Hans") assert.doesNotMatch(await proposal.innerText(), /Author’s artistic proposal/);
-                assert.equal(await proposal.getByRole("link").count(), 3);
+                const platformSearch = proposal.locator("[data-art-platform-search]");
+                assert.deepEqual(await platformSearch.getByRole("link").evaluateAll(links => links.map(link => link.href)),
+                    ["https://y.qq.com/", "https://music.163.com/"]);
+                assert.equal(await platformSearch.locator("code").innerText(), "Bilitis Francis Lai");
+                const sourceLinks = proposal.locator("dl a");
+                assert.equal(await sourceLinks.count(), 3);
+                assert.match(await platformSearch.innerText(), platformStatus[locale]);
                 assert.equal(await page.locator("#art-word-index + ul a").count(), 42);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             }
@@ -102,6 +129,7 @@ async function verifyArtAssociations(browser, base) {
         await page.waitForURL(url => url.searchParams.get("kind") === "art-association" && url.hash === "#art-suggestion");
         assert.equal(await page.locator('select[name="kind"]').inputValue(), "art-association");
         assert.equal(await page.locator('input[name="publication"][value="private"]').isChecked(), true);
+        assert.deepEqual(platformRequests, []);
     } finally {
         await page.close();
     }
@@ -109,6 +137,9 @@ async function verifyArtAssociations(browser, base) {
     try {
         await fallback.goto(base + "/art-associations.html");
         assert.match(await fallback.locator("#bilitis").innerText(), locales.bilingual);
+        const platformSearch = fallback.locator("#bilitis [data-art-platform-search]");
+        assert.match(await platformSearch.innerText(), /have not verified a specific listing.*尚未核验/s);
+        assert.equal(await platformSearch.getByRole("link").count(), 2);
         await fallback.locator("#art-word-index + ul").getByRole("link", { name: /^sky$/i }).click();
         assert.match(await fallback.locator("#art-associations").innerText(), /No music selected yet.*暂未选定音乐作品/s);
     } finally {
@@ -500,6 +531,36 @@ async function verifyAuthorCards(browser, base) {
     console.log("PASS: Collanguage 42 author cards retain attribution, evidence and source links; A/S touch and keyboard focus, deep link, reader modes, 320/390/1280px, and no-script.");
 }
 
+async function verifyReaderStylesheetUpgrade(browser, base) {
+    const page = await browser.newPage({
+        viewport: { width: 1750, height: 900 },
+        extraHTTPHeaders: { "X-Test-Reader-Cache": "previous" },
+    });
+    try {
+        await page.goto(base + "/reader-cache-fixture");
+        assert.equal(await page.locator(".reader-navigation").evaluate(nav => getComputedStyle(nav).display), "flex");
+        const stylesheet = page.waitForResponse(response => /\/css\/reader-interface\.[0-9a-f]{16}\.css$/.test(response.url()));
+        await page.goto(base + "/index.html?ui=zh-Hans");
+        const response = await stylesheet;
+        assert.equal(response.status(), 200);
+        const fingerprint = createHash("sha256").update(await response.body()).digest("hex").slice(0, 16);
+        assert.equal(new URL(response.url()).pathname, "/css/reader-interface." + fingerprint + ".css");
+        assert.equal(await page.locator('link[href="/css/reader-interface.css"], link[href="css/reader-interface.css"]').count(), 0);
+        const nav = page.locator(".reader-navigation");
+        assert.equal(await nav.evaluate(element => getComputedStyle(element).display), "grid");
+        const reading = await nav.locator(".reader-navigation-reading").boundingBox();
+        const preferences = await nav.locator(".reader-navigation-preferences").boundingBox();
+        assert.ok(preferences.x >= reading.x + reading.width && preferences.y === reading.y);
+        const modePicker = nav.locator(".reader-language");
+        assert.equal(await modePicker.evaluate(element => getComputedStyle(element).flexDirection), "column");
+        await page.goto(base + "/words/sky.html");
+        assert.equal(await page.locator('link[href="../css/reader-interface.' + fingerprint + '.css"]').count(), 1);
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: stale stable-URL stylesheet cannot supply the new reader, including nested reader pages.");
+}
+
 async function verifyVocabularyNavigationOrder(browser, base) {
     const page = await browser.newPage();
     const navigation = page.locator(".reader-navigation");
@@ -513,11 +574,11 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     try {
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             for (const mode of ["bilingual", "en", "zh-Hans", "fr"]) {
-                for (const width of [320, 390, 1440]) {
+                for (const width of [320, 390, 640, 641, 800, 801, 1280, 1440, 1750, 1920]) {
                     await page.setViewportSize({ width, height: 844 });
                     await page.goto(base + "/index.html?ui=" + mode + "&theme=" + theme);
                     await firstLanguage.waitFor();
-                    if (width < 640) {
+                    if (width <= 640) {
                         assert.equal(await links.first().isVisible(), false);
                         assert.ok(await art.isVisible() && await inspiration.isVisible() && await submission.isVisible());
                         await toggle.press("Enter");
@@ -531,7 +592,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                     const reading = await navigation.locator(".reader-navigation-reading").boundingBox();
                     const participation = await navigation.locator(".reader-navigation-participation").boundingBox();
                     const preferences = await navigation.locator(".reader-navigation-preferences").boundingBox();
-                    if (width === 1440) {
+                    if (width >= 801) {
                         assert.ok(preferences.x >= reading.x + reading.width && preferences.y === reading.y);
                         const buttons = await navigation.locator(".reader-language button").evaluateAll(items =>
                             items.map(item => ({ x: item.offsetLeft, y: item.getBoundingClientRect().top })));
@@ -554,7 +615,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     } finally {
         await page.close();
     }
-    console.log("PASS: Separate reading, participation and preferences zones at 320/390/1440 px across four modes and five themes, with desktop language stack and keyboard order.");
+    console.log("PASS: Separate reading, participation and preferences zones at 320–1920 px across the 640/641 and 800/801 boundaries across four modes and five themes, with desktop language stack and keyboard order.");
 }
 
 async function verifySubmissionNavigation(browser, base) {
@@ -2316,6 +2377,7 @@ async function run() {
     await verifyDisabledInspiration(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
+    await verifyReaderStylesheetUpgrade(browser, base);
     await verifyVocabularyNavigationOrder(browser, base);
     await verifySubmissionNavigation(browser, base);
     await verifyMobileNavigation(browser, base);

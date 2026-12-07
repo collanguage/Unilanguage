@@ -26,13 +26,18 @@ if (fs.readdirSync(functionsDir).length !== 0) throw Error('Unexpected files in 
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 const publishedFiles=files.filter(publicationFileAllowed);
 const out=preparePublicationOutput(process.cwd());
+// Keep reader pages paired with their release stylesheet, even when the stable
+// app-shell URL is already cached. The PWA keeps its own versioned shell cache.
+const readerStyle = fs.readFileSync('css/reader-interface.css');
+const readerStyleHash = createHash('sha256').update(readerStyle).digest('hex').slice(0, 16);
+const readerStylesheet = `css/reader-interface.${readerStyleHash}.css`;
 for(const name of publishedFiles){
  if(name.startsWith('dist/')||name.startsWith('.publication-backup-')||name.startsWith('node_modules/')||name.split('/').includes('..'))throw Error(`Unsafe deployment path: ${name}`);
  if(!fs.existsSync(name))throw Error(`Missing tracked artifact: ${name}`);
  const dest=path.join(out,name);
  fs.mkdirSync(path.dirname(dest),{recursive:true});
  if(name.endsWith('.html')) {
-  const html = integrateSiteInterface(name,fs.readFileSync(name,'utf8'));
+  const html = integrateSiteInterface(name,fs.readFileSync(name,'utf8'),readerStylesheet);
   fs.writeFileSync(dest,name === 'inspiration.html' && inspirationEnabled ?
    html.replace('data-inspiration-disabled','data-inspiration-enabled') : html);
  }
@@ -47,6 +52,7 @@ for(const name of publishedFiles){
  else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles));
  else fs.copyFileSync(name,dest);
 }
+fs.writeFileSync(path.join(out, readerStylesheet), readerStyle);
 // Keep the worker and its pre-cache list in step with the published app shell.
 const workerPath = path.join(out, 'app/sw.js');
 if (publishedFiles.includes('app/sw.js')) {

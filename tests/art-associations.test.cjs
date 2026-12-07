@@ -15,7 +15,7 @@ test("every author entry exposes an independent art section and does not inherit
     assert.equal(art?.length, 1, entry.page);
     assert.match(art[0], /暂未选定音乐作品/);
     assert.match(art[0], /暂未选定画作或其他视觉作品/);
-    assert.doesNotMatch(art[0], /Bilitis|<(audio|video|iframe)\b/);
+    assert.doesNotMatch(art[0], /Bilitis|data-art-platform-search|<(audio|video|iframe)\b/);
     assert.ok(page.includes('href="#art-associations"'));
     assert.ok(overview.includes('href="' + entry.page + '#art-associations"'));
   }
@@ -25,5 +25,12 @@ test("every author entry exposes an independent art section and does not inherit
   assert.match(overview, /cb38562554c/);
   assert.match(overview, /NtFrgMAC0BE/);
   assert.match(overview, /1541355245/);
+  const search = overview.match(/<section data-art-platform-search[\s\S]*?<\/section>/)[0];
+  assert.match(search, /have not verified a specific listing/);
+  assert.match(search, /尚未核验两家平台/);
+  assert.match(search, /aucune fiche précise/);
+  assert.match(search, /<code lang="en">Bilitis Francis Lai<\/code>/);
+  assert.deepEqual([...search.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
+    ["https://y.qq.com/", "https://music.163.com/"]);
   assert.doesNotMatch(overview, /<(audio|video|iframe)\b/);
 });
