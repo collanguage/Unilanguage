@@ -42,7 +42,7 @@ export function renderArtRecommendation(copy) {
         <p>${copy("Nothing has been sent. Links are shown as text.", "尚未发送。作品链接仅以文本显示。", "Rien n’a été envoyé. Les liens sont affichés sous forme de texte.")}</p>
         <dl>${fields.map(([key, labels]) => `<div data-art-preview-field="${key}" hidden><dt>${copy(...labels)}</dt><dd></dd></div>`).join("")}</dl>
         <p data-art-preview-private>${copy("Private review only", "仅供私下整理", "Examen privé uniquement")}</p>
-        <p data-art-preview-permission hidden>${copy("Publication permitted after review with the chosen credit", "已同意审核后按所选署名公开", "Publication autorisée après examen sous le nom choisi")}</p>
+        <p data-art-preview-permission hidden>${copy("Publication permitted after review with the chosen credit or anonymously if blank", "已同意审核后按所选署名公开，署名留空则匿名", "Publication autorisée après examen sous le nom choisi, ou anonymement si aucun nom n’est indiqué")}</p>
         <button type="button" data-art-edit>${copy("Edit recommendation", "返回修改", "Modifier la recommandation")}</button>
       </section>
       <button type="submit" data-art-send>${copy("Send for private review", "发送供私下整理", "Envoyer pour examen privé")}</button>
