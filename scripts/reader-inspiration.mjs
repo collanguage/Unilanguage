@@ -26,7 +26,7 @@ export function renderInspiration(localized, escapeHtml) {
     invalid: ["Check the required fields and length limits.", "请核对必填项与长度限制。", "Vérifiez les champs obligatoires et les limites de longueur."],
     disabled: ["Public sharing is currently closed.", "公开分享当前未开放。", "Le partage public est actuellement fermé."],
     credential: ["The editing code is invalid or the idea is unavailable.", "编辑凭据无效，或灵感已不可用。", "Le code est invalide ou l’idée n’est plus disponible."],
-    conflict: ["The idea has changed. Load it again before editing.", "灵感已变更。请重新加载后再编辑。", "L’idée a changé. Rechargez-la avant de la modifier."],
+    conflict: ["The share or service state changed. Preview again, or reload the share before editing.", "分享或服务状态已变化。请重新预览，或重新加载分享后再编辑。", "Le partage ou l’état du service a changé. Relancez l’aperçu ou rechargez le partage avant de le modifier."],
     duplicate: ["A matching idea or report already exists.", "已存在相同灵感或举报。", "Une idée ou un signalement identique existe déjà."],
     limit: ["A usage limit was reached. Try again later.", "已达到使用上限，请稍后再试。", "Une limite d’utilisation est atteinte. Réessayez plus tard."],
     confirm: ["Preview again and confirm the exact text.", "请重新预览并确认将要公开的文字。", "Prévisualisez à nouveau et confirmez le texte exact."],

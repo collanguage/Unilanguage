@@ -1,10 +1,10 @@
-import { inspirationBlobs, inspirationStoreName } from "../server/inspiration-blobs.mjs";
+import { inspirationBlobs, inspirationStoreName, validInspirationStateKey } from "../server/inspiration-blobs.mjs";
 
 const [command,id,decision] = process.argv.slice(2);
 const {NETLIFY_SITE_ID:siteID,NETLIFY_AUTH_TOKEN:token,INSPIRATION_STATE_KEY:key} = process.env;
 if (!["reports","moderate"].includes(command) || !siteID || !token ||
-    !/^[A-Za-z0-9_-]{43}$/.test(key ?? "")) {
-  console.error("Use reports or moderate with the site ID, scoped Netlify credentials and private state key in the environment.");
+    (key !== undefined && !validInspirationStateKey(key))) {
+  console.error("Use reports or moderate with the site ID and authorized Netlify credentials in the environment.");
   process.exitCode = 1;
 } else {
   try {
