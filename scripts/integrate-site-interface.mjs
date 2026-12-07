@@ -139,6 +139,11 @@ function homeSiteDirectory() {
       "查阅翻译实验、方法与案例评测。",
       "Explorez les expériences de traduction, leurs méthodes et les évaluations de cas.",
     ]],
+    ["graph.html", ["Knowledge Graph", "知识图谱", "Graphe de connaissances"], [
+      "Follow links between recorded concepts and project pages. Check the linked entries and sources for the evidence behind each connection.",
+      "沿图谱浏览已收录概念和相关页面，查阅关联词条与出处，核对每条连接的依据。",
+      "Suivez les liens entre les concepts répertoriés et les pages du projet. Consultez les fiches et les sources associées pour vérifier les éléments qui étayent chaque lien.",
+    ]],
     ["book.html#learning-title", ["Learning Guide", "学习导览", "Guide de lecture"], [
       "Find a suggested reading order for the entries, protocols and evaluation cases.",
       "按建议顺序阅读词条、协议和评测案例。",
@@ -168,6 +173,11 @@ function homeSiteDirectory() {
         <p>${copy(description)}</p>
       </li>`).join("\n")}
     </ul>
+    <p class="small">${copy([
+      "AI tools for mapping and evaluation are planned. There is no standalone AI tool on the site yet.",
+      "用于映射和评估的人工智能工具仍在规划中，本站目前没有独立的人工智能工具。",
+      "Des outils d’IA pour la mise en correspondance et l’évaluation sont envisagés. Le site ne propose pas encore d’outil d’IA autonome.",
+    ])}</p>
   </section>`;
 }
 
