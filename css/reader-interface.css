@@ -751,6 +751,24 @@ main[data-reader-layout] pre {
   gap: 12px;
 }
 
+[data-art-editor] {
+  display: grid;
+  gap: .65rem;
+}
+[data-art-editor][hidden] {
+  display: none;
+}
+[data-art-preview] dd {
+  margin-inline-start: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+[data-art-preview] dt {
+  font-weight: 650;
+}
+[data-art-preview] dl > div {
+  margin-block-end: .65rem;
+}
 .contribution-page form {
   display: grid;
   gap: 1rem;

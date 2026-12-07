@@ -480,8 +480,9 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     if (inspiration) {
       html = html.replace("</head>", '<script defer src="js/inspiration.js"></script>\n</head>');
     }
-    if (["contribute.html", "research-contribute.html"].includes(name)) {
-      html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
+    if (["contribute.html", "research-contribute.html", "recommend-art.html"].includes(name)) {
+      const script = name === "recommend-art.html" ? "js/contribution.js?flow=art-recommendation" : "js/contribution.js";
+      html = html.replace("</head>", `<script defer src="${script}"></script>\n</head>`);
     }
   }
   const main = html.match(/<main\b[^>]*>/i);
@@ -518,7 +519,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
     '</span>' + readerAppearance() + '</div></nav>' +
-    (name === "book.html" ? "" :
+    (["book.html", "recommend-art.html"].includes(name) ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
     "collanguage.html": ["Jinkai Liu’s Vocabulary", "劉金凱词汇"],
@@ -559,6 +560,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
   const notes = ["space-language.html", "art-associations.html"].includes(name) || collectionTitle || edition || word ? "" :
+    name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
   let output = html.replace(main[0], () => main[0] + navigation + notes);

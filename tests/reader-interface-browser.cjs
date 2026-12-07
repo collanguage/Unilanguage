@@ -125,10 +125,10 @@ async function verifyArtAssociations(browser, base) {
         if (process.env.ART_SCREENSHOT_DIR) {
             await art.screenshot({ path: path.join(process.env.ART_SCREENSHOT_DIR, "word-art-mobile.jpg"), quality: 78 });
         }
-        await art.getByRole("link", { name: "私下投稿推荐作品" }).click();
-        await page.waitForURL(url => url.searchParams.get("kind") === "art-association" && url.hash === "#art-suggestion");
-        assert.equal(await page.locator('select[name="kind"]').inputValue(), "art-association");
-        assert.equal(await page.locator('input[name="publication"][value="private"]').isChecked(), true);
+        await art.getByRole("link", { name: "推荐音乐或画作" }).click();
+        await page.waitForURL("**/recommend-art.html?ui=zh-Hans&theme=light");
+        assert.ok(await page.locator('form[name="art-recommendation"]').isVisible());
+        assert.equal(await page.locator('input[name="publication-consent"]').isChecked(), false);
         assert.deepEqual(platformRequests, []);
     } finally {
         await page.close();
