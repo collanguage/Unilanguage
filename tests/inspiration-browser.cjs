@@ -138,8 +138,10 @@ async function check() {
     await page.locator("[data-withdraw] button").press("Enter");
     await page.getByText("已从公开列表撤回。",{exact:true}).waitFor();
     await draft.locator('[name="kind"]').selectOption("text");
-    await draft.locator('[name="alias"]').fill("笔名观察者");
+    await draft.locator('[name="alias"]').fill("");
     await draft.locator('[name="body"]').fill("<img src=x onerror=alert(1)> 安全测试");
+    const previewRequest = page.waitForRequest(request => request.method() === "POST" &&
+      request.url().endsWith("/api/inspiration") && request.postDataJSON()?.action === "preview");
     await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
     const preview = page.locator("[data-preview]");
     await preview.locator(".inspiration-text").getByText("<img src=x onerror=alert(1)> 安全测试",{exact:true}).waitFor();
@@ -152,11 +154,39 @@ async function check() {
     await submit.press("Enter");
     const codeField = page.locator("[data-credential-output]");
     await codeField.waitFor();
+    await page.getByText(/请保存私有编辑凭据，并勾选/).waitFor();
     const code = await codeField.inputValue();
     assert.match(code,/^[a-f0-9]{24}\.[A-Za-z0-9_-]{43}$/);
     assert.ok(!page.url().includes(code));
     assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes(code));
     await preview.locator('[name="saved"]').press("Space");
+    const {action:previewAction,...previewFields} = (await previewRequest).postDataJSON();
+    assert.equal(previewAction,"preview");
+    assert.equal(previewFields.alias,"");
+    assert.equal("relation" in previewFields,false);
+    assert.equal("link" in previewFields,false);
+    const rejectProof = async route => {
+      const post = route.request().postDataJSON();
+      if (post?.action !== "publish") return route.continue();
+      const {action,proof,confirmed,...fields} = post;
+      assert.equal(action,"publish");
+      assert.equal(confirmed,true);
+      assert.equal(typeof proof,"string");
+      assert.equal(JSON.stringify(fields),JSON.stringify(previewFields));
+      return route.fulfill({status:400,json:{code:"confirm"}});
+    };
+    await page.route("**/api/inspiration",rejectProof);
+    await submit.press("Enter");
+    await page.getByText(/请重新预览并确认/).waitFor();
+    assert.equal(await preview.isVisible(),false);
+    await page.unroute("**/api/inspiration",rejectProof);
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    await preview.locator("h3").first().waitFor();
+    assert.equal(await codeField.inputValue(),code);
+    assert.equal(await preview.locator('[name="confirmed"]').isChecked(),false);
+    await preview.locator("[data-credential-result] summary").press("Enter");
+    await preview.locator('[name="saved"]').press("Space");
+    await preview.locator('[name="confirmed"]').press("Space");
     // Commit on the server then lose the response. The pre-saved code can still manage the idea.
     const loseConfirmation = async route => {
       if (route.request().postDataJSON()?.action !== "publish") return route.continue();

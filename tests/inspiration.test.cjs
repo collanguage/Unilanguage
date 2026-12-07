@@ -40,7 +40,7 @@ test("Inspiration publication is opt-in, private and bound to the exact preview"
   assert.throws(() => run({...post,confirmed:false}), /confirm/);
   assert.throws(() => run({...post,body:"Changed after preview"}), /confirm/);
   assert.throws(() => run({...post, alias:"Another alias"}), /confirm/);
-  assert.throws(() => run(post,"two"), /confirm/);
+  assert.throws(() => run({...post,keyHash:"a".repeat(64)},"two"), /confirm/);
   clock.time += 600001;
   assert.throws(() => run(post), /confirm/);
   const result = publish();
@@ -330,7 +330,8 @@ test("Published production bootstraps once and reuses private Blob state across 
   }),runtime);
   const credential = randomBytes(32).toString("base64url");
   const keyHash = createHash("sha256").update(credential).digest("hex");
-  const fields = {...draft,keyHash};
+  const fields = {keyHash,kind:"text",alias:"",title:"上线验收示例：航天交流节奏（测试后撤回）",
+    body:"这是网站功能验收用的虚构内容。设想用三段节奏区分航天交流中的呼叫、确认和结束信号，供语言与声音设计讨论。测试结束后撤回。"};
   const preview = {action:"preview",...fields};
   const active = instance();
   for (const deploy of [{context:"production",published:false},{context:"deploy-preview",published:true},
@@ -357,7 +358,9 @@ test("Published production bootstraps once and reuses private Blob state across 
   assert.equal(conditions.length,2);
   const publish = {...fields,action:"publish",proof:result.proof,confirmed:true};
   assert.equal((await post(instance(),{...publish,body:"Changed"})).status,400);
-  assert.equal((await post(instance(),publish)).status,200);
+  // A new request can arrive over a different client IP (for example, IPv6 to IPv4).
+  const confirmed = await post(instance(),publish,{...context,ip:"2001:db8::1"});
+  assert.deepEqual({status:confirmed.status,code:(await confirmed.json()).code},{status:200,code:undefined});
   assert.deepEqual(conditions.at(-1),{onlyIfMatch:"1"});
   assert.equal(data.key,key);
 

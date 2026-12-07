@@ -159,8 +159,10 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     const preview = {id, title, body, alias, kind, link, relation};
     const reviewReasons = screeningReasons(preview);
     const held = reviewReasons.length > 0 || item?.status === "held";
+    // Confirm the exact draft and owner version across requests. IPs are used
+    // for rate limits and reports, but can change between preview and consent.
     const signed = stamp => createHmac("sha256", state.key)
-      .update(JSON.stringify([stamp,actorKey,item?.version,keyHash,preview])).digest("base64url");
+      .update(JSON.stringify(["inspiration-preview-v2",stamp,item?.version,keyHash,preview])).digest("base64url");
     if (input.action === "preview") return {item:preview, held, proof:time + "." + signed(time)};
     if (input.confirmed !== true || typeof input.proof !== "string") fail(400, "confirm");
     const [stamp, signature, extra] = input.proof.split(".");
