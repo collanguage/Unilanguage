@@ -694,6 +694,11 @@ main[data-reader-layout] pre {
   display: none;
 }
 
+.community-research-material {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .home-site-directory h2 {
   font-size: clamp(1.6rem, 3vw, 2.3rem);
   margin: 0 0 1rem;

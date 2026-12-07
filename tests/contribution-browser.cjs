@@ -13,12 +13,12 @@ const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://127.0.0.1");
   if (req.method === "POST") {
-    assert.ok(["/contribute.html", "/contribution-thanks.html"].includes(req.url));
+    assert.ok(["/contribute.html", "/research-contribute.html", "/contribution-thanks.html"].includes(req.url));
     assert.match(req.headers["content-type"], /^application\/x-www-form-urlencoded/);
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
     posts.push(Object.fromEntries(new URLSearchParams(Buffer.concat(chunks).toString())));
-    if (req.url === "/contribute.html") {
+    if (req.url !== "/contribution-thanks.html") {
       if (reply === "timeout") return;
       if (reply === "pending") {
         pendingStarted(() => res.writeHead(204).end());
@@ -180,12 +180,116 @@ async function verify(browser, base) {
   console.log("PASS: four reading modes, five themes, four widths, native POST, mock 200/204, 422/503, network failure and timeout, offline, privacy, duplicate prevention, keyboard and preference persistence.");
 }
 
+async function verifyResearch(browser, base) {
+  const before = posts.length;
+  const page = await browser.newPage();
+  const form = page.locator('form[name="community-research"]');
+  const titles = {
+    "zh-Hans": ["社区研究", "研究投稿"], en: ["Community Research", "Submit research"],
+    fr: ["Recherche communautaire", "Soumettre une recherche"],
+    bilingual: ["Community Research · 社区研究", "Submit research · 研究投稿"],
+  };
+  try {
+    for (const [mode, [community, intake]] of Object.entries(titles)) {
+      for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+        await page.goto(base + "/community-research.html?ui=" + mode + "&theme=" + theme);
+        await page.getByRole("heading", {level: 1, name: community, exact: true}).waitFor();
+        assert.equal(await page.locator(".community-research-material").count(), 0);
+        const link = page.locator('a[href*="research-contribute.html"]');
+        const destination = new URL(await link.getAttribute("href"), base);
+        assert.equal(destination.searchParams.get("ui"), mode);
+        assert.equal(destination.searchParams.get("theme"), theme);
+        for (const width of [320, 390, 1280]) {
+          await page.setViewportSize({width, height: 844});
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        }
+        await page.goto(destination.href);
+        await page.getByRole("heading", {level: 1, name: intake, exact: true}).waitFor();
+        for (const width of [320, 390, 1280]) {
+          await page.setViewportSize({width, height: 844});
+          assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+        }
+      }
+    }
+    await page.goto(base + "/research-contribute.html?ui=zh-Hans&theme=black");
+    const publication = form.locator('[name="publication-consent"]');
+    const consent = form.locator('[name="review-consent"]');
+    const submit = form.getByRole("button", {name:"发送投稿",exact:true});
+    assert.equal(await publication.isChecked(), false);
+    assert.equal(await consent.isChecked(), false);
+    await form.locator('[name="subject"]').fill("Synthetic paper");
+    await form.locator('[name="description"]').fill("Synthetic abstract");
+    await form.locator('[name="material"]').fill("ftp://example.org/paper");
+    await form.locator('[name="credit"]').fill("River Reader");
+    await consent.press("Space");
+    await submit.press("Enter");
+    await form.getByText(/请填写研究正文或有效/).waitFor();
+    assert.equal(posts.length, before);
+    await form.locator('[name="material"]').fill("https://example.org/paper");
+    reply = 503;
+    await submit.press("Enter");
+    await form.getByText(/未能确认投稿送达/).waitFor();
+    assert.equal(await form.locator('[name="material"]').inputValue(), "https://example.org/paper");
+    assert.equal(posts.length, before + 1);
+    assert.equal(posts.at(-1)["publication-consent"], undefined);
+    assert.equal(posts.at(-1)["review-consent"], "yes");
+    await publication.press("Space");
+    reply = 204;
+    await submit.press("Enter");
+    await page.getByRole("heading", {level: 1, name: "感谢参与", exact: true}).waitFor();
+    assert.equal(posts.length, before + 2);
+    assert.equal(posts.at(-1)["form-name"], "community-research");
+    assert.equal(posts.at(-1)["publication-consent"], "yes");
+    assert.equal(posts.at(-1).credit, "River Reader");
+    assert.equal(new URL(page.url()).search, "?ui=zh-Hans&theme=black");
+    assert.doesNotMatch(await page.evaluate(() => JSON.stringify(localStorage)), /River Reader|Synthetic/);
+
+    if (process.env.CONTRIBUTION_PREVIEW_DIR) {
+      await page.setViewportSize({width:390,height:844});
+      for (const [route, name] of [["community-research", "community-research-mobile"], ["research-contribute", "research-form-mobile"]]) {
+        await page.goto(base + "/" + route + ".html?ui=zh-Hans");
+        await page.evaluate(() => document.fonts.ready);
+        const panel = page.locator(".contribution-page");
+        await panel.screenshot({path:path.join(process.env.CONTRIBUTION_PREVIEW_DIR, name + ".jpg"),
+          type:"jpeg", quality:45, animations:"disabled"});
+      }
+    }
+  } finally {
+    await page.close();
+  }
+
+  const noScript = await browser.newPage({javaScriptEnabled:false});
+  try {
+    await noScript.goto(base + "/community-research.html");
+    await noScript.getByText("No community research has been published here yet.", {exact:true}).waitFor();
+    await noScript.getByText("目前尚无公开的社区研究。", {exact:true}).waitFor();
+    await noScript.locator('a[href="research-contribute.html"]').press("Enter");
+    const form = noScript.locator('form[name="community-research"]');
+    await form.locator('[name="subject"]').fill("Native fixture");
+    await form.locator('[name="description"]').fill("Synthetic abstract");
+    await form.locator('[name="material"]').fill("Synthetic research text");
+    await form.locator('[name="credit"]').fill("River Reader");
+    await form.locator('[name="review-consent"]').press("Space");
+    await form.locator('button[type="submit"]').press("Enter");
+    await noScript.locator("[data-contribution-receipt]").waitFor();
+    assert.equal(posts.length, before + 3);
+    assert.equal(posts.at(-1)["form-name"], "community-research");
+    assert.equal(posts.at(-1)["publication-consent"], undefined);
+    assert.equal(posts.at(-1).material, "Synthetic research text");
+  } finally {
+    await noScript.close();
+  }
+  console.log("PASS: community research empty state, five themes, four languages, mobile/desktop widths, private-default native POST, independent consents, credit, URL validation and AJAX retry.");
+}
+
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   try {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
     try {
-      await verify(browser, "http://127.0.0.1:" + server.address().port);
+      const base = "http://127.0.0.1:" + server.address().port;
+      await verify(browser, base);
+      await verifyResearch(browser, base);
     } finally {
       await browser.close();
     }

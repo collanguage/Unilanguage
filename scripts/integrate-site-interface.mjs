@@ -159,6 +159,16 @@ function homeSiteDirectory() {
       "查看安装说明，快速进入词形检索。",
       "Consultez les instructions d’installation et accédez rapidement à la recherche de mots.",
     ]],
+    ["community-research.html", ["Community Research", "社区研究", "Recherche communautaire"], [
+      "Read community studies published after editorial review with the author’s permission and chosen credit.",
+      "阅读经编辑审核、获作者授权并按其意愿署名的社区研究。",
+      "Lisez les recherches communautaires publiées après examen éditorial, avec l’accord et le nom choisi par l’auteur.",
+    ]],
+    ["research-contribute.html", ["Submit Research", "研究投稿", "Soumettre une recherche"], [
+      "Send a study or paper link for private review. Publication requires your separate permission and chosen author credit.",
+      "提交研究正文或论文链接供私下审核。公开须另行征得你的同意，并保留所选作者署名。",
+      "Envoyez une étude ou un lien vers un article pour examen privé. La publication exige votre autorisation distincte et le nom d’auteur de votre choix.",
+    ]],
     ["contribute.html", ["Online Contributions", "在线投稿", "Contributions en ligne"], [
       "Send suggestions for private review. Submissions are never published automatically.",
       "提交建议供私下审核。投稿不会自动发表。",
@@ -224,6 +234,8 @@ function homeParticipation() {
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
+    <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a>
+    · <a href="research-contribute.html">${copy(["Submit Research", "研究投稿", "Soumettre une recherche"])}</a></p>
     <p><a href="space-language.html#community">${copy([
       "Try the offline space-language exercise",
       "试做航天语言离线练习",
@@ -433,7 +445,7 @@ export function integrateSiteInterface(name, html) {
     const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- contribution content -->", () => renderContributionPage(name, bilingual, escapeHtml))
       .replace("<title>Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
-    if (name === "contribute.html") {
+    if (["contribute.html", "research-contribute.html"].includes(name)) {
       html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
     }
   }
