@@ -38,44 +38,61 @@ const localizedFragments = {
       "        <p><a class=\"btn\" href=\"semantic-mapper.html\"><span data-reader-text><span lang=\"en\">Enter a word →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">输入一个词 →</span></span></a></p>\r\n",
     ],
     [
-      "      </header>\r\n      <section class=\"section\">\r\n",
-      "      </header>\r\n      <!-- home browse guide -->\r\n      <section class=\"section\">\r\n",
-    ],
-    [
-      "        <h2>Knowledge System · 知识系统</h2>\r\n",
-      "        <h2><span data-reader-text><span lang=\"en\">Knowledge System</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">知识系统</span></span></h2>\r\n",
-    ],
-    [
-      "          <article class=\"card\">\r\n            <h3>🔎 Semantic Mapper · 语义映射器</h3>\r\n            <p>Enter a word to inspect reviewed mappings, evidence and evaluation status.</p>\r\n            <p lang=\"zh-Hans\">输入一个词，查看已审核映射、证据与评估状态。</p>\r\n            <a href=\"semantic-mapper.html\">Enter a word · 输入一个词 →</a>\r\n          </article>\r\n",
-      "",
-    ],
-    [
-      "            <h3>📖 Language Book · 语言书</h3>\n            <p>Complete word entries and mapping evidence.</p>\r\n            <p lang=\"zh-Hans\">完整词条与映射证据。</p>\r\n            <a href=\"dictionary.html\">Explore · 进入 →</a>\n",
-      "            <h3>📖 <span data-reader-text><span lang=\"en\">Language Book</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">语言书</span></span></h3>\n            <p lang=\"en\" data-reader-copy>Complete word entries and mapping evidence.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>完整词条与映射证据。</p>\r\n            <a href=\"dictionary.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\n",
-    ],
-    [
-      "            <h3>▦ Data Foundation · 数据基础</h3>\n            <p>Published entries, candidate review queue and dataset lifecycle.</p>\n            <p lang=\"zh-Hans\">正式词条、候选审核队列与数据生命周期。</p>\n            <a href=\"data-foundation.html\">Review progress · 查看进度 →</a>\n",
-      "            <h3>▦ <span data-reader-text><span lang=\"en\">Data Foundation</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">数据基础</span></span></h3>\n            <p lang=\"en\" data-reader-copy>Published entries, candidate review queue and dataset lifecycle.</p>\n            <p lang=\"zh-Hans\" data-reader-copy>正式词条、候选审核队列与数据生命周期。</p>\n            <a href=\"data-foundation.html\"><span data-reader-text><span lang=\"en\">Review progress →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">查看进度 →</span></span></a>\n",
-    ],
-    [
-      "            <h3>📜 Protocol Book · 协议书</h3>\r\n            <p>Semantic operations and theoretical rules.</p>\r\n            <p lang=\"zh-Hans\">语义操作与理论规则。</p>\r\n            <a href=\"protocol.html\">Explore · 进入 →</a>\r\n",
-      "            <h3>📜 <span data-reader-text><span lang=\"en\">Protocol Book</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">协议书</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Semantic operations and theoretical rules.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>语义操作与理论规则。</p>\r\n            <a href=\"protocol.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\r\n",
-    ],
-    [
-      "            <h3>🧭 Hypothesis Lab · 假说实验室</h3>\r\n            <p>Preregister, test and evaluate proposed mappings.</p>\r\n            <p lang=\"zh-Hans\">预注册、检验并评测拟议映射。</p>\r\n            <a href=\"hypothesis-lab.html\">Explore · 进入 →</a>\r\n",
-      "            <h3>🧭 <span data-reader-text><span lang=\"en\">Hypothesis Lab</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">假说实验室</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Preregister, test and evaluate proposed mappings.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>预注册、检验并评测拟议映射。</p>\r\n            <a href=\"hypothesis-lab.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\r\n",
-    ],
-    [
-      "            <h3>🧪 UTP Lab · 翻译实验室</h3>\r\n            <p>Translation evaluation and meaning reconstruction.</p>\r\n            <p lang=\"zh-Hans\">翻译评测与意义重构。</p>\r\n            <a href=\"translation-protocol.html\">Explore · 进入 →</a>\r\n",
-      "            <h3>🧪 <span data-reader-text><span lang=\"en\">UTP Lab</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">翻译实验室</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Translation evaluation and meaning reconstruction.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>翻译评测与意义重构。</p>\r\n            <a href=\"translation-protocol.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\r\n",
-    ],
-    [
-      "            <h3>◎ Knowledge Graph · 知识图谱</h3>\r\n            <p>Connections among concepts and evidence.</p>\r\n            <p lang=\"zh-Hans\">概念与证据之间的连接。</p>\r\n            <a href=\"graph.html\">Explore · 进入 →</a>\r\n",
-      "            <h3>◎ <span data-reader-text><span lang=\"en\">Knowledge Graph</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">知识图谱</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Connections among concepts and evidence.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>概念与证据之间的连接。</p>\r\n            <a href=\"graph.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\r\n",
-    ],
-    [
-      "            <h3>🤖 AI · 人工智能</h3>\r\n            <p>Future semantic mapping and evaluation tools.</p>\r\n            <p lang=\"zh-Hans\">未来的语义映射与评测工具。</p>\r\n            <a href=\"semantic-mapper.html\">Explore · 进入 →</a>\r\n",
-      "            <h3>🤖 <span data-reader-text><span lang=\"en\">AI</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">人工智能</span></span></h3>\r\n            <p lang=\"en\" data-reader-copy>Future semantic mapping and evaluation tools.</p>\r\n            <p lang=\"zh-Hans\" data-reader-copy>未来的语义映射与评测工具。</p>\r\n            <a href=\"semantic-mapper.html\"><span data-reader-text><span lang=\"en\">Explore →</span><span class=\"reader-separator\" aria-hidden=\"true\"> · </span><span lang=\"zh-Hans\">进入 →</span></span></a>\r\n",
+      "      </header>\r\n" +
+      "      <section class=\"section\">\r\n" +
+      "        <h2>Knowledge System · 知识系统</h2>\r\n" +
+      "        <div class=\"cards\">\r\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>🔎 Semantic Mapper · 语义映射器</h3>\r\n" +
+      "            <p>Enter a word to inspect reviewed mappings, evidence and evaluation status.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">输入一个词，查看已审核映射、证据与评估状态。</p>\r\n" +
+      "            <a href=\"semantic-mapper.html\">Enter a word · 输入一个词 →</a>\r\n" +
+      "          </article>\r\n" +
+      "          <article class=\"card\">\n" +
+      "            <h3>📖 Language Book · 语言书</h3>\n" +
+      "            <p>Complete word entries and mapping evidence.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">完整词条与映射证据。</p>\r\n" +
+      "            <a href=\"dictionary.html\">Explore · 进入 →</a>\n" +
+      "          </article>\n" +
+      "          <article class=\"card\">\n" +
+      "            <h3>▦ Data Foundation · 数据基础</h3>\n" +
+      "            <p>Published entries, candidate review queue and dataset lifecycle.</p>\n" +
+      "            <p lang=\"zh-Hans\">正式词条、候选审核队列与数据生命周期。</p>\n" +
+      "            <a href=\"data-foundation.html\">Review progress · 查看进度 →</a>\n" +
+      "          </article>\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>📜 Protocol Book · 协议书</h3>\r\n" +
+      "            <p>Semantic operations and theoretical rules.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">语义操作与理论规则。</p>\r\n" +
+      "            <a href=\"protocol.html\">Explore · 进入 →</a>\r\n" +
+      "          </article>\r\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>🧭 Hypothesis Lab · 假说实验室</h3>\r\n" +
+      "            <p>Preregister, test and evaluate proposed mappings.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">预注册、检验并评测拟议映射。</p>\r\n" +
+      "            <a href=\"hypothesis-lab.html\">Explore · 进入 →</a>\r\n" +
+      "          </article>\r\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>🧪 UTP Lab · 翻译实验室</h3>\r\n" +
+      "            <p>Translation evaluation and meaning reconstruction.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">翻译评测与意义重构。</p>\r\n" +
+      "            <a href=\"translation-protocol.html\">Explore · 进入 →</a>\r\n" +
+      "          </article>\r\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>◎ Knowledge Graph · 知识图谱</h3>\r\n" +
+      "            <p>Connections among concepts and evidence.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">概念与证据之间的连接。</p>\r\n" +
+      "            <a href=\"graph.html\">Explore · 进入 →</a>\r\n" +
+      "          </article>\r\n" +
+      "          <article class=\"card\">\r\n" +
+      "            <h3>🤖 AI · 人工智能</h3>\r\n" +
+      "            <p>Future semantic mapping and evaluation tools.</p>\r\n" +
+      "            <p lang=\"zh-Hans\">未来的语义映射与评测工具。</p>\r\n" +
+      "            <a href=\"semantic-mapper.html\">Explore · 进入 →</a>\r\n" +
+      "          </article>\r\n" +
+      "        </div>\r\n" +
+      "      </section>\r\n",
+      "      </header>\r\n      <!-- home browse guide -->\r\n",
     ],
     [
       "      <section class=\"section\"><h2>Language Book · NEW → 牛 niú</h2><p>文化—时间候选 · Draft / Candidate / D · Historical Relation: Not claimed</p><p><a href=\"words/new.html\">阅读词条 · Read entry →</a></p></section>\n",

@@ -693,3 +693,37 @@ main[data-reader-layout] pre {
 :root:is([data-reader-language="en"], [data-reader-language="fr"]) .home-brand-zh {
   display: none;
 }
+
+.home-site-directory h2 {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  margin: 0 0 1rem;
+}
+
+.home-site-directory-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 1.2rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.home-site-directory-list li {
+  border-block-start: 1px solid var(--reader-border);
+  padding-block: .8rem;
+  overflow-wrap: anywhere;
+}
+
+.home-site-directory-list li h3 {
+  margin: 0 0 .3rem;
+}
+
+.home-site-directory-list li p {
+  margin: 0;
+}
+
+@media (max-width: 820px) {
+  .home-site-directory-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -548,7 +548,13 @@ async function verifyHomeIntroduction(browser, base) {
     try {
         const intro = page.locator(".hero .home-introduction");
         const guide = page.locator(".hero + .home-browse-guide");
-        const participation = page.locator(".home-browse-guide + .home-participation");
+        const participation = page.locator(".home-site-directory + .home-participation");
+        const directory = page.locator(".home-browse-guide + .home-site-directory");
+        const directoryPaths = [
+            "/dictionary.html", "/book.html", "/semantic-mapper.html", "/collanguage.html",
+            "/data-foundation.html", "/protocol.html", "/hypothesis-lab.html", "/translation-protocol.html",
+            "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/contribute.html",
+        ];
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
@@ -577,6 +583,18 @@ async function verifyHomeIntroduction(browser, base) {
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
                 const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
                 assert.equal(await guide.getByRole("article").count(), 3);
+                const directoryLinks = await directory.getByRole("link").all();
+                assert.equal(directoryLinks.length, directoryPaths.length);
+                for (const [index, link] of directoryLinks.entries()) {
+                    const url = new URL(await link.getAttribute("href"), base);
+                    assert.equal(url.pathname + url.hash, directoryPaths[index]);
+                    assert.equal(url.searchParams.get("ui"), mode);
+                    assert.equal(url.searchParams.get("theme") ?? "navy", theme);
+                }
+                for (const item of await directory.locator("h2, h3, p").all()) {
+                    assert.deepEqual(await item.locator("[data-reader-text] > [lang]:visible").evaluateAll(parts =>
+                        parts.map(part => part.lang)), languages);
+                }
                 const vocabularyLabels = {
                     en: "Jinkai Liu’s Vocabulary", "zh-Hans": "劉金凱词汇", fr: "Collection lexicale de Jinkai Liu",
                     bilingual: "Jinkai Liu’s Vocabulary · 劉金凱词汇",
@@ -646,10 +664,19 @@ async function verifyHomeIntroduction(browser, base) {
                     const participationColumns = await participation.locator(".cards").evaluate(cards =>
                         getComputedStyle(cards).gridTemplateColumns.split(/\s+/).length);
                     assert.equal(participationColumns, width >= 1280 ? 2 : 1);
+                    const directoryColumns = await directory.getByRole("list").evaluate(list =>
+                        getComputedStyle(list).gridTemplateColumns.split(/\s+/).length);
+                    assert.equal(directoryColumns, width >= 1280 ? 3 : 1);
                     assert.ok(layout.width <= 1240 && Math.abs(layout.left - (width - layout.right)) <= 1);
                     assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
                 }
             }
+        }
+        for (const destination of directoryPaths) {
+            const url = new URL(destination, base);
+            const response = await page.goto(url.href);
+            assert.equal(response.status(), 200, destination);
+            if (url.hash) await page.locator(url.hash).waitFor();
         }
     } finally {
         await page.close();
@@ -660,6 +687,10 @@ async function verifyHomeIntroduction(browser, base) {
         assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
         assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 13);
+        assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 26);
+        await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
+        assert.equal(await fallback.locator(".home-site-directory").getByRole("link", {name: /AI tools|人工智能工具/}).count(), 0);
         const participation = fallback.locator(".home-participation");
         await participation.getByText(/Send a contribution for private editorial review/).waitFor();
         await participation.getByText(/在线投稿会先交给编辑私下审核/).waitFor();
@@ -672,7 +703,7 @@ async function verifyHomeIntroduction(browser, base) {
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction, browse guide and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction, browse guide, all 13 site destinations and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {
