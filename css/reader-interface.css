@@ -732,3 +732,38 @@ main[data-reader-layout] pre {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.inspiration-page:not([data-inspiration-demo]) .inspiration-demo,
+.inspiration-page[data-inspiration-enabled] .inspiration-disabled {
+  display: none;
+}
+
+.inspiration-page details,
+.inspiration-feed,
+.inspiration-page [data-preview] {
+  margin-block: 1rem;
+}
+
+.inspiration-page summary {
+  cursor: pointer;
+  color: var(--reader-link);
+  padding-block: .55rem;
+}
+
+.inspiration-feed {
+  display: grid;
+  gap: 1rem;
+}
+
+.inspiration-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.inspiration-page [hidden] {
+  display: none;
+}
+
+.inspiration-page .card {
+  overflow-wrap: anywhere;
+}

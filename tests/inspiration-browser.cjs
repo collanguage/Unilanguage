@@ -1,0 +1,129 @@
+// The shared browser flow uses a real loopback datastore, never the production site.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const net = require("node:net");
+const {chromium} = require(process.env.PLAYWRIGHT_CORE || "playwright");
+
+async function loopbackPort() {
+  const socket = net.createServer();
+  await new Promise(resolve => socket.listen(0,"127.0.0.1",resolve));
+  const port = socket.address().port;
+  await new Promise(resolve => socket.close(resolve));
+  return port;
+}
+
+async function check() {
+  const {openInspirationStore,inspirationService} = await import("../server/inspiration.mjs");
+  const {inspirationHttp} = await import("../server/inspiration-http.mjs");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(),"inspiration-browser-"));
+  const store = openInspirationStore(path.join(directory,"state.json"));
+  const service = inspirationService(store,{enabled:true});
+  const port = await loopbackPort();
+  const origin = "http://127.0.0.1:" + port;
+  const server = inspirationHttp({service,root:path.resolve("dist"),origin, enabled:true,demo:true});
+  const fixture = {title:"用影子记录一天", alias:"云边观察者",
+    body:"试试在同一地点记录早、中、晚的影子，再比较方向与长度。这个例子只是个人构想。"};
+  const proof = service.handle({action:"preview",...fixture},"example-fixture").proof;
+  service.handle({action:"publish",...fixture,confirmed:true,proof},"example-fixture");
+  let browser;
+  await new Promise((resolve,reject) => server.once("error",reject).listen(port,"127.0.0.1",resolve));
+  try {
+    browser = await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium"});
+    const page = await browser.newPage();
+    const headings = {"zh-Hans":"灵感广场",en:"Inspiration Square",fr:"Place des idées",
+      bilingual:"Inspiration Square · 灵感广场"};
+    for (const theme of ["navy","light","warm","abstract","black"]) {
+      for (const [mode,heading] of Object.entries(headings)) {
+        await page.goto(origin+"/inspiration.html?ui="+mode+"&theme="+theme);
+        await page.getByRole("heading",{level:1,name:heading,exact:true}).waitFor();
+        for (const width of [320,390,1280,1920]) {
+          await page.setViewportSize({width,height:844});
+          assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+        }
+      }
+    }
+
+    await page.setViewportSize({width:390,height:844});
+    await page.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
+    await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
+    await page.getByText("本地演示 · 虚构示例",{exact:true}).waitFor();
+    if (process.env.INSPIRATION_PREVIEW_DIR) {
+      await page.evaluate(()=>document.fonts.ready);
+      await page.locator(".inspiration-page").screenshot({type:"jpeg",quality:45,
+        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-square-mobile.jpg")});
+    }
+
+    await page.locator("summary").filter({hasText:"分享灵感"}).press("Enter");
+    const draft = page.locator("[data-draft]");
+    await draft.locator('[name="alias"]').fill("笔名观察者");
+    await draft.locator('[name="title"]').fill("浏览器演示");
+    await draft.locator('[name="body"]').fill("<img src=x onerror=alert(1)> 安全测试");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    const preview = page.locator("[data-preview]");
+    await preview.getByText("<img src=x onerror=alert(1)> 安全测试",{exact:true}).waitFor();
+    assert.equal(await preview.locator("img").count(),0);
+    assert.equal(await page.locator("[data-feed]").getByRole("heading",{name:"浏览器演示",exact:true}).count(),0);
+    const submit = preview.getByRole("button",{name:"确认公开",exact:true});
+    await submit.press("Enter");
+    assert.equal(await preview.locator('[name="confirmed"]').evaluate(input=>input.validity.valueMissing),true);
+    await preview.locator('[name="confirmed"]').press("Space");
+    await submit.press("Enter");
+    const codeField = page.locator("[data-credential-output]");
+    await codeField.waitFor();
+    const code = await codeField.inputValue();
+    assert.match(code,/^[a-f0-9]{24}\.[A-Za-z0-9_-]{43}$/);
+    assert.ok(!page.url().includes(code));
+    assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes(code));
+    await page.locator("[data-feed]").getByRole("heading",{name:"浏览器演示",exact:true}).waitFor();
+
+    const another = await browser.newPage();
+    await another.goto(origin+"/inspiration.html?ui=zh-Hans");
+    const card = another.locator("[data-feed] article").filter({hasText:"浏览器演示"});
+    await card.getByRole("heading",{name:"浏览器演示",exact:true}).waitFor();
+    await card.getByRole("button",{name:"举报此灵感",exact:true}).click();
+    await another.locator("[data-report] textarea").fill("仅供管理员看到的虚构举报");
+    await another.locator("[data-report] button[type=submit]").press("Enter");
+    await another.getByText("举报已送交私下检查。",{exact:true}).waitFor();
+    assert.ok(!(await another.locator("[data-feed]").innerText()).includes("虚构举报"));
+    await another.close();
+
+    await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
+    await page.locator("[data-manage] input").fill(code);
+    await page.locator("[data-manage] button").press("Enter");
+    await page.locator("[data-withdraw]").waitFor();
+    assert.ok(await draft.locator('[name="alias"]').evaluate(input=>input.readOnly));
+    await draft.locator('[name="title"]').fill("修改后的浏览器演示");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    await preview.getByRole("heading",{name:"修改后的浏览器演示",exact:true}).waitFor();
+    await preview.locator('[name="confirmed"]').press("Space");
+    await submit.press("Enter");
+    await page.locator("[data-feed]").getByRole("heading",{name:"修改后的浏览器演示",exact:true}).waitFor();
+    await page.locator("[data-manage] input").fill(code);
+    await page.locator("[data-manage] button").press("Enter");
+    await page.locator("[data-withdraw]").waitFor();
+    await page.locator("[data-withdraw] input").press("Space");
+    await page.locator("[data-withdraw] button").press("Enter");
+    await page.getByText("已从公开列表撤回。",{exact:true}).waitFor();
+    await page.reload();
+    await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
+    assert.equal(await page.getByRole("heading",{name:"修改后的浏览器演示",exact:true}).count(),0);
+
+    const fallback = await browser.newPage({javaScriptEnabled:false});
+    await fallback.goto(origin+"/inspiration.html");
+    await fallback.getByText("浏览或使用共享广场需要 JavaScript。",{exact:true}).waitFor();
+    assert.equal(await fallback.locator("[data-inspiration-ui]").isVisible(),false);
+    await fallback.locator('a[href="research-contribute.html"]').press("Enter");
+    await fallback.locator('form[name="community-research"]').waitFor();
+    await fallback.close();
+    console.log("PASS: shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, four modes and five themes, 320/390/1280/1920 px, and no-script research link.");
+  } finally {
+    await browser?.close();
+    await new Promise(resolve => server.close(resolve));
+    store.close();
+    fs.rmSync(directory,{recursive:true,force:true});
+  }
+}
+
+check().catch(error=>{console.error(error);process.exitCode=1});

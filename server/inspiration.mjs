@@ -1,0 +1,152 @@
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+
+export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, report: 240, records: 200,
+  dailyWrites: 120, dailyActorWrites: 10, reports: 12, requestBytes: 8192 });
+const idPattern = /^[0-9a-f]{24}$/;
+const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
+const hash = text => createHash("sha256").update(text).digest("hex");
+const secret = () => randomBytes(32).toString("base64url");
+const date = time => new Date(time).toISOString();
+const publicItem = ({id, title, body, alias, version, createdAt, updatedAt}) =>
+  ({id, title, body, alias, version, createdAt, updatedAt});
+const fail = (status, code) => { throw Object.assign(new Error(code), {status, code}); };
+const text = (value, max) => {
+  if (typeof value !== "string" || !value.trim() || value.length > max ||
+      /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) fail(400, "invalid");
+  return value.trim();
+};
+
+// Single-writer local datastore. The lock spans the process lifetime.
+export function openInspirationStore(file) {
+  const lock = file + ".lock";
+  const fd = openSync(lock, "wx", 0o600);
+  closeSync(fd);
+  const temp = file + ".tmp";
+  const save = state => {
+    writeFileSync(temp, JSON.stringify(state), {mode:0o600, flag:"wx"});
+    try { renameSync(temp, file); } finally { if (existsSync(temp)) unlinkSync(temp); }
+  };
+  try {
+    if (!existsSync(file)) save({key:secret(), entries:[], day:"", writes:0, actors:{}});
+    const load = () => JSON.parse(readFileSync(file,"utf8"));
+    // Read once to fail at startup if the private state is corrupt.
+    if (statSync(file).mode & 0o077) throw new Error("Inspiration store must be private (0600).");
+    const state = load();
+    if (!credentialPattern.test(state.key) || !Array.isArray(state.entries)) throw new Error("Invalid inspiration store");
+    return {load, save, close: () => unlinkSync(lock)};
+  } catch (error) {
+    unlinkSync(lock);
+    throw error;
+  }
+}
+
+export function inspirationService(store, {enabled = false, now = Date.now} = {}) {
+  function handle(input, actor) {
+    if (!enabled) fail(503, "disabled");
+    if (!input || typeof input !== "object" || Array.isArray(input)) fail(400, "invalid");
+    const state = store.load();
+    const time = now();
+    const actorKey = createHmac("sha256", state.key).update(actor).digest("hex");
+    const verifyOwner = () => {
+      if (typeof input.id !== "string" || !idPattern.test(input.id) ||
+          typeof input.credential !== "string" || !credentialPattern.test(input.credential)) fail(403, "credential");
+      const item = state.entries.find(entry => entry.id === input.id);
+      const expected = item?.keyHash ?? hash("invalid");
+      if (!timingSafeEqual(Buffer.from(hash(input.credential), "hex"), Buffer.from(expected, "hex")) ||
+          !item || item.status === "withdrawn") fail(403, "credential");
+      return item;
+    };
+    function save() {
+      const day = date(time).slice(0,10);
+      if (state.day !== day) {
+        state.day = day;
+        state.writes = 0;
+        state.actors = {};
+      }
+      if (state.writes >= limits.dailyWrites || (state.actors[actorKey] ?? 0) >= limits.dailyActorWrites) fail(429, "limit");
+      state.writes++;
+      state.actors[actorKey] = (state.actors[actorKey] ?? 0) + 1;
+      store.save(state);
+    }
+
+    if (input.action === "list") {
+      return {items:state.entries.filter(item => item.status === "public").slice(-40).reverse().map(publicItem)};
+    }
+    if (input.action === "manage") return {item:publicItem(verifyOwner())};
+    if (input.action === "withdraw") {
+      const item = verifyOwner();
+      if (input.version !== item.version) fail(409, "conflict");
+      item.status = "withdrawn";
+      item.title = item.body = item.alias = "";
+      item.reports = [];
+      // Removal of an existing record remains available when the publication quota is full.
+      store.save(state);
+      return {};
+    }
+    if (input.action === "report") {
+      if (typeof input.id !== "string" || !idPattern.test(input.id)) fail(400, "invalid");
+      const item = state.entries.find(entry => entry.id === input.id && entry.status === "public");
+      if (!item) fail(404, "missing");
+      const reason = text(input.reason, limits.report);
+      if (item.reports.length >= limits.reports || item.reports.some(report => report.actor === actorKey)) fail(409, "duplicate");
+      item.reports.push({actor:actorKey, reason, at:date(time)});
+      if (item.reports.length >= 3) item.status = "held";
+      save();
+      return {};
+    }
+
+    if (!["preview", "publish"].includes(input.action)) fail(400, "invalid");
+    const item = input.id === undefined ? null : verifyOwner();
+    if (item && item.version !== input.version) fail(409, "conflict");
+    const title = text(input.title, limits.title);
+    const body = text(input.body, limits.body);
+    const alias = item?.alias ?? text(input.alias, limits.alias);
+    const preview = {title, body, alias};
+    const signed = stamp => createHmac("sha256", state.key)
+      .update(JSON.stringify([stamp,actorKey,item?.id,item?.version,preview])).digest("base64url");
+    if (input.action === "preview") return {item:preview, proof:time + "." + signed(time)};
+    if (input.confirmed !== true || typeof input.proof !== "string") fail(400, "confirm");
+    const [stamp, signature, extra] = input.proof.split(".");
+    const created = Number(stamp);
+    if (extra !== undefined || !Number.isSafeInteger(created) || created > time || time - created > 600000 ||
+        !credentialPattern.test(signature ?? "") ||
+        !timingSafeEqual(Buffer.from(signature), Buffer.from(signed(created)))) fail(400, "confirm");
+
+    const fingerprint = hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
+    if (state.entries.some(entry => entry !== item && entry.fingerprint === fingerprint)) fail(409, "duplicate");
+    const suspicious = /(.)\1{29}/u.test(body) || (body.match(/https?:\/\//gi) || []).length > 3;
+    if (item) {
+      Object.assign(item, {title, body, fingerprint, version:item.version + 1, updatedAt:date(time)});
+      if (suspicious) item.status = "held";
+      save();
+      return {item:publicItem(item), held:item.status === "held"};
+    }
+    if (state.entries.length >= limits.records) fail(429, "limit");
+    const credential = secret();
+    const entry = {id:randomBytes(12).toString("hex"), ...preview, version:1, fingerprint,
+      keyHash:hash(credential), createdAt:date(time), updatedAt:date(time), reports:[], status:suspicious?"held":"public"};
+    state.entries.push(entry);
+    save();
+    return {item:publicItem(entry), credential, held:suspicious};
+  }
+
+  function moderate(id, decision) {
+    if (!["restore","withdraw"].includes(decision)) fail(400, "invalid");
+    const state = store.load();
+    const item = state.entries.find(entry => entry.id === id && entry.status === "held");
+    if (!item) fail(404, "missing");
+    if (decision === "restore") {
+      item.status = "public";
+      item.reports = [];
+      item.version++;
+    } else {
+      item.status = "withdrawn";
+      item.title = item.body = item.alias = "";
+      item.reports = [];
+    }
+    store.save(state);
+  }
+
+  return {handle, moderate};
+}
