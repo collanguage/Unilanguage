@@ -173,7 +173,7 @@ function homeSiteDirectory() {
       "从词条与作者提案出发，探索音乐与视觉艺术。",
       "Explorez la musique et les arts visuels à partir des mots et des propositions de l’auteur.",
     ]],
-    ["inspiration.html", ["Inspiration Square", "灵感广场", "Place des idées"], [
+    ["inspiration.html", inspirationTitle, [
       "Learn about sharing unverified personal ideas under a pseudonym.",
       "了解如何用化名分享未验证的个人构想。",
       "Découvrez le partage sous pseudonyme d’idées personnelles non vérifiées.",
@@ -483,10 +483,15 @@ export function integrateSiteInterface(name, html) {
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
   const base = prefix ? prefix + "/" : "";
-  const links = destinations.map(([href, en, zh]) => {
+  const navigationDestinations = name === "index.html" ? [
+    ...destinations,
+    ["inspiration.html", ...inspirationTitle],
+    ["art-associations.html", ...artTitle],
+  ] : destinations;
+  const links = navigationDestinations.map(([href, en, zh, fr]) => {
     const current = href === name ? ' aria-current="page"' :
       name === "space-discussion.html" && href === "space-language.html" ? ' aria-current="true"' : "";
-    return '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh) + '</a>';
+    return '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
   });
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
     '<span id="reader-navigation-label" class="reader-visually-hidden">' + bilingual("Reading navigation", "阅读导航") + '</span>' +

@@ -718,6 +718,12 @@ async function verifyHomeIntroduction(browser, base) {
             "/data-foundation.html", "/protocol.html", "/hypothesis-lab.html", "/translation-protocol.html",
             "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/art-associations.html", "/inspiration.html", "/community-research.html", "/research-contribute.html", "/contribute.html",
         ];
+        const nav = page.locator(".reader-navigation");
+        const toggle = nav.locator(".reader-navigation-toggle");
+        const extraLinks = [
+            ["/inspiration.html", ["Inspiration Square", "灵感广场", "Place des idées"]],
+            ["/art-associations.html", ["Art Associations", "艺术联想", "Associations artistiques"]],
+        ];
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
@@ -826,6 +832,21 @@ async function verifyHomeIntroduction(browser, base) {
                 for (const width of [320, 390, 1280, 1920]) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const isMobile = width <= 640;
+                    if (isMobile) await toggle.press("Enter");
+                    for (const [route, [en, zh, fr]] of extraLinks) {
+                        const label = { en, "zh-Hans": zh, fr, bilingual: en + " · " + zh }[mode];
+                        const link = nav.getByRole("link", { name: label, exact: true });
+                        const url = new URL(await link.getAttribute("href"), base);
+                        assert.equal(url.pathname, route);
+                        assert.equal(url.searchParams.get("ui"), mode);
+                        assert.equal(url.searchParams.get("theme") ?? "navy", theme);
+                        const bounds = await link.boundingBox();
+                        assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
+                    }
+                    assert.equal(await nav.locator("#reader-navigation-links").getByRole("link").count(), 9);
+                    assert.ok(await nav.locator(".reader-submission-menu summary").isVisible());
+                    if (isMobile) await toggle.press("Escape");
                     const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
                     const layout = await guide.evaluate(section => {
                         const { left, right, width } = section.getBoundingClientRect();
@@ -844,6 +865,13 @@ async function verifyHomeIntroduction(browser, base) {
                 }
             }
         }
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const [route, label] of [[extraLinks[0][0], "灵感广场"], [extraLinks[1][0], "艺术联想"]]) {
+            await page.goto(base + "/index.html?ui=zh-Hans&theme=light");
+            await toggle.press("Enter");
+            await nav.getByRole("link", { name: label, exact: true }).press("Enter");
+            await page.waitForURL(base + route + "?ui=zh-Hans&theme=light");
+        }
         for (const destination of directoryPaths) {
             const url = new URL(destination, base);
             const response = await page.goto(url.href);
@@ -859,6 +887,11 @@ async function verifyHomeIntroduction(browser, base) {
         assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
         assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        const navLinks = fallback.locator("#reader-navigation-links");
+        assert.equal(await navLinks.getByRole("link").count(), 9);
+        for (const [label, href] of [["Inspiration Square · 灵感广场", "inspiration.html"], ["Art Associations · 艺术联想", "art-associations.html"]]) {
+            assert.equal(await navLinks.getByRole("link", { name: label, exact: true }).getAttribute("href"), href);
+        }
         assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 17);
         assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 34);
         await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
