@@ -156,13 +156,19 @@ async function checkInstallAndOffline(origin) {
         });
         assert.deepEqual(cached, ["/app/", "/app/app.css", "/app/app.js", "/app/apple-touch-icon.png",
             "/app/icon-192.png", "/app/icon-512.png", "/app/icon-maskable.png", "/app/manifest.webmanifest",
-            "/css/reader-interface.css", "/js/reader-language.js"]);
+            "/css/reader-interface.css", "/js/reader-language.js", "/js/reader-opencc.js"]);
         await page.evaluate(() => caches.open("unrelated-site-cache"));
         await context.setOffline(true);
         await page.reload();
         await selected(page, "zh-Hans");
         await page.locator("#app-connection[data-offline]").waitFor();
         assert.match(await page.locator("#app-connection").innerText(), /当前离线/);
+        await page.getByRole("button", { name: "繁體中文", exact: true }).click();
+        await selected(page, "zh-Hant");
+        await page.reload();
+        await selected(page, "zh-Hant");
+        assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hant");
+        await page.locator("#app-connection").getByText(/當前離線/).waitFor();
         await page.getByRole("button", { name: "Français", exact: true }).click();
         await page.getByRole("combobox", { name: "Apparence", exact: true }).selectOption("black");
         await page.reload();

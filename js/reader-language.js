@@ -11,13 +11,30 @@
   const frenchPhrases = {};
   const citationDestinations = {};
   const citationNotices = {};
-  const validLanguages = new Set(["bilingual", "en", "zh-Hans", "fr"]);
+  const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
   const preferenceKey = "unilanguage-reader-language";
   const validThemes = new Set(["navy", "light", "warm", "abstract", "black"]);
   const themeKey = "unilanguage-reader-theme";
   const defaultTheme = "navy";
   let language;
   let theme;
+  const traditionalMode = "zh-Hant";
+  const converterUrl = new URL("reader-opencc.js", document.currentScript?.src || location.origin + "/js/reader-language.js").href;
+  const traditionalNodes = new Map();
+  const traditionalElements = new Set();
+  let convertTraditional;
+  let converterPromise;
+  let languageRequest = 0;
+  let languageError;
+  const traditionalSelectors = [
+    '[data-reader-text]:not([data-reader-en]) > [lang="zh-Hans"]',
+    '[data-reader-hant-prose] [data-reader-copy][lang="zh-Hans"]',
+    '.home-introduction > [data-reader-copy][lang="zh-Hans"]',
+    '.home-brand-zh > [lang="zh-Hans"]',
+    '[data-reader-hant-ui][lang="zh-Hans"]',
+    '[data-reader-hant-converted]',
+  ].join(", ");
+  const originalContent = '[data-reader-original-copy], details[data-reader-fragment-source], blockquote, q, cite, pre, code, ruby, kbd';
 
   function normalize(mode) {
     return mode === "zh" ? "zh-Hans" : mode;
@@ -66,6 +83,7 @@
 
   function text(en, zh, fr) {
     if (language === "fr") return fr ?? french(en) ?? en;
+    if (language === traditionalMode) return convertTraditional(zh ?? en);
     if (language === "zh-Hans") return zh;
     if (language === "en" || en === zh) return en;
     return en + " · " + zh;
@@ -148,7 +166,9 @@
     } else if (element.childElementCount || element.textContent !== label) {
       element.textContent = label;
     }
-    element.lang = language === "fr" && !fr ? "en" : root.lang;
+    const englishFallback = (language === "fr" && !fr) ||
+      (language === traditionalMode && en === zh && !/\p{Script=Han}/u.test(en));
+    element.lang = englishFallback ? "en" : root.lang;
   }
 
   // Only explicitly localized reader copy participates. Unmatched source text is untouched.
@@ -178,12 +198,60 @@
     }
   }
 
+  // Convert explicitly marked reader copy only. Keep DOM structure and the text of
+  // cited archives, nested source links, alternate languages and lexical data.
+  function localizeTraditional(scope) {
+    if (!scope) return;
+    const elements = new Set(scope.querySelectorAll?.(traditionalSelectors));
+    const enclosing = scope.closest?.(traditionalSelectors);
+    if (enclosing) elements.add(enclosing);
+    for (const element of elements) {
+      if (element.closest(originalContent)) continue;
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const parent = node.parentElement;
+        if (parent.closest("[lang]") !== element || parent.closest(originalContent)) continue;
+        const link = parent.closest("a");
+        if (link && element.contains(link) && link !== element) continue;
+        const previous = traditionalNodes.get(node);
+        if (previous?.converted === node.data) continue;
+        const converted = convertTraditional(node.data);
+        if (converted === node.data) continue;
+        traditionalNodes.set(node, { original: node.data, converted });
+        node.data = converted;
+      }
+      element.setAttribute("data-reader-hant-converted", "");
+      element.lang = traditionalMode;
+      traditionalElements.add(element);
+    }
+    for (const node of traditionalNodes.keys()) {
+      if (!node.isConnected) traditionalNodes.delete(node);
+    }
+    for (const element of traditionalElements) {
+      if (!element.isConnected) traditionalElements.delete(element);
+    }
+  }
+
+  function restoreSimplified() {
+    for (const element of traditionalElements) {
+      element.removeAttribute("data-reader-hant-converted");
+      element.lang = "zh-Hans";
+    }
+    for (const [node, { original, converted }] of traditionalNodes) {
+      if (node.data === converted) node.data = original;
+    }
+    traditionalElements.clear();
+    traditionalNodes.clear();
+  }
+
   function apply() {
     root.dataset.readerLanguage = language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
     root.lang = language === "bilingual" ? "en" : language;
+    if (language !== traditionalMode) restoreSimplified();
     if (language === "fr") localizeFrench(document);
     translatedText.forEach(updateTranslatedText);
+    if (language === traditionalMode) localizeTraditional(document);
     for (const element of ariaLabels) {
       element.setAttribute("aria-label", text(element.dataset.readerAriaEn, element.dataset.readerAriaZh, element.dataset.readerAriaFr));
     }
@@ -202,16 +270,42 @@
     if (url.href !== location.href) history.replaceState(history.state, "", url);
   }
 
-  function select(nextLanguage) {
-    if (!validLanguages.has(nextLanguage) || language === nextLanguage) return;
-    language = nextLanguage;
-    try {
-      localStorage.setItem(preferenceKey, language);
-    } catch {
-      // Update the URL even when storage is unavailable.
+  function select(nextLanguage, remember = true) {
+    if (!validLanguages.has(nextLanguage)) return;
+    const request = ++languageRequest;
+    const commit = () => {
+      if (request !== languageRequest) return;
+      languageError?.remove();
+      const changed = language !== nextLanguage;
+      language = nextLanguage;
+      if (remember) {
+        try {
+          localStorage.setItem(preferenceKey, language);
+        } catch {
+          // Update the URL even when storage is unavailable.
+        }
+      }
+      recordUrl();
+      if (changed) apply();
+    };
+    if (nextLanguage !== traditionalMode || convertTraditional) {
+      commit();
+      return;
     }
-    recordUrl();
-    apply();
+    converterPromise ??= import(converterUrl).then(() => {
+      convertTraditional = globalThis.OpenCC.Converter({ from: "cn", to: "t" });
+    }).catch(error => {
+      converterPromise = null;
+      throw error;
+    });
+    converterPromise.then(commit).catch(() => {
+      if (request !== languageRequest || !picker) return;
+      languageError ??= document.createElement("span");
+      languageError.lang = traditionalMode;
+      languageError.setAttribute("role", "status");
+      languageError.textContent = "無法載入繁體中文，請稍後再試。";
+      picker.append(languageError);
+    });
   }
 
   function enableReadingNavigation() {
@@ -240,9 +334,10 @@
 
   // Mapper links and lookup history share the current reader preference.
   window.UnilanguageInterface = { get language() { return language; }, get themeParameter() { return themeParameter(); }, url: readerUrl, text };
-  language = preference();
+  const initialLanguage = preference();
+  language = initialLanguage === traditionalMode ? "zh-Hans" : initialLanguage;
   theme = themePreference();
-  recordUrl();
+  if (initialLanguage !== traditionalMode) recordUrl();
   applyTheme();
   appearance?.addEventListener("change", () => {
     if (!validThemes.has(appearance.value) || theme === appearance.value) return;
@@ -266,25 +361,32 @@
     const restoredTheme = themePreference();
     const languageChanged = language !== restoredLanguage;
     const themeChanged = theme !== restoredTheme;
-    language = restoredLanguage;
     theme = restoredTheme;
-    recordUrl();
     if (themeChanged) applyTheme();
-    if (languageChanged) apply();
-    else if (themeChanged) updateLinks(document);
+    if (languageChanged) select(restoredLanguage, false);
+    else {
+      recordUrl();
+      if (themeChanged) updateLinks(document);
+    }
   }
   window.addEventListener("pageshow", restore);
   window.addEventListener("popstate", restore);
   new MutationObserver((records) => {
     for (const record of records) {
+      if (language === traditionalMode && record.type === "characterData") {
+        localizeTraditional(record.target.parentElement);
+      }
       for (const node of record.addedNodes) {
-        if (node.nodeType !== Node.ELEMENT_NODE) continue;
-        updateLinks(node);
-        if (language === "fr") localizeFrench(node);
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          updateLinks(node);
+          if (language === "fr") localizeFrench(node);
+        }
+        if (language === traditionalMode) localizeTraditional(node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
       }
     }
-  }).observe(document.body, { childList: true, subtree: true });
+  }).observe(document.body, { childList: true, characterData: true, subtree: true });
   apply();
+  if (initialLanguage === traditionalMode) select(initialLanguage, false);
   revealFragment();
   if (picker) picker.hidden = false;
   enableReadingNavigation();

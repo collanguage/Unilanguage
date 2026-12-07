@@ -1,3 +1,5 @@
+import { recommendationTitle } from "./reader-art-recommendation.mjs";
+
 export const artTitle = ["Art Associations", "艺术联想", "Associations artistiques"];
 
 const separation = [
@@ -76,9 +78,7 @@ function renderMedia(works, copy, escapeHtml) {
 }
 
 function suggest(base, copy) {
-  return `<p><a href="${base}contribute.html?kind=art-association#art-suggestion">${copy([
-    "Suggest an artwork for private review", "私下投稿推荐作品", "Proposer une œuvre pour examen privé",
-  ])}</a></p>`;
+  return `<p><a href="${base}recommend-art.html">${copy(recommendationTitle)}</a></p>`;
 }
 
 export function renderWordArt(entry, copy, escapeHtml) {

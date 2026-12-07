@@ -196,7 +196,7 @@ export function localizeLegacyMapper(source, bilingual) {
     '  const localized = value => {',
     '    if (!value) return term("Unknown");',
     '    const zh = value.en === value["zh-Hans"] ? readerProse[value.en] || value["zh-Hans"] : value["zh-Hans"];',
-    '    return `<span data-reader-text><span lang="en">${escapeHtml(value.en)}</span><span class="reader-separator"> · </span><span lang="zh-Hans">${escapeHtml(zh)}</span></span>`;',
+    '    return `<span data-reader-text${zh === value["zh-Hans"] ? " data-reader-original-copy" : ""}><span lang="en">${escapeHtml(value.en)}</span><span class="reader-separator"> · </span><span lang="zh-Hans">${escapeHtml(zh)}</span></span>`;',
     '  };',
   ].join("\n"));
   source = source.replace("localized(mapping.meaning)", 'localized({ ...mapping.meaning, en: englishMeanings[entry.slug] || mapping.meaning.en })');

@@ -13,7 +13,7 @@ const mime = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript
 const server = http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, "http://127.0.0.1");
   if (req.method === "POST") {
-    assert.ok(["/contribute.html", "/research-contribute.html", "/contribution-thanks.html"].includes(req.url));
+    assert.ok(["/contribute.html", "/research-contribute.html", "/recommend-art.html", "/contribution-thanks.html"].includes(req.url));
     assert.match(req.headers["content-type"], /^application\/x-www-form-urlencoded/);
     const chunks = [];
     for await (const chunk of req) chunks.push(chunk);
@@ -282,6 +282,112 @@ async function verifyResearch(browser, base) {
   console.log("PASS: community research empty state, five themes, four languages, mobile/desktop widths, private-default native POST, independent consents, credit, URL validation and AJAX retry.");
 }
 
+async function verifyArtRecommendation(browser, base) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const form = page.locator('form[name="art-recommendation"]');
+    const preview = form.locator("[data-art-preview]");
+    const source = form.locator('[name="source"]');
+    const allow = form.locator('[name="publication-consent"]');
+    const initialPosts = posts.length;
+    const external = [];
+    page.on("request", request => {
+        if (!request.url().startsWith(base + "/")) external.push(request.url());
+    });
+    try {
+        const titles = {
+            en: "Recommend music or art",
+            "zh-Hans": "推荐音乐或画作",
+            fr: "Recommander une musique ou une œuvre d’art",
+            bilingual: "Recommend music or art · 推荐音乐或画作",
+        };
+        for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+            for (const [mode, title] of Object.entries(titles)) {
+                await page.goto(base + "/recommend-art.html?ui=" + mode + "&theme=" + theme);
+                await page.getByRole("heading", { name: title, exact: true }).waitFor();
+                assert.equal(await form.locator("[required]").count(), 1);
+                assert.equal(await allow.isChecked(), false);
+                for (const width of [320, 390, 1280]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                }
+            }
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(base + "/art-associations.html?ui=zh-Hans&theme=light");
+        await page.locator('a[href*="recommend-art.html"]').press("Enter");
+        await page.waitForURL("**/recommend-art.html?ui=zh-Hans&theme=light");
+        const screenshot = async (name, locator) => {
+            if (process.env.ART_RECOMMENDATION_PREVIEW_DIR) {
+                await page.evaluate(() => document.fonts.ready);
+                await locator.screenshot({ path: path.join(process.env.ART_RECOMMENDATION_PREVIEW_DIR, name + ".jpg"), quality: 67 });
+            }
+        };
+        await screenshot("recommend-art-form-zh-mobile", page.locator(".art-recommendation"));
+        const previewButton = form.locator("[data-art-preview-button]");
+        for (const invalid of ["ftp://example.org/work", "https://user:password@example.org/"]) {
+            await source.fill(invalid);
+            assert.equal(await source.evaluate(input => input.checkValidity()), false);
+            await previewButton.press("Enter");
+            assert.equal(await preview.isVisible(), false);
+        }
+        await source.fill("https://example.org/music/sky");
+        await form.locator('[name="credit"]').fill("云边读者");
+        await form.locator('[name="subject"]').fill("示例作品：云间回声");
+        await form.locator('[name="description"]').fill("联想到 SKY 词条。");
+        await previewButton.press("Enter");
+        assert.equal(posts.length, initialPosts);
+        assert.equal(await preview.locator("h2").evaluate(node => node === document.activeElement), true);
+        assert.equal(await preview.locator("a, img, iframe, video, audio").count(), 0);
+        await screenshot("recommend-art-preview-zh-mobile", page.locator(".art-recommendation"));
+        await form.locator("[data-art-edit]").press("Enter");
+        assert.equal(await source.evaluate(node => node === document.activeElement), true);
+        assert.equal(await source.inputValue(), "https://example.org/music/sky");
+        await form.locator('[name="description"]').fill("<img src=x onerror=alert(1)>");
+        await allow.check();
+        await previewButton.press("Enter");
+        assert.equal(await preview.locator('[data-art-preview-field="description"] dd').innerText(), "<img src=x onerror=alert(1)>");
+        assert.equal(await preview.locator("img").count(), 0);
+        assert.equal(await preview.locator("[data-art-preview-permission]").isVisible(), true);
+        reply = 503;
+        await form.locator("[data-art-send]").press("Enter");
+        await form.locator('[data-contribution-status="error"]').waitFor();
+        assert.equal(await preview.isVisible(), true);
+        assert.equal(posts.at(-1)["publication-consent"], "yes");
+        assert.equal(posts.at(-1).credit, "云边读者");
+        await form.locator("[data-art-edit]").press("Enter");
+        await allow.uncheck();
+        await previewButton.press("Enter");
+        reply = 204;
+        await form.locator("[data-art-send]").press("Enter");
+        await page.locator("[data-contribution-receipt]").waitFor();
+        assert.equal(posts.length, initialPosts + 2);
+        assert.equal(posts.at(-1)["form-name"], "art-recommendation");
+        assert.equal(posts.at(-1).source, "https://example.org/music/sky");
+        assert.equal(posts.at(-1)["publication-consent"], undefined);
+        assert.equal(new URL(page.url()).search, "?ui=zh-Hans&theme=light");
+        assert.deepEqual(external, []);
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+    try {
+        await fallback.goto(base + "/recommend-art.html");
+        const native = fallback.locator("form");
+        assert.match(await native.locator("noscript").innerText(), /预览需要 JavaScript/);
+        assert.equal(await native.locator("[data-art-preview-button]").isVisible(), false);
+        await native.locator('[name="source"]').fill("https://example.org/painting");
+        await native.locator("[data-art-send]").press("Enter");
+        await fallback.locator("[data-contribution-receipt]").waitFor();
+        assert.equal(posts.length, initialPosts + 3);
+        assert.equal(posts.at(-1).source, "https://example.org/painting");
+        assert.equal(posts.at(-1).credit, "");
+        assert.equal(posts.at(-1)["publication-consent"], undefined);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: art recommendation link-only native POST, private default, pseudonym, separate consent, safe preview, edit/retry, four modes, five themes, and no external requests.");
+}
+
 (async () => {
   await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
   try {
@@ -290,6 +396,7 @@ async function verifyResearch(browser, base) {
       const base = "http://127.0.0.1:" + server.address().port;
       await verify(browser, base);
       await verifyResearch(browser, base);
+      await verifyArtRecommendation(browser, base);
     } finally {
       await browser.close();
     }

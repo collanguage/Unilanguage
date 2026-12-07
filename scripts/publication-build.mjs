@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
@@ -29,6 +30,8 @@ const out=preparePublicationOutput(process.cwd());
 // Keep reader pages paired with their release stylesheet, even when the stable
 // app-shell URL is already cached. The PWA keeps its own versioned shell cache.
 const readerStyle = fs.readFileSync('css/reader-interface.css');
+const openccBundle = createRequire(import.meta.url).resolve('opencc-js/cn2t');
+const openccPackage = path.resolve(path.dirname(openccBundle), '../..');
 const readerStyleHash = createHash('sha256').update(readerStyle).digest('hex').slice(0, 16);
 const readerStylesheet = `css/reader-interface.${readerStyleHash}.css`;
 for(const name of publishedFiles){
@@ -53,12 +56,15 @@ for(const name of publishedFiles){
  else fs.copyFileSync(name,dest);
 }
 fs.writeFileSync(path.join(out, readerStylesheet), readerStyle);
+fs.copyFileSync(openccBundle, path.join(out, 'js/reader-opencc.js'));
+fs.copyFileSync(path.join(openccPackage, 'LICENSE'), path.join(out, 'js/reader-opencc.MIT.txt'));
+fs.copyFileSync(path.join(openccPackage, 'LICENSES/Apache-2.0.txt'), path.join(out, 'js/reader-opencc.Apache-2.0.txt'));
 // Keep the worker and its pre-cache list in step with the published app shell.
 const workerPath = path.join(out, 'app/sw.js');
 if (publishedFiles.includes('app/sw.js')) {
  const resources = ['app/index.html', 'app/app.css', 'app/app.js', 'app/manifest.webmanifest',
   'app/apple-touch-icon.png', 'app/icon-192.png', 'app/icon-512.png', 'app/icon-maskable.png',
-  'css/reader-interface.css', 'js/reader-language.js'];
+  'css/reader-interface.css', 'js/reader-language.js', 'js/reader-opencc.js'];
  const worker = fs.readFileSync(workerPath, 'utf8');
  const version = createHash('sha256').update(worker);
  for (const resource of resources) {
