@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const {randomBytes,createHash} = require("node:crypto");
 
 const draft = {title:"One idea", body:"Look at the sky", alias:"Cloud Reader"};
 
@@ -15,17 +16,27 @@ async function fixture(t) {
   const clock = {time:Date.parse("2026-12-01T12:00:00Z")};
   const service = inspirationService(store,{enabled:true,now:()=>clock.time});
   const run = (input,actor="one") => service.handle(input,actor);
-  const preview = (content=draft,actor="one") => run({action:"preview",...content},actor).proof;
-  const publish = (content=draft,actor="one") => run({action:"publish",...content,proof:preview(content,actor),confirmed:true},actor);
-  return {store, service, file, clock, limits, run, preview, publish, inspirationService, openInspirationStore};
+  const key = () => {
+    const credential = randomBytes(32).toString("base64url");
+    return {credential,keyHash:createHash("sha256").update(credential).digest("hex")};
+  };
+  const defaultKey = key();
+  const preview = (content=draft,actor="one") => run({action:"preview",keyHash:defaultKey.keyHash,...content},actor).proof;
+  const publish = (content=draft,actor="one") => {
+    const {credential,keyHash} = key();
+    const post = {...content,keyHash};
+    const input = {action:"publish",...post,proof:preview(post,actor),confirmed:true};
+    return {...run(input,actor),credential,input};
+  };
+  return {store, service, file, clock, limits, run, preview, publish, defaultKey, inspirationService, openInspirationStore};
 }
 
 test("Inspiration publication is opt-in, private and bound to the exact preview", async t => {
-  const {store,file,clock,run,preview,publish,inspirationService,openInspirationStore} = await fixture(t);
+  const {store,file,clock,run,preview,publish,defaultKey,inspirationService,openInspirationStore} = await fixture(t);
   assert.throws(() => inspirationService(store).handle({action:"list"},"one"), /disabled/);
   assert.throws(() => openInspirationStore(file), /EEXIST/);
   const proof = preview();
-  const post = {action:"publish", ...draft, proof, confirmed:true};
+  const post = {action:"publish", ...draft, keyHash:defaultKey.keyHash, proof, confirmed:true};
   assert.throws(() => run({...post,confirmed:false}), /confirm/);
   assert.throws(() => run({...post,body:"Changed after preview"}), /confirm/);
   assert.throws(() => run({...post, alias:"Another alias"}), /confirm/);
@@ -38,6 +49,10 @@ test("Inspiration publication is opt-in, private and bound to the exact preview"
   assert.ok(!persisted.includes(result.credential));
   assert.equal(fs.statSync(file).mode & 0o777,0o600);
   assert.deepEqual(run({action:"list"}),{items:[result.item]});
+  assert.throws(() => run(result.input), /duplicate/);
+  const untitled = publish({...draft,title:"",body:"Short text alone"});
+  assert.equal(untitled.item.title,"");
+  assert.throws(() => run({...result.input,keyHash:"a".repeat(64)}), /confirm/);
   assert.throws(() => publish({...draft,alias:"Another alias"},"two"), /duplicate/);
   assert.throws(() => preview({...draft,body:"x".repeat(1201)}), /invalid/);
 });
@@ -121,4 +136,94 @@ test("Inspiration HTTP rejects cross-origin and oversize requests and disables c
   assert.deepEqual(await response.json(),{items:[]});
   assert.equal(publicationFileAllowed("server/inspiration.mjs"),false);
   assert.equal(publicationFileAllowed("scripts/serve-inspiration.mjs"),false);
+});
+
+test("Netlify adapter fails closed and commits concurrent requests by strong CAS", async () => {
+  const {createInspirationHandler} = await import("../server/inspiration-netlify.mjs");
+  let data, revision = 0, opens = 0, writes = 0;
+  const store = {
+    async getWithMetadata(name, options) {
+      assert.equal(name,"v1-state");
+      assert.deepEqual(options,{type:"json",consistency:"strong"});
+      return data ? {data:structuredClone(data),etag:String(revision)} : null;
+    },
+    async setJSON(name,state,constraint) {
+      assert.equal(name,"v1-state");
+      writes++;
+      const ok = data ? constraint.onlyIfMatch === String(revision) : constraint.onlyIfNew === true;
+      if (!ok) return {modified:false};
+      data = structuredClone(state);
+      return {modified:true,etag:String(++revision)};
+    },
+  };
+  const env = {INSPIRATION_STATE_KEY:randomBytes(32).toString("base64url")};
+  const origin = "https://language.vu";
+  const url = origin+"/api/inspiration";
+  const context = {ip:"192.0.2.1",deploy:{context:"production",published:true}};
+  const getStore = name => {
+    assert.equal(name,"inspiration-square");
+    opens++;
+    return store;
+  };
+  const handler = createInspirationHandler({env,getStore});
+  const get = () => handler(new Request(url),context);
+  const post = (input,source=origin) => handler(new Request(url,{
+    method:"POST",headers:{Origin:source,"Content-Type":"application/json"},body:JSON.stringify(input),
+  }),context);
+  assert.equal((await get()).status,503);
+  env.INSPIRATION_ENABLED = "1";
+  assert.equal((await handler(new Request(url),{...context,deploy:{context:"deploy-preview",published:true}})).status,503);
+  assert.equal((await post({action:"preview"},"https://cross-origin.invalid")).status,403);
+  assert.equal((await handler(new Request(url+"?credential=NO"),context)).status,405);
+  assert.equal(opens,0);
+
+  async function candidate(body) {
+    const credential = randomBytes(32).toString("base64url");
+    const keyHash = createHash("sha256").update(credential).digest("hex");
+    const fields = {alias:"Test pseudonym",body,keyHash};
+    const response = await post({action:"preview",...fields});
+    assert.equal(response.status,200);
+    const {item,proof} = await response.json();
+    return {item,credential,request:{action:"publish",...fields,proof,confirmed:true}};
+  }
+  const [first,second] = await Promise.all([candidate("First idea"),candidate("Second idea")]);
+  assert.equal(writes,0);
+  const results = await Promise.all([post(first.request),post(second.request)]);
+  assert.deepEqual(results.map(result=>result.status).sort(),[200,409]);
+  assert.equal(writes,2);
+  const index = results.findIndex(result=>result.status===200);
+  const winner = [first,second][index];
+  const accepted = await results[index].json();
+  assert.equal(accepted.credential,undefined);
+  assert.equal(accepted.item.id,winner.item.id);
+  assert.equal(data.entries.length,1);
+  assert.doesNotMatch(JSON.stringify(data),new RegExp(winner.credential));
+  assert.equal((await post(winner.request)).status,409);
+  assert.equal(writes,2);
+
+  const owner = {id:winner.item.id,credential:winner.credential,version:1};
+  const recovery = await post({action:"manage",...owner});
+  assert.equal(recovery.status,200);
+  assert.equal((await recovery.json()).item.body,winner.request.body);
+  data.writes = 120;
+  const fields = {...owner,title:"",body:"Edited with publication quota full"};
+  const preview = await (await post({action:"preview",...fields})).json();
+  const edit = await post({action:"publish",...fields,proof:preview.proof,confirmed:true});
+  assert.equal(edit.status,200);
+  assert.equal((await post({action:"withdraw",...owner,version:2})).status,200);
+  const list = await get();
+  assert.match(list.headers.get("Netlify-CDN-Cache-Control"),/no-store/);
+  assert.deepEqual(await list.json(),{items:[]});
+});
+
+test("Inspiration lists every bounded public record", async t => {
+  const {store,run,limits} = await fixture(t);
+  const state = store.load();
+  state.entries = Array.from({length:limits.records},(_,index)=>({
+    id:String(index),status:"public",title:"",body:"Example "+index,alias:"Test",version:1,
+  }));
+  store.save(state);
+  const list = run({action:"list"}).items;
+  assert.equal(list.length,limits.records);
+  assert.equal(list.at(-1).body,"Example 0");
 });

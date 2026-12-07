@@ -15,6 +15,13 @@ execFileSync(process.execPath,['--test','tests/publication-output.test.cjs'],{st
 execFileSync(process.execPath,['--test','--test-name-pattern=Final structural gate|Final structural REJECTS|Final structural reader','tests/final-structural.test.cjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/build-final-structural.mjs','--check'],{stdio:'inherit'});
 // Publish only tracked files; ignored private research and dependencies never ship.
+// Default builds publish neither the API nor an interactive page.
+const inspirationEnabled = process.env.CONTEXT === 'production' && process.env.INSPIRATION_ENABLED === '1';
+const functionsDir = path.resolve('.inspiration-functions');
+const inspirationFunction = path.join(functionsDir, 'inspiration.mjs');
+if (fs.existsSync(functionsDir) && fs.lstatSync(functionsDir).isSymbolicLink()) throw Error('Unsafe functions directory');
+fs.mkdirSync(functionsDir, {recursive:true});
+if (fs.existsSync(inspirationFunction)) fs.unlinkSync(inspirationFunction);
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 const publishedFiles=files.filter(publicationFileAllowed);
 const out=preparePublicationOutput(process.cwd());
@@ -23,7 +30,11 @@ for(const name of publishedFiles){
  if(!fs.existsSync(name))throw Error(`Missing tracked artifact: ${name}`);
  const dest=path.join(out,name);
  fs.mkdirSync(path.dirname(dest),{recursive:true});
- if(name.endsWith('.html'))fs.writeFileSync(dest,integrateSiteInterface(name,fs.readFileSync(name,'utf8')));
+ if(name.endsWith('.html')) {
+  const html = integrateSiteInterface(name,fs.readFileSync(name,'utf8'));
+  fs.writeFileSync(dest,name === 'inspiration.html' && inspirationEnabled ?
+   html.replace('data-inspiration-disabled','data-inspiration-enabled') : html);
+ }
  else if(name==='js/semantic-mapper.js')fs.writeFileSync(dest,integrateMapperMessages(fs.readFileSync(name,'utf8')));
  else if(name==='js/production-candidate-data.js')fs.writeFileSync(dest,integrateCandidateResultLabels(fs.readFileSync(name,'utf8')));
  else if(name==='js/review-decisions.js')fs.writeFileSync(dest,integrateReviewDecisions(fs.readFileSync(name,'utf8')));
@@ -51,4 +62,6 @@ if (publishedFiles.includes('app/sw.js')) {
   .replace('__APP_SHELL_VERSION__', version.digest('hex').slice(0, 20))
   .replace('__APP_SHELL_PATHS__', JSON.stringify(shellPaths)));
 }
+if (inspirationEnabled) fs.copyFileSync('server/inspiration-netlify-entry.mjs', inspirationFunction,
+ fs.constants.COPYFILE_EXCL);
 console.log(`Publication build passed: ${files.length} tracked files; schema + evidence/editorial gates.`);

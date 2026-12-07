@@ -15,7 +15,7 @@
   const templates = new Map(Array.from(page.querySelectorAll("template[data-idea-message]"),
     template => [template.dataset.ideaMessage, template]));
   const message = key => templates.get(key)?.content.cloneNode(true);
-  let draftApproval, owner, reportedId, pending;
+  let draftApproval, owner, reportedId, pending, draftKey;
   let refreshVersion = 0;
 
   function show(target, key) {
@@ -38,7 +38,7 @@
     const label = document.createElement("p");
     show(label,"label");
     const title = document.createElement("h3");
-    title.textContent = item.title;
+    title.textContent = item.title || Array.from(item.body.split(/\r?\n/)[0]).slice(0,60).join("");
     const alias = document.createElement("p");
     alias.textContent = item.alias;
     const body = document.createElement("p");
@@ -79,10 +79,14 @@
     draftApproval = null;
     previewForm.hidden = true;
     previewForm.reset();
+    find("[data-credential-output]").value = "";
+    credentialResult.open = false;
+    credentialResult.hidden = true;
   }
 
   function resetDraft() {
     owner = null;
+    draftKey = null;
     invalidate();
     withdrawal.hidden = true;
     withdrawal.reset();
@@ -110,14 +114,26 @@
   draft.addEventListener("input", invalidate);
   submit(draft, async () => {
     const fields = Object.fromEntries(new FormData(draft));
+    fields.title = fields.title.trim();
     const existing = owner;
-    const {item,proof} = await request({action:"preview", ...fields, ...existing});
+    if (!existing && !draftKey) {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const credential = btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/, "");
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(credential));
+      const keyHash = Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2,"0")).join("");
+      draftKey = {credential,keyHash};
+    }
+    const authorization = existing ?? {keyHash:draftKey.keyHash};
+    const {item,proof} = await request({action:"preview", ...fields, ...authorization});
     const current = Object.fromEntries(new FormData(draft));
+    current.title = current.title.trim();
     if (owner !== existing || Object.keys(fields).some(key => fields[key] !== current[key])) {
       show(status,"confirm");
       return;
     }
-    draftApproval = {...fields,...existing,proof};
+    draftApproval = {...fields,...authorization,proof};
+    credentialResult.hidden = Boolean(existing);
+    if (!existing) find("[data-credential-output]").value = item.id + "." + draftKey.credential;
     find("[data-preview-content]").replaceChildren(article(item));
     previewForm.hidden = false;
     previewForm.querySelector("h3").focus();
@@ -126,14 +142,16 @@
 
   submit(previewForm, async () => {
     if (!draftApproval || !previewForm.elements.confirmed.checked) throw new Error("confirm");
+    if (!owner && !previewForm.elements.saved.checked) {
+      credentialResult.open = true;
+      previewForm.elements.saved.focus();
+      show(status,"confirm");
+      return;
+    }
     const result = await request({action:"publish",...draftApproval,confirmed:true});
     resetDraft();
-    if (result.credential) {
-      find("[data-credential-output]").value = result.item.id + "." + result.credential;
-      credentialResult.hidden = false;
-      credentialResult.querySelector("h3").focus();
-    }
     show(status,result.held ? "held" : "published");
+    status.focus();
     await refresh();
   });
 

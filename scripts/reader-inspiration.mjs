@@ -19,13 +19,13 @@ export function renderInspiration(localized, escapeHtml) {
     limit: ["A usage limit was reached. Try again later.", "已达到使用上限，请稍后再试。", "Une limite d’utilisation est atteinte. Réessayez plus tard."],
     confirm: ["Preview again and confirm the exact text.", "请重新预览并确认将要公开的文字。", "Prévisualisez à nouveau et confirmez le texte exact."],
     missing: ["The idea is no longer public.", "此灵感已不再公开。", "Cette idée n’est plus publique."],
-    unavailable: ["Could not confirm the request. Your inputs are still here. Refresh the list before retrying.", "未能确认请求，输入仍在本页。重试前请先刷新列表。", "Impossible de confirmer la demande. Vos saisies sont conservées. Actualisez la liste avant de réessayer."],
+    unavailable: ["Could not confirm the request. Your inputs are still here. Refresh the list or use the saved code before retrying.", "未能确认请求，输入仍在本页。重试前请刷新列表，或用已保存的凭据查看。", "Impossible de confirmer la demande. Vos saisies sont conservées. Actualisez la liste ou utilisez votre code avant de réessayer."],
   };
   return `<section class="section contribution-page inspiration-page" data-inspiration-disabled>
     <h1>${t(...inspirationTitle)}</h1>
-    <p>${t("Share a personal idea under a pseudonym. Public ideas are unverified and kept separate from research submissions and the Dictionary.",
-      "用化名分享个人构想。公开灵感属于未验证的想法，独立于研究投稿和词典。",
-      "Partagez une idée personnelle sous pseudonyme. Les idées publiques restent non vérifiées et séparées des recherches soumises et du dictionnaire.")}</p>
+    <p>${t("Share a short idea under a pseudonym. A title is optional. Public ideas are unverified and kept separate from research submissions and the Dictionary.",
+      "用化名分享一段短想法，标题选填。公开灵感属于未验证的想法，独立于研究投稿和词典。",
+      "Partagez une idée courte sous pseudonyme. Le titre est facultatif. Les idées publiques restent non vérifiées et séparées des recherches soumises et du dictionnaire.")}</p>
     <p><a href="research-contribute.html">${t("Submit research for private review", "研究投稿（私下待审）", "Soumettre une recherche pour examen privé")}</a></p>
     <p class="inspiration-disabled">${t("The shared square is not open on this site yet.", "本站的共享灵感广场尚未开放。", "La place partagée n’est pas encore ouverte sur ce site.")}</p>
     <p class="inspiration-demo">${t("Local demonstration · Fictional example", "本地演示 · 虚构示例", "Démonstration locale · Exemple fictif")}</p>
@@ -39,7 +39,7 @@ export function renderInspiration(localized, escapeHtml) {
         <summary>${t("Share an idea", "分享灵感", "Partager une idée")}</summary>
         <form data-draft>
           <label>${t("Pseudonym", "化名", "Pseudonyme")}<input name="alias" required maxlength="32" autocomplete="off"></label>
-          <label>${t("Title", "标题", "Titre")}<input name="title" required maxlength="80" autocomplete="off"></label>
+          <label>${t("Title (optional)", "标题（选填）", "Titre (facultatif)")}<input name="title" maxlength="80" autocomplete="off"></label>
           <label>${t("Idea", "想法正文", "Texte de l’idée")}<textarea name="body" required maxlength="1200" rows="5"></textarea></label>
           <p>${t("Use plain text and keep sensitive details private. Reports or clear abuse indicators may hide an idea pending human review.",
             "请使用纯文本，勿公开敏感信息。收到举报或出现明显滥用迹象时，灵感可能暂时隐藏，等待人工检查。",
@@ -50,17 +50,19 @@ export function renderInspiration(localized, escapeHtml) {
         <form data-preview hidden>
           <h3 tabindex="-1">${t("Public preview", "公开预览", "Aperçu public")}</h3>
           <div data-preview-content></div>
+          <details data-credential-result hidden>
+            <summary>${t("Save your private editing code before publishing", "公开前请保存私有编辑凭据", "Conservez votre code privé avant de publier")}</summary>
+            <p>${t("Keep it private. It lets you edit or withdraw even if the confirmation is lost. The site cannot recover the code.",
+              "请私下保存。即使没有收到发布确认，也可凭它修改或撤回。本站无法找回凭据。",
+              "Gardez-le privé. Il permet de modifier ou retirer l’idée même si la confirmation se perd. Le site ne peut pas récupérer ce code.")}</p>
+            <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input data-credential-output readonly autocomplete="off"></label>
+            <label class="contribution-consent"><input name="saved" type="checkbox">
+              ${t("I saved the private code.", "我已保存私有编辑凭据。", "J’ai conservé le code privé.")}</label>
+          </details>
           <label class="contribution-consent"><input name="confirmed" type="checkbox" required>
             ${t("I agree to publish this exact text with the pseudonym shown.", "我同意以所示化名公开这份确切文字。", "J’autorise la publication de ce texte exact sous le pseudonyme affiché.")}</label>
           <button type="submit">${t("Confirm publication", "确认公开", "Confirmer la publication")}</button>
         </form>
-        <section data-credential-result hidden>
-          <h3 tabindex="-1">${t("Save your private editing code", "请保存私有编辑凭据", "Conservez votre code de modification privé")}</h3>
-          <p>${t("It is shown once. Anyone with it can edit or withdraw this idea. A lost code cannot be recovered.",
-            "凭据只展示一次。持有者可修改或撤回此灵感，丢失后无法找回。",
-            "Il n’est affiché qu’une fois. Toute personne qui le possède peut modifier ou retirer cette idée. Un code perdu ne peut pas être récupéré.")}</p>
-          <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input data-credential-output readonly autocomplete="off"></label>
-        </section>
       </details>
       <details>
         <summary>${t("Edit or withdraw", "修改或撤回", "Modifier ou retirer")}</summary>

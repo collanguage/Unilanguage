@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const net = require("node:net");
+const {createHash,randomBytes} = require("node:crypto");
 const {chromium} = require(process.env.PLAYWRIGHT_CORE || "playwright");
 
 async function loopbackPort() {
@@ -24,6 +25,7 @@ async function check() {
   const origin = "http://127.0.0.1:" + port;
   const server = inspirationHttp({service,root:path.resolve("dist"),origin, enabled:true,demo:true});
   const fixture = {title:"用影子记录一天", alias:"云边观察者",
+    keyHash:createHash("sha256").update(randomBytes(32)).digest("hex"),
     body:"试试在同一地点记录早、中、晚的影子，再比较方向与长度。这个例子只是个人构想。"};
   const proof = service.handle({action:"preview",...fixture},"example-fixture").proof;
   service.handle({action:"publish",...fixture,confirmed:true,proof},"example-fixture");
@@ -58,13 +60,23 @@ async function check() {
     await page.locator("summary").filter({hasText:"分享灵感"}).press("Enter");
     const draft = page.locator("[data-draft]");
     await draft.locator('[name="alias"]').fill("笔名观察者");
-    await draft.locator('[name="title"]').fill("浏览器演示");
+    if (process.env.INSPIRATION_PREVIEW_DIR) {
+      await draft.locator('[name="body"]').fill("如果用影子的长短给一天做一份记录，会看到怎样的变化？");
+      await draft.screenshot({type:"jpeg",quality:45,
+        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-draft-mobile.jpg")});
+      await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+      const preview = page.locator("[data-preview]");
+      await preview.locator("h3").first().waitFor();
+      assert.equal(await preview.locator("[data-credential-output]").isVisible(),false);
+      await preview.screenshot({type:"jpeg",quality:45,
+        path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-preview-mobile.jpg")});
+    }
     await draft.locator('[name="body"]').fill("<img src=x onerror=alert(1)> 安全测试");
     await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
     const preview = page.locator("[data-preview]");
-    await preview.getByText("<img src=x onerror=alert(1)> 安全测试",{exact:true}).waitFor();
+    await preview.locator(".inspiration-text").getByText("<img src=x onerror=alert(1)> 安全测试",{exact:true}).waitFor();
     assert.equal(await preview.locator("img").count(),0);
-    assert.equal(await page.locator("[data-feed]").getByRole("heading",{name:"浏览器演示",exact:true}).count(),0);
+    assert.equal(await page.locator("[data-feed]").getByRole("heading",{name:"<img src=x onerror=alert(1)> 安全测试",exact:true}).count(),0);
     const submit = preview.getByRole("button",{name:"确认公开",exact:true});
     await submit.press("Enter");
     assert.equal(await preview.locator('[name="confirmed"]').evaluate(input=>input.validity.valueMissing),true);
@@ -76,12 +88,25 @@ async function check() {
     assert.match(code,/^[a-f0-9]{24}\.[A-Za-z0-9_-]{43}$/);
     assert.ok(!page.url().includes(code));
     assert.ok(!(await page.evaluate(()=>JSON.stringify(localStorage))).includes(code));
-    await page.locator("[data-feed]").getByRole("heading",{name:"浏览器演示",exact:true}).waitFor();
+    await preview.locator('[name="saved"]').press("Space");
+    // Commit on the server then lose the response. The pre-saved code can still manage the idea.
+    const loseConfirmation = async route => {
+      if (route.request().postDataJSON()?.action !== "publish") return route.continue();
+      assert.equal((await route.fetch()).status(),200);
+      await route.abort();
+    };
+    await page.route("**/api/inspiration",loseConfirmation);
+    await submit.press("Enter");
+    await page.getByText(/未能确认请求/).waitFor();
+    await page.unroute("**/api/inspiration",loseConfirmation);
+    assert.equal(await codeField.inputValue(),code);
+    await page.locator('[data-command="refresh"]').click();
+    await page.locator("[data-feed]").getByRole("heading",{name:"<img src=x onerror=alert(1)> 安全测试",exact:true}).waitFor();
 
     const another = await browser.newPage();
     await another.goto(origin+"/inspiration.html?ui=zh-Hans");
-    const card = another.locator("[data-feed] article").filter({hasText:"浏览器演示"});
-    await card.getByRole("heading",{name:"浏览器演示",exact:true}).waitFor();
+    const card = another.locator("[data-feed] article").filter({hasText:"安全测试"});
+    await card.getByRole("heading",{name:"<img src=x onerror=alert(1)> 安全测试",exact:true}).waitFor();
     await card.getByRole("button",{name:"举报此灵感",exact:true}).click();
     await another.locator("[data-report] textarea").fill("仅供管理员看到的虚构举报");
     await another.locator("[data-report] button[type=submit]").press("Enter");
@@ -89,6 +114,10 @@ async function check() {
     assert.ok(!(await another.locator("[data-feed]").innerText()).includes("虚构举报"));
     await another.close();
 
+    await page.goto(origin+"/research-contribute.html?ui=zh-Hans&theme=black");
+    await page.goBack();
+    await page.locator("[data-inspiration-ui]").waitFor();
+    assert.equal(await page.locator("[data-credential-output]").inputValue(),"");
     await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
     await page.locator("[data-manage] input").fill(code);
     await page.locator("[data-manage] button").press("Enter");
