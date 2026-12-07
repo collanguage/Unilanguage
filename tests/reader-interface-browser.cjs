@@ -74,7 +74,17 @@ async function verifyArtAssociations(browser, base) {
         "zh-Hans": /作者艺术联想提案/,
         fr: /Proposition artistique de l’auteur/,
     };
+    const platformStatus = {
+        bilingual: /have not verified a specific listing.*尚未核验/s,
+        en: /have not verified a specific listing/,
+        "zh-Hans": /尚未核验两家平台/,
+        fr: /aucune fiche précise/,
+    };
+    const platformRequests = [];
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    page.on("request", request => {
+        if (!request.url().startsWith(base + "/")) platformRequests.push(request.url());
+    });
     try {
         await page.goto(base + "/?ui=zh-Hans");
         await page.locator(".home-site-directory").getByRole("link", { name: "艺术联想", exact: true }).click();
@@ -88,7 +98,13 @@ async function verifyArtAssociations(browser, base) {
                 assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
                 assert.match(await proposal.innerText(), label);
                 if (locale === "zh-Hans") assert.doesNotMatch(await proposal.innerText(), /Author’s artistic proposal/);
-                assert.equal(await proposal.getByRole("link").count(), 3);
+                const platformSearch = proposal.locator("[data-art-platform-search]");
+                assert.deepEqual(await platformSearch.getByRole("link").evaluateAll(links => links.map(link => link.href)),
+                    ["https://y.qq.com/", "https://music.163.com/"]);
+                assert.equal(await platformSearch.locator("code").innerText(), "Bilitis Francis Lai");
+                const sourceLinks = proposal.locator("dl a");
+                assert.equal(await sourceLinks.count(), 3);
+                assert.match(await platformSearch.innerText(), platformStatus[locale]);
                 assert.equal(await page.locator("#art-word-index + ul a").count(), 42);
                 assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             }
@@ -113,6 +129,7 @@ async function verifyArtAssociations(browser, base) {
         await page.waitForURL(url => url.searchParams.get("kind") === "art-association" && url.hash === "#art-suggestion");
         assert.equal(await page.locator('select[name="kind"]').inputValue(), "art-association");
         assert.equal(await page.locator('input[name="publication"][value="private"]').isChecked(), true);
+        assert.deepEqual(platformRequests, []);
     } finally {
         await page.close();
     }
@@ -120,6 +137,9 @@ async function verifyArtAssociations(browser, base) {
     try {
         await fallback.goto(base + "/art-associations.html");
         assert.match(await fallback.locator("#bilitis").innerText(), locales.bilingual);
+        const platformSearch = fallback.locator("#bilitis [data-art-platform-search]");
+        assert.match(await platformSearch.innerText(), /have not verified a specific listing.*尚未核验/s);
+        assert.equal(await platformSearch.getByRole("link").count(), 2);
         await fallback.locator("#art-word-index + ul").getByRole("link", { name: /^sky$/i }).click();
         assert.match(await fallback.locator("#art-associations").innerText(), /No music selected yet.*暂未选定音乐作品/s);
     } finally {

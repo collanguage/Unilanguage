@@ -29,8 +29,32 @@ const authorProposal = {
       ["YouTube", "https://www.youtube.com/watch?v=NtFrgMAC0BE"],
       ["Apple Music", "https://music.apple.com/us/album/bilitis-original-movie-soundtrack/1541355245"],
     ],
+    platformSearch: {
+      query: "Bilitis Francis Lai",
+      platforms: [
+        [["QQ Music", "QQ 音乐", "QQ Music"], "https://y.qq.com/"],
+        [["NetEase Cloud Music", "网易云音乐", "NetEase Cloud Music"], "https://music.163.com/"],
+      ],
+    },
   }],
 };
+
+function renderPlatformSearch({ query, platforms }, copy, escapeHtml) {
+  return `<section data-art-platform-search aria-labelledby="bilitis-platform-search-title">
+    <h5 id="bilitis-platform-search-title">${copy([
+      "Search on mainland Chinese music platforms", "大陆音乐平台检索", "Rechercher sur les plateformes musicales de Chine continentale",
+    ])}</h5>
+    <p>${copy([
+      "These links open the platforms. We have not verified a specific listing for Francis Lai’s original film score on either service.",
+      "以下为平台检索入口。尚未核验两家平台上有 Francis Lai 电影原声的具体曲目或专辑。",
+      "Ces liens ouvrent les plateformes. Sur ces deux services, aucune fiche précise de la bande originale composée par Francis Lai n’a été vérifiée.",
+    ])}</p>
+    <p>${copy([
+      "Copy this search term", "可复制的检索词", "Terme de recherche à copier",
+    ])} · <code lang="en">${escapeHtml(query)}</code></p>
+    <ul>${platforms.map(([label, url]) => `<li><a href="${escapeHtml(url)}">${copy(label)}</a></li>`).join("")}</ul>
+  </section>`;
+}
 
 function renderMedia(works, copy, escapeHtml) {
   return media.map(([medium, heading, empty]) => {
@@ -45,6 +69,7 @@ function renderMedia(works, copy, escapeHtml) {
           <dt>${copy(["Work sources", "作品来源", "Sources de l’œuvre"])}</dt>
           <dd><ul>${work.sources.map(([label, url]) => `<li><a href="${escapeHtml(url)}">${escapeHtml(label)}</a></li>`).join("")}</ul></dd>
         </dl>
+        ${work.platformSearch ? renderPlatformSearch(work.platformSearch, copy, escapeHtml) : ""}
       </article>`).join("") : `<p>${copy(empty)}</p>`}
     </section>`;
   }).join("");
