@@ -4,13 +4,9 @@
   gap: .75rem 1.35rem;
   padding: .7rem .9rem;
   margin: 0 0 1rem;
-  border: 1px solid #567991;
-  border-radius: .75rem;
-  background: #0b223a;
-  color: #eef5ff;
 }
 .reader-navigation a {
-  color: #c6e9ff;
+  color: var(--reader-link, currentColor);
   padding-block: .3rem;
 }
 .reader-navigation a[aria-current="page"] {
@@ -58,6 +54,7 @@
 }
 .reader-navigation-preferences .reader-appearance:not([hidden]) {
   margin-block-start: .65rem;
+  color: inherit;
 }
 @media (min-width: 801px) {
   :root[data-reader-language] .reader-navigation {
@@ -141,6 +138,9 @@
 .reader-navigation :focus-visible {
   outline: 3px solid #ffd46b;
   outline-offset: 3px;
+}
+:root:is(:not([data-reader-theme]), [data-reader-theme="navy"]) .research-record .reader-navigation {
+  --reader-focus: var(--record-green);
 }
 @media (max-width: 640px) {
   .reader-navigation {
@@ -639,7 +639,7 @@ main[data-reader-layout] pre {
   background: none;
 }
 :root[data-reader-theme]:not([data-reader-theme="navy"]) body :is(
-  .site-header, footer, .book-v1 > header, .reader-navigation, .reader-guide, .reader-original,
+  .site-header, footer, .book-v1 > header, .reader-guide, .reader-original,
   .page-title, .hero, .section, .panel, .card, .app-panel, .app-links a,
   .book-item, .empty-state, .mapper-result, .reader-source, .table-scroll,
   .classification-object, .mechanism-card, .mapping-result, .candidate-card, .app-connection
@@ -687,18 +687,6 @@ main[data-reader-layout] pre {
 :root[data-reader-theme]:not([data-reader-theme="navy"]) body :focus-visible {
   outline: 3px solid var(--reader-focus);
   outline-offset: 3px;
-}
-:root[data-reader-theme="abstract"] .reader-navigation {
-  position: relative;
-}
-:root[data-reader-theme="abstract"] .reader-navigation::before {
-  content: "";
-  position: absolute;
-  inset: 0 8px auto;
-  height: 4px;
-  border-radius: 0 0 4px 4px;
-  background: linear-gradient(105deg, #da8d6d, #c28ce5 42%, #89c5ee);
-  pointer-events: none;
 }
 :root[data-reader-theme="abstract"] .app .reader-appearance {
   padding: .65rem .8rem .5rem;

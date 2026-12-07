@@ -589,6 +589,12 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                         "/book.html", "/space-language.html", "/app/", "/collanguage.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const chrome = await navigation.evaluate(element => {
+                        const style = getComputedStyle(element);
+                        return [style.backgroundColor, style.borderTopWidth, style.borderRadius,
+                            getComputedStyle(element, "::before").content];
+                    });
+                    assert.deepEqual(chrome, ["rgba(0, 0, 0, 0)", "0px", "0px", "none"]);
                     const reading = await navigation.locator(".reader-navigation-reading").boundingBox();
                     const participation = await navigation.locator(".reader-navigation-participation").boundingBox();
                     const preferences = await navigation.locator(".reader-navigation-preferences").boundingBox();
@@ -1036,11 +1042,11 @@ async function verifyReaderAppearance(browser, base) {
                     return (light + .05) / (dark + .05);
                 };
                 const style = selector => getComputedStyle(document.querySelector(selector));
-                const nav = style(".reader-navigation");
+                const canvas = style("body").backgroundColor;
                 const picker = style("[data-reader-theme-picker]");
                 const card = style("#book-comparison .book-item");
                 return [
-                    ratio(style(".reader-navigation a").color, nav.backgroundColor),
+                    ratio(style(".reader-navigation a").color, canvas),
                     ratio(picker.color, picker.backgroundColor),
                     ratio(card.color, card.backgroundColor),
                     ratio(style("[aria-pressed=true]").color, style("[aria-pressed=true]").backgroundColor),
@@ -1082,7 +1088,7 @@ async function verifyReaderAppearance(browser, base) {
                 .map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4)
                 .reduce((l, c, i) => l + c * [.2126, .7152, .0722][i], 0);
             const a = value(getComputedStyle(el).outlineColor);
-            const b = value(getComputedStyle(el.closest(".reader-navigation")).backgroundColor);
+            const b = value(getComputedStyle(document.body).backgroundColor);
             return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
         });
         assert.ok(focusContrast >= 3);
