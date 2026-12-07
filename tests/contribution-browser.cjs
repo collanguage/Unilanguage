@@ -195,7 +195,7 @@ async function verifyResearch(browser, base) {
         await page.goto(base + "/community-research.html?ui=" + mode + "&theme=" + theme);
         await page.getByRole("heading", {level: 1, name: community, exact: true}).waitFor();
         assert.equal(await page.locator(".community-research-material").count(), 0);
-        const link = page.locator('a[href*="research-contribute.html"]');
+        const link = page.locator('.contribution-page a[href*="research-contribute.html"]');
         const destination = new URL(await link.getAttribute("href"), base);
         assert.equal(destination.searchParams.get("ui"), mode);
         assert.equal(destination.searchParams.get("theme"), theme);
@@ -263,7 +263,7 @@ async function verifyResearch(browser, base) {
     await noScript.goto(base + "/community-research.html");
     await noScript.getByText("No community research has been published here yet.", {exact:true}).waitFor();
     await noScript.getByText("目前尚无公开的社区研究。", {exact:true}).waitFor();
-    await noScript.locator('a[href="research-contribute.html"]').press("Enter");
+    await noScript.locator('.contribution-page a[href="research-contribute.html"]').press("Enter");
     const form = noScript.locator('form[name="community-research"]');
     await form.locator('[name="subject"]').fill("Native fixture");
     await form.locator('[name="description"]').fill("Synthetic abstract");
