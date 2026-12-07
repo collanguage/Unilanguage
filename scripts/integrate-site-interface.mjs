@@ -1,4 +1,5 @@
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
+import { inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
@@ -172,6 +173,11 @@ function homeSiteDirectory() {
       "从词条与作者提案出发，探索音乐与视觉艺术。",
       "Explorez la musique et les arts visuels à partir des mots et des propositions de l’auteur.",
     ]],
+    ["inspiration.html", ["Inspiration Square", "灵感广场", "Place des idées"], [
+      "Learn about sharing unverified personal ideas under a pseudonym.",
+      "了解如何用化名分享未验证的个人构想。",
+      "Découvrez le partage sous pseudonyme d’idées personnelles non vérifiées.",
+    ]],
     ["community-research.html", ["Community Research", "社区研究", "Recherche communautaire"], [
       "Read community studies published after editorial review with the author’s permission and chosen credit.",
       "阅读经编辑审核、获作者授权并按其意愿署名的社区研究。",
@@ -246,6 +252,7 @@ function homeParticipation() {
       "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
+    <p><a class="btn" href="inspiration.html#share-idea">${copy(["Visit Inspiration Square", "查看灵感广场", "Voir la Place des idées"])}</a></p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
     <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a>
     · <a href="research-contribute.html">${copy(["Submit Research", "研究投稿", "Soumettre une recherche"])}</a></p>
@@ -459,11 +466,15 @@ export function integrateSiteInterface(name, html) {
       .replace("<title>Art Associations | Unilanguage</title>",
         `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
   }
-  const submissionTitle = contributionTitle(name);
+  const inspiration = name === "inspiration.html";
+  const submissionTitle = inspiration ? inspirationTitle : contributionTitle(name);
   if (submissionTitle) {
     const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
-    html = html.replace("<!-- contribution content -->", () => renderContributionPage(name, bilingual, escapeHtml))
+    html = html.replace("<!-- contribution content -->", () => inspiration ? renderInspiration(bilingual, escapeHtml) : renderContributionPage(name, bilingual, escapeHtml))
       .replace("<title>Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
+    if (inspiration) {
+      html = html.replace("</head>", '<script defer src="js/inspiration.js"></script>\n</head>');
+    }
     if (["contribute.html", "research-contribute.html"].includes(name)) {
       html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
     }
