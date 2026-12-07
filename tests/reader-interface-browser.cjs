@@ -508,25 +508,45 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     const submission = navigation.locator(".reader-submission-menu summary");
     const firstLanguage = navigation.locator(".reader-language button").first();
     const vocabulary = navigation.locator('a[href*="collanguage.html"]');
+    const inspiration = navigation.locator('a[href*="inspiration.html"]');
+    const art = navigation.locator('a[href*="art-associations.html"]');
     try {
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             for (const mode of ["bilingual", "en", "zh-Hans", "fr"]) {
-                for (const width of [320, 390, 1280]) {
+                for (const width of [320, 390, 1440]) {
                     await page.setViewportSize({ width, height: 844 });
                     await page.goto(base + "/index.html?ui=" + mode + "&theme=" + theme);
                     await firstLanguage.waitFor();
-                    if (width < 640) await toggle.press("Enter");
+                    if (width < 640) {
+                        assert.equal(await links.first().isVisible(), false);
+                        assert.ok(await art.isVisible() && await inspiration.isVisible() && await submission.isVisible());
+                        await toggle.press("Enter");
+                    }
                     assert.equal(await vocabulary.count(), 1);
                     const paths = await links.evaluateAll(items => items.map(link => new URL(link.href).pathname));
-                    assert.deepEqual(paths.slice(-2), ["/app/", "/collanguage.html"]);
+                    assert.deepEqual(paths, ["/index.html", "/dictionary.html", "/book.html", "/semantic-mapper.html",
+                        "/book.html", "/space-language.html", "/app/", "/collanguage.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const reading = await navigation.locator(".reader-navigation-reading").boundingBox();
+                    const participation = await navigation.locator(".reader-navigation-participation").boundingBox();
+                    const preferences = await navigation.locator(".reader-navigation-preferences").boundingBox();
+                    if (width === 1440) {
+                        assert.ok(preferences.x >= reading.x + reading.width && preferences.y === reading.y);
+                        const buttons = await navigation.locator(".reader-language button").evaluateAll(items =>
+                            items.map(item => ({ x: item.offsetLeft, y: item.getBoundingClientRect().top })));
+                        assert.ok(buttons.every((button, i) => button.x === buttons[0].x && (!i || button.y > buttons[i - 1].y)));
+                        const appearance = await navigation.locator(".reader-appearance").boundingBox();
+                        assert.ok(appearance.y > buttons.at(-1).y);
+                    } else {
+                        assert.ok(participation.y >= reading.y + reading.height);
+                        assert.ok(preferences.y >= participation.y + participation.height);
+                    }
                     await links.nth(paths.length - 2).focus();
-                    await page.keyboard.press("Tab");
-                    assert.ok(await vocabulary.evaluate(link => link === document.activeElement));
-                    await page.keyboard.press("Tab");
-                    assert.ok(await submission.evaluate(summary => summary === document.activeElement));
-                    await page.keyboard.press("Tab");
+                    for (const next of [vocabulary, submission, art, inspiration, firstLanguage]) {
+                        await page.keyboard.press("Tab");
+                        assert.ok(await next.evaluate(element => element === document.activeElement));
+                    }
                     assert.ok(await firstLanguage.evaluate(button => button === document.activeElement));
                 }
             }
@@ -534,7 +554,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     } finally {
         await page.close();
     }
-    console.log("PASS: App, vocabulary, submission and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
+    console.log("PASS: Separate reading, participation and preferences zones at 320/390/1440 px across four modes and five themes, with desktop language stack and keyboard order.");
 }
 
 async function verifySubmissionNavigation(browser, base) {
@@ -628,14 +648,14 @@ async function verifyMobileNavigation(browser, base) {
                 await toggle.waitFor();
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-                assert.equal(await navigation.getByRole("link").count(), 0);
+                assert.equal(await links.filter({visible:true}).count(), 0);
                 assert.equal(await picker.getByRole("button").count(), 4);
                 const title = await page.locator("main h1").boundingBox();
-                assert.ok(title && title.y + title.height < 844, "Collanguage title fits in the first viewport");
+                assert.ok(title && title.y < 844, "Collanguage title starts in the first viewport");
                 await toggle.focus();
                 await page.keyboard.press("Space");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-                assert.equal(await navigation.getByRole("link").count(), 7);
+                assert.equal(await links.filter({visible:true}).count(), 8);
                 assert.equal(await toggle.locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="zh-Hans"]:visible').count(), mode === "en" ? 0 : 1);
                 assert.equal(await links.first().locator('span[lang="en"]:visible').count(), mode === "zh-Hans" ? 0 : 1);
@@ -660,7 +680,7 @@ async function verifyMobileNavigation(browser, base) {
         }
         await page.setViewportSize({ width: 1280, height: 844 });
         assert.equal(await toggle.isVisible(), false);
-        assert.equal(await navigation.getByRole("link").count(), 7);
+        assert.equal(await links.filter({visible:true}).count(), 8);
 
         await page.route("**/collanguage.html?ui=bilingual&fixture=1", async route => {
             const response = await route.fetch();
@@ -692,7 +712,7 @@ async function verifyMobileNavigation(browser, base) {
     try {
         await fallback.goto(base + "/collanguage.html");
         assert.equal(await fallback.locator(".reader-navigation-toggle").isVisible(), false);
-        assert.equal(await fallback.locator(".reader-navigation").getByRole("link").count(), 7);
+        assert.equal(await fallback.locator("#reader-navigation-links").getByRole("link").count(), 8);
         await fallback.locator(".reader-navigation a[href='index.html']").click();
         await fallback.waitForURL("**/index.html");
     } finally {
@@ -717,6 +737,12 @@ async function verifyHomeIntroduction(browser, base) {
             "/dictionary.html", "/book.html", "/semantic-mapper.html", "/collanguage.html",
             "/data-foundation.html", "/protocol.html", "/hypothesis-lab.html", "/translation-protocol.html",
             "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/art-associations.html", "/inspiration.html", "/community-research.html", "/research-contribute.html", "/contribute.html",
+        ];
+        const nav = page.locator(".reader-navigation");
+        const toggle = nav.locator(".reader-navigation-toggle");
+        const extraLinks = [
+            ["/inspiration.html", ["Inspiration Square", "灵感广场", "Place des idées"]],
+            ["/art-associations.html", ["Art Associations", "艺术联想", "Associations artistiques"]],
         ];
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
@@ -826,6 +852,21 @@ async function verifyHomeIntroduction(browser, base) {
                 for (const width of [320, 390, 1280, 1920]) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    const isMobile = width <= 640;
+                    if (isMobile) await toggle.press("Enter");
+                    for (const [route, [en, zh, fr]] of extraLinks) {
+                        const label = { en, "zh-Hans": zh, fr, bilingual: en + " · " + zh }[mode];
+                        const link = nav.getByRole("link", { name: label, exact: true });
+                        const url = new URL(await link.getAttribute("href"), base);
+                        assert.equal(url.pathname, route);
+                        assert.equal(url.searchParams.get("ui"), mode);
+                        assert.equal(url.searchParams.get("theme") ?? "navy", theme);
+                        const bounds = await link.boundingBox();
+                        assert.ok(bounds && bounds.x >= 0 && bounds.x + bounds.width <= width);
+                    }
+                    assert.equal(await nav.locator("#reader-navigation-links").getByRole("link").count(), 8);
+                    assert.ok(await nav.locator(".reader-submission-menu summary").isVisible());
+                    if (isMobile) await toggle.press("Escape");
                     const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
                     const layout = await guide.evaluate(section => {
                         const { left, right, width } = section.getBoundingClientRect();
@@ -844,6 +885,13 @@ async function verifyHomeIntroduction(browser, base) {
                 }
             }
         }
+        await page.setViewportSize({ width: 390, height: 844 });
+        for (const [route, label] of [[extraLinks[0][0], "灵感广场"], [extraLinks[1][0], "艺术联想"]]) {
+            await page.goto(base + "/index.html?ui=zh-Hans&theme=light");
+            await toggle.press("Enter");
+            await nav.getByRole("link", { name: label, exact: true }).press("Enter");
+            await page.waitForURL(base + route + "?ui=zh-Hans&theme=light");
+        }
         for (const destination of directoryPaths) {
             const url = new URL(destination, base);
             const response = await page.goto(url.href);
@@ -859,6 +907,11 @@ async function verifyHomeIntroduction(browser, base) {
         assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
         assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        const navLinks = fallback.locator(".reader-navigation-participation");
+        assert.equal(await navLinks.getByRole("link").count(), 2);
+        for (const [label, href] of [["Inspiration Square · 灵感广场", "inspiration.html"], ["Art Associations · 艺术联想", "art-associations.html"]]) {
+            assert.equal(await navLinks.getByRole("link", { name: label, exact: true }).getAttribute("href"), href);
+        }
         assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 17);
         assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 34);
         await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
@@ -1019,7 +1072,7 @@ async function verifyFrenchReader(browser, base) {
         await page.keyboard.press("Enter");
         assert.equal(await page.locator("html").getAttribute("lang"), "fr");
         assert.equal(await page.title(), "Protocole linguistique sémantique | Unilanguage");
-        await page.getByRole("navigation", { name: "Navigation de lecture", exact: true })
+        await page.getByRole("navigation", { name: "Navigation du site", exact: true })
             .getByRole("link", { name: "Explorateur du Livre des langues", exact: true }).click();
         await page.waitForURL("**/book.html?ui=fr");
         const query = page.getByRole("searchbox", { name: "Mot ou forme attestée" });

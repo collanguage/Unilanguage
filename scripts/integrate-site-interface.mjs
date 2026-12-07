@@ -40,12 +40,17 @@ import { readerGuides, readerHeadings } from "./reader-guides.mjs";
 
 const destinations = [
   ["index.html", "Home", "首页"],
+  ["dictionary.html", "Dictionary", "词典", "Dictionnaire"],
   ["book.html", "Language Book Explorer", "语言书浏览器"],
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language", "航天语言"],
   ["app/", "App", "应用"],
   ["collanguage.html", "Jinkai Liu’s Vocabulary", "劉金凱词汇"],
+];
+const participationDestinations = [
+  ["art-associations.html", ...artTitle],
+  ["inspiration.html", ...inspirationTitle],
 ];
 const bookScope = [
   "The interface and learning guides follow your language selection. Recorded forms, source titles and research text without a translation remain in their original languages.",
@@ -173,7 +178,7 @@ function homeSiteDirectory() {
       "从词条与作者提案出发，探索音乐与视觉艺术。",
       "Explorez la musique et les arts visuels à partir des mots et des propositions de l’auteur.",
     ]],
-    ["inspiration.html", ["Inspiration Square", "灵感广场", "Place des idées"], [
+    ["inspiration.html", inspirationTitle, [
       "Learn about sharing unverified personal ideas under a pseudonym.",
       "了解如何用化名分享未验证的个人构想。",
       "Découvrez le partage sous pseudonyme d’idées personnelles non vérifiées.",
@@ -366,7 +371,7 @@ export function integrateCitationDestinations(source) {
   return source;
 }
 
-const sharedPaths = new Set(destinations.map(([href]) => href));
+const sharedPaths = new Set([...destinations, ...participationDestinations].map(([href]) => href));
 const utilityLabels = {
   "dictionary.html": ["Dictionary", "词典"],
   "candidate-review.html": ["Candidate Review", "候选审核"],
@@ -483,30 +488,36 @@ export function integrateSiteInterface(name, html) {
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
   const base = prefix ? prefix + "/" : "";
-  const links = destinations.map(([href, en, zh]) => {
-    const current = href === name ? ' aria-current="page"' :
-      name === "space-discussion.html" && href === "space-language.html" ? ' aria-current="true"' : "";
-    return '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh) + '</a>';
-  });
+  const currentPage = href => href === name ? ' aria-current="page"' :
+    name === "space-discussion.html" && href === "space-language.html" ? ' aria-current="true"' : "";
+  const navLink = ([href, en, zh, fr]) =>
+    '<a href="' + base + href + '"' + currentPage(href) + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
+  const readingLabel = bilingual("Reading navigation", "阅读导航", escapeHtml, "Navigation de lecture");
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
-    '<span id="reader-navigation-label" class="reader-visually-hidden">' + bilingual("Reading navigation", "阅读导航") + '</span>' +
+    '<span id="reader-navigation-label" class="reader-visually-hidden">' +
+    bilingual("Site navigation", "网站导航", escapeHtml, "Navigation du site") + '</span>' +
+    '<div class="reader-navigation-reading" role="group" aria-labelledby="reader-reading-label">' +
+    '<p class="reader-navigation-heading" id="reader-reading-label">' + readingLabel + '</p>' +
     '<button type="button" class="reader-navigation-toggle" aria-expanded="false" aria-controls="reader-navigation-links" hidden>' +
-    bilingual("Reading navigation", "阅读导航") + '</button>' +
-    '<div id="reader-navigation-links" class="reader-navigation-links">' + links.join("\n") + '</div>' +
-    '<details class="reader-submission-menu"><summary>' +
+    readingLabel + '</button>' +
+    '<div id="reader-navigation-links" class="reader-navigation-links">' + destinations.map(navLink).join("\n") + '</div></div>' +
+    '<div class="reader-navigation-participation" role="group" aria-labelledby="reader-participation-label">' +
+    '<p class="reader-navigation-heading" id="reader-participation-label">' +
+    bilingual("Participate and create", "参与与创作", escapeHtml, "Participer et créer") + '</p>' +
+    '<div class="reader-participation-links"><details class="reader-submission-menu"><summary>' +
     bilingual("Contribute", "投稿", escapeHtml, "Contribuer") + '</summary><div class="reader-submission-links">' +
-    '<a href="' + base + 'research-contribute.html">' +
-    bilingual("Submit research", "研究投稿", escapeHtml, "Soumettre une recherche") + '</a>' +
-    '<a href="' + base + 'contribute.html">' +
-    bilingual("Suggest words, corrections and more", "新词、纠错等投稿", escapeHtml, "Proposer des mots, des corrections ou d’autres contributions") +
-    '</a></div></details>' +
+    navLink(["research-contribute.html", "Submit research", "研究投稿", "Soumettre une recherche"]) +
+    navLink(["contribute.html", "Suggest words, corrections and more", "新词、纠错等投稿", "Proposer des mots, des corrections ou d’autres contributions"]) +
+    '</div></details>' + participationDestinations.map(navLink).join("\n") + '</div></div>' +
+    '<div class="reader-navigation-preferences">' +
     '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
-    '<span id="reader-language-label" class="reader-visually-hidden">' + bilingual("Reading language", "阅读语言") + '</span>' +
+    '<span id="reader-language-label" class="reader-navigation-heading">' +
+    bilingual("Reading language", "阅读语言", escapeHtml, "Langue de lecture") + '</span>' +
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '</span>' + readerAppearance() + '</nav>' +
+    '</span>' + readerAppearance() + '</div></nav>' +
     (name === "book.html" ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
