@@ -31,11 +31,7 @@ export function renderInspiration(localized, escapeHtml) {
     <p class="inspiration-demo">${t("Local demonstration · Fictional example", "本地演示 · 虚构示例", "Démonstration locale · Exemple fictif")}</p>
     <noscript><p>${t("JavaScript is required to browse or use the shared square.", "浏览或使用共享广场需要 JavaScript。", "JavaScript est nécessaire pour consulter ou utiliser la place partagée.")}</p></noscript>
     <div data-inspiration-ui hidden>
-      <h2>${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
-      <button type="button" data-command="refresh">${t("Refresh list", "刷新列表", "Actualiser la liste")}</button>
-      <div data-feed-status role="status"></div>
-      <div data-feed class="inspiration-feed"></div>
-      <details>
+      <details id="share-idea">
         <summary>${t("Share an idea", "分享灵感", "Partager une idée")}</summary>
         <form data-draft>
           <label>${t("Pseudonym", "化名", "Pseudonyme")}<input name="alias" required maxlength="32" autocomplete="off"></label>
@@ -64,6 +60,10 @@ export function renderInspiration(localized, escapeHtml) {
           <button type="submit">${t("Confirm publication", "确认公开", "Confirmer la publication")}</button>
         </form>
       </details>
+      <h2>${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
+      <button type="button" data-command="refresh">${t("Refresh list", "刷新列表", "Actualiser la liste")}</button>
+      <div data-feed-status role="status"></div>
+      <div data-feed class="inspiration-feed"></div>
       <details>
         <summary>${t("Edit or withdraw", "修改或撤回", "Modifier ou retirer")}</summary>
         <form data-manage>

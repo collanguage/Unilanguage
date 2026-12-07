@@ -239,6 +239,7 @@ function homeParticipation() {
       "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
+    <p><a class="btn" href="inspiration.html#share-idea">${copy(["Share my idea", "分享我的想法", "Partager mon idée"])}</a></p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
     <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a>
     · <a href="research-contribute.html">${copy(["Submit Research", "研究投稿", "Soumettre une recherche"])}</a></p>

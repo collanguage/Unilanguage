@@ -212,6 +212,11 @@
     resetDraft();
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
+  function openSharedDraft() {
+    if (location.hash === "#share-idea") find("#share-idea").open = true;
+  }
+  window.addEventListener("hashchange", openSharedDraft);
   ui.hidden = false;
+  openSharedDraft();
   refresh();
 })();

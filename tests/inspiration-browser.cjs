@@ -48,12 +48,21 @@ async function check() {
     }
 
     await page.setViewportSize({width:390,height:844});
+    await page.goto(origin+"/index.html?ui=zh-Hans&theme=black");
+    const entry = page.locator(".home-participation").getByRole("link",{name:"分享我的想法",exact:true});
+    await entry.click();
+    await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-idea");
+    const share = page.locator("#share-idea");
+    assert.equal(await share.getAttribute("open"),"");
+    assert.ok(await share.evaluate(element =>
+      Boolean(element.compareDocumentPosition(document.querySelector("[data-feed]")) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await page.locator('[data-draft] [name="alias"]').waitFor();
     await page.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
     await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
     await page.getByText("本地演示 · 虚构示例",{exact:true}).waitFor();
     if (process.env.INSPIRATION_PREVIEW_DIR) {
       await page.evaluate(()=>document.fonts.ready);
-      await page.locator(".inspiration-page").screenshot({type:"jpeg",quality:45,
+      await page.screenshot({fullPage:true,type:"jpeg",quality:45,
         path:path.join(process.env.INSPIRATION_PREVIEW_DIR,"inspiration-square-mobile.jpg")});
     }
 
