@@ -1,3 +1,4 @@
+import { renderYiPreparation, yiPreparationLink, yiPreparationTitle } from "./reader-yi-preparation.mjs";
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
 import { inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
@@ -471,6 +472,13 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       .replace("<title>Art Associations | Unilanguage</title>",
         `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
   }
+  if (name === "yi-preparation.html") {
+    const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));
+    html = html.replace("<!-- yi preparation -->", () => renderYiPreparation(
+      (english, chinese, french) => bilingual(english, chinese, escapeHtml, french), escapeHtml
+    )).replace("<title>Yi reader preparation | Unilanguage</title>",
+      `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
+  }
   const inspiration = name === "inspiration.html";
   const submissionTitle = inspiration ? inspirationTitle : contributionTitle(name);
   if (submissionTitle) {
@@ -519,7 +527,8 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体中文</button>' +
     '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '</span>' + readerAppearance() + '</div></nav>' +
+    '</span><p class="reader-yi-preparation-link">' + navLink(["yi-preparation.html", ...yiPreparationLink]) +
+    '</p>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
@@ -561,7 +570,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["space-language.html", "art-associations.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
