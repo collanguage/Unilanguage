@@ -666,7 +666,7 @@ async function verifyMobileNavigation(browser, base) {
         }
         await page.setViewportSize({ width: 1280, height: 844 });
         assert.equal(await toggle.isVisible(), false);
-        assert.equal(await navigation.getByRole("link").count(), 7);
+        assert.equal(await navigation.getByRole("link").count(), 9);
 
         await page.route("**/collanguage.html?ui=bilingual&fixture=1", async route => {
             const response = await route.fetch();
