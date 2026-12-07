@@ -43,7 +43,7 @@ export function renderContributionPage(name, localized, escapeHtml) {
             ${option("vocabulary", "Dictionary, Explorer or Mapper", "词典、语言书浏览器或映射器", "Dictionnaire, explorateur ou cartographe")}
             ${option("space", "Space language: design or discussion", "航天语言：设计或讨论", "Langage spatial : conception ou discussion")}
             ${option("research", "Research: protocols or hypotheses", "研究：协议或假说", "Recherche : protocoles ou hypothèses")}
-            ${option("collanguage", "Feedback on Jinkai’s Vocabulary", "金凯词汇反馈", "Retour sur le vocabulaire de Jinkai")}
+            ${option("collanguage", "Feedback on Jinkai Liu’s Vocabulary", "劉金凱词汇反馈", "Retour sur le vocabulaire de Jinkai Liu")}
           </select>
         </label>
         <label>${copy("Contribution type (required)", "投稿类型（必填）", "Type de contribution (obligatoire)")}
