@@ -39,6 +39,39 @@
   font: inherit;
   cursor: pointer;
 }
+.reader-navigation:has(.reader-submission-menu[open]) {
+  align-items: flex-start;
+}
+
+.reader-submission-menu {
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.reader-submission-menu summary {
+  min-height: 44px;
+  padding: .35rem .65rem;
+  border: 1px solid var(--reader-border);
+  border-radius: .4rem;
+  background: var(--reader-control);
+  color: var(--reader-control-text);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.reader-submission-links {
+  display: grid;
+  max-inline-size: 19rem;
+  padding: .3rem .65rem;
+  overflow-wrap: anywhere;
+}
+
+.reader-submission-links a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 .reader-language button[aria-pressed="true"] {
   background: #d7edff;
   color: #11263b;
