@@ -5,14 +5,20 @@ export function renderInspiration(localized, escapeHtml) {
   const messages = {
     loading: ["Loading…", "正在加载…", "Chargement…"],
     empty: ["No public ideas yet.", "暂无公开灵感。", "Aucune idée publique pour le moment."],
-    label: ["Personal idea · Unverified", "个人构想 · 未验证", "Idée personnelle · Non vérifiée"],
-    preview: ["Review the exact text below, then confirm publication.", "请预览下方内容，再确认公开。", "Relisez le texte ci-dessous, puis confirmez la publication."],
+    label: ["User share · Unverified", "用户分享 · 未验证", "Partage utilisateur · Non vérifié"],
+    preview: ["Review the content, attribution and any link below, then confirm publication.", "请预览下方的内容、署名及所填链接，再确认公开。", "Vérifiez le contenu, la signature et le lien éventuel, puis confirmez la publication."],
     published: ["Your idea is public.", "你的灵感已公开。", "Votre idée est publique."],
     held: ["Your idea is held for review. It is not public.", "你的灵感已转入待检查，当前未公开。", "Votre idée est en attente d’examen et reste privée."],
     withdrawn: ["Withdrawn from the public list.", "已从公开列表撤回。", "Retirée de la liste publique."],
     reported: ["Report sent for private review.", "举报已送交私下检查。", "Signalement transmis pour examen privé."],
+    anonymous: ["Anonymous visitor", "匿名访客", "Visiteur anonyme"],
+    music: ["Music", "音乐", "Musique"],
+    art: ["Visual art", "画作", "Arts visuels"],
+    "work-link": ["Open external work link", "打开外部作品链接", "Ouvrir le lien externe vers l’œuvre"],
+    link: ["Enter a public HTTP or HTTPS work link without credentials or a custom port.", "请输入公开的 HTTP 或 HTTPS 作品链接，网址不得含账号凭据或自定义端口。", "Saisissez un lien HTTP ou HTTPS public, sans identifiants ni port personnalisé."],
     report: ["Report this idea", "举报此灵感", "Signaler cette idée"],
     invalid: ["Check the required fields and length limits.", "请核对必填项与长度限制。", "Vérifiez les champs obligatoires et les limites de longueur."],
+    disabled: ["Public sharing is currently closed.", "公开分享当前未开放。", "Le partage public est actuellement fermé."],
     credential: ["The editing code is invalid or the idea is unavailable.", "编辑凭据无效，或灵感已不可用。", "Le code est invalide ou l’idée n’est plus disponible."],
     conflict: ["The idea has changed. Load it again before editing.", "灵感已变更。请重新加载后再编辑。", "L’idée a changé. Rechargez-la avant de la modifier."],
     duplicate: ["A matching idea or report already exists.", "已存在相同灵感或举报。", "Une idée ou un signalement identique existe déjà."],
@@ -23,9 +29,12 @@ export function renderInspiration(localized, escapeHtml) {
   };
   return `<section class="section contribution-page inspiration-page" data-inspiration-disabled>
     <h1>${t(...inspirationTitle)}</h1>
-    <p>${t("Share a short idea under a pseudonym. A title is optional. Public ideas are unverified and kept separate from research submissions and the Dictionary.",
-      "用化名分享一段短想法，标题选填。公开灵感属于未验证的想法，独立于研究投稿和词典。",
-      "Partagez une idée courte sous pseudonyme. Le titre est facultatif. Les idées publiques restent non vérifiées et séparées des recherches soumises et du dictionnaire.")}</p>
+    <p>${t("Share a short idea or a link to music or visual art. Leave the pseudonym blank to appear as an anonymous visitor. Public shares are unverified and kept separate from research submissions and the Dictionary.",
+      "分享简短想法，或分享音乐、画作链接。化名留空时显示为匿名访客。公开内容属于未验证的用户分享，独立于研究投稿和词典。",
+      "Partagez une idée courte ou un lien vers une musique ou une œuvre visuelle. Sans pseudonyme, votre partage apparaît sous le nom Visiteur anonyme. Les partages publics restent non vérifiés et séparés des recherches soumises et du dictionnaire.")}</p>
+    <p>${t("Anyone can see a published share. Do not include private information or links with secret access codes. The square does not load linked media. Opening a work link takes you to another site.",
+      "任何人都能看到公开分享。请勿提供私人信息或带秘密访问码的链接。广场不会自动加载外部媒体，打开作品链接将前往其他网站。",
+      "Tout le monde peut voir un partage publié. Évitez les informations privées et les liens contenant un code d’accès secret. La Place ne charge pas les médias externes. Ouvrir un lien vous conduit sur un autre site.")}</p>
     <p><a href="research-contribute.html">${t("Submit research for private review", "研究投稿（私下待审）", "Soumettre une recherche pour examen privé")}</a></p>
     <p class="inspiration-disabled">${t("The shared square is not open on this site yet.", "本站的共享灵感广场尚未开放。", "La place partagée n’est pas encore ouverte sur ce site.")}</p>
     <p class="inspiration-demo">${t("Local demonstration · Fictional example", "本地演示 · 虚构示例", "Démonstration locale · Exemple fictif")}</p>
@@ -33,17 +42,27 @@ export function renderInspiration(localized, escapeHtml) {
     <div data-inspiration-ui hidden>
       <details id="share-idea">
         <summary>${t("Share an idea", "分享灵感", "Partager une idée")}</summary>
-        <form data-draft>
-          <label>${t("Pseudonym", "化名", "Pseudonyme")}<input name="alias" required maxlength="32" autocomplete="off"></label>
+        <form method="post" data-draft>
+          <label>${t("Share type", "分享类型", "Type de partage")}
+            <select name="kind">
+              <option value="text" data-reader-en="Short text" data-reader-zh="简短文字" data-reader-fr="Texte court">Short text · 简短文字</option>
+              <option value="music" data-reader-en="Music link" data-reader-zh="音乐链接" data-reader-fr="Lien musical">Music link · 音乐链接</option>
+              <option value="art" data-reader-en="Visual art link" data-reader-zh="画作链接" data-reader-fr="Lien vers une œuvre visuelle">Visual art link · 画作链接</option>
+            </select>
+          </label>
+          <label>${t("Pseudonym (optional)", "化名（选填）", "Pseudonyme (facultatif)")}<input name="alias" maxlength="32" autocomplete="off"></label>
+          <label data-work-link hidden>${t("Public work link (required for music or art)", "公开作品链接（音乐或画作必填）", "Lien public vers l’œuvre (obligatoire pour une musique ou une œuvre visuelle)")}
+            <input name="link" type="url" maxlength="1500" autocomplete="off" inputmode="url" placeholder="https://…" disabled>
+          </label>
           <label>${t("Title (optional)", "标题（选填）", "Titre (facultatif)")}<input name="title" maxlength="80" autocomplete="off"></label>
-          <label>${t("Idea", "想法正文", "Texte de l’idée")}<textarea name="body" required maxlength="1200" rows="5"></textarea></label>
+          <label>${t("Text (required for a text share)", "正文（文字分享必填）", "Texte (obligatoire pour un partage textuel)")}<textarea name="body" required maxlength="1200" rows="5"></textarea></label>
           <p>${t("Use plain text and keep sensitive details private. Reports or clear abuse indicators may hide an idea pending human review.",
             "请使用纯文本，勿公开敏感信息。收到举报或出现明显滥用迹象时，灵感可能暂时隐藏，等待人工检查。",
             "Utilisez du texte brut et gardez les données sensibles privées. Des signalements ou des signes manifestes d’abus peuvent masquer une idée dans l’attente d’un examen humain.")}</p>
           <button type="submit">${t("Preview", "预览", "Prévisualiser")}</button>
           <button type="button" data-command="cancel" hidden>${t("Cancel editing", "取消编辑", "Annuler la modification")}</button>
         </form>
-        <form data-preview hidden>
+        <form method="post" data-preview hidden>
           <h3 tabindex="-1">${t("Public preview", "公开预览", "Aperçu public")}</h3>
           <div data-preview-content></div>
           <details data-credential-result hidden>
@@ -51,12 +70,12 @@ export function renderInspiration(localized, escapeHtml) {
             <p>${t("Keep it private. It lets you edit or withdraw even if the confirmation is lost. The site cannot recover the code.",
               "请私下保存。即使没有收到发布确认，也可凭它修改或撤回。本站无法找回凭据。",
               "Gardez-le privé. Il permet de modifier ou retirer l’idée même si la confirmation se perd. Le site ne peut pas récupérer ce code.")}</p>
-            <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input data-credential-output readonly autocomplete="off"></label>
+            <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input data-credential-output spellcheck="false" readonly autocomplete="off"></label>
             <label class="contribution-consent"><input name="saved" type="checkbox">
               ${t("I saved the private code.", "我已保存私有编辑凭据。", "J’ai conservé le code privé.")}</label>
           </details>
           <label class="contribution-consent"><input name="confirmed" type="checkbox" required>
-            ${t("I agree to publish this exact text with the pseudonym shown.", "我同意以所示化名公开这份确切文字。", "J’autorise la publication de ce texte exact sous le pseudonyme affiché.")}</label>
+            ${t("I explicitly agree to make this previewed content, attribution and any work link public.", "我明确同意公开预览中所示的内容、署名及所填作品链接。", "J’autorise explicitement la publication du contenu, de la signature et du lien éventuel affichés dans cet aperçu.")}</label>
           <button type="submit">${t("Confirm publication", "确认公开", "Confirmer la publication")}</button>
         </form>
       </details>
@@ -66,17 +85,17 @@ export function renderInspiration(localized, escapeHtml) {
       <div data-feed class="inspiration-feed"></div>
       <details>
         <summary>${t("Edit or withdraw", "修改或撤回", "Modifier ou retirer")}</summary>
-        <form data-manage>
+        <form method="post" data-manage>
           <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input name="code" type="password" required maxlength="68" autocomplete="off"></label>
           <button type="submit">${t("Load my idea", "加载我的灵感", "Charger mon idée")}</button>
         </form>
-        <form data-withdraw hidden>
+        <form method="post" data-withdraw hidden>
           <label class="contribution-consent"><input type="checkbox" required>
             ${t("Remove this idea from public view.", "确认将此灵感从公开列表撤回。", "Retirer cette idée de la vue publique.")}</label>
           <button type="submit">${t("Withdraw this idea", "撤回此灵感", "Retirer cette idée")}</button>
         </form>
       </details>
-      <form data-report hidden>
+      <form method="post" data-report hidden>
         <h3 tabindex="-1">${t("Private report", "私下举报", "Signalement privé")}</h3>
         <label>${t("Reason (do not include personal information)", "原因（请勿提供个人信息）", "Motif (sans données personnelles)")}</label>
         <textarea name="reason" required maxlength="240" rows="3"

@@ -1,7 +1,8 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 
-export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, report: 240, records: 200,
+export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, link:1500, report: 240, records: 200,
   dailyWrites: 120, dailyActorWrites: 10, reports: 12, requestBytes: 8192 });
 const idPattern = /^[0-9a-f]{24}$/;
 const credentialPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -13,14 +14,29 @@ export function newInspirationState(key = secret()) {
   return {key, entries:[], day:"", writes:0, otherWrites:{}, actors:{}};
 }
 const date = time => new Date(time).toISOString();
-const publicItem = ({id, title, body, alias, version, createdAt, updatedAt}) =>
-  ({id, title, body, alias, version, createdAt, updatedAt});
+const publicItem = ({id, title, body, alias, kind = "text", link = "", version, createdAt, updatedAt}) =>
+  ({id, title, body, alias, kind, link, version, createdAt, updatedAt});
 const fail = (status, code) => { throw Object.assign(new Error(code), {status, code}); };
 const text = (value, max) => {
   if (typeof value !== "string" || !value.trim() || value.length > max ||
       /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(value)) fail(400, "invalid");
   return value.trim();
 };
+
+function workLink(value) {
+  const raw = text(value, limits.link);
+  if (!/^https?:\/\//i.test(raw) || /[\s\\]/u.test(raw)) fail(400, "link");
+  let url;
+  try { url = new URL(raw); }
+  catch { fail(400, "link"); }
+  const host = url.hostname.toLowerCase().replace(/\.$/, "");
+  if (url.username || url.password || url.port || raw.slice(raw.indexOf("//") + 2).split(/[/?#]/,1)[0].includes("@") ||
+      isIP(host) || !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z](?:[a-z0-9-]*[a-z0-9])?$/.test(host) ||
+      /(?:^|\.)(?:localhost|local|internal|lan|home|test|invalid|onion)$/.test(host) ||
+      url.href.length > limits.link) fail(400, "link");
+  url.hostname = host;
+  return url.href;
+}
 
 // Single-writer local datastore. The lock spans the process lifetime.
 export function openInspirationStore(file) {
@@ -87,7 +103,7 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
       const item = verifyOwner();
       if (input.version !== item.version) fail(409, "conflict");
       item.status = "withdrawn";
-      item.title = item.body = item.alias = "";
+      item.title = item.body = item.alias = item.link = "";
       item.reports = [];
       // Removal of an existing record remains available when the publication quota is full.
       store.save(state);
@@ -109,12 +125,16 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     const item = input.id === undefined ? null : verifyOwner();
     if (item && item.version !== input.version) fail(409, "conflict");
     const title = input.title === undefined || input.title === "" ? "" : text(input.title, limits.title);
-    const body = text(input.body, limits.body);
-    const alias = item?.alias ?? text(input.alias, limits.alias);
+    const kind = input.kind ?? item?.kind ?? "text";
+    if (!["text","music","art"].includes(kind)) fail(400, "invalid");
+    if (kind === "text" && input.link) fail(400, "link");
+    const link = kind === "text" ? "" : workLink(input.link);
+    const body = kind !== "text" && (input.body === undefined || input.body === "") ? "" : text(input.body, limits.body);
+    const alias = item ? item.alias : input.alias === undefined || input.alias === "" ? "" : text(input.alias, limits.alias);
     const keyHash = item?.keyHash ?? input.keyHash;
     if (typeof keyHash !== "string" || !hashPattern.test(keyHash)) fail(400, "invalid");
     const id = item?.id ?? keyHash.slice(0,24);
-    const preview = {id, title, body, alias};
+    const preview = {id, title, body, alias, kind, link};
     const signed = stamp => createHmac("sha256", state.key)
       .update(JSON.stringify([stamp,actorKey,item?.version,keyHash,preview])).digest("base64url");
     if (input.action === "preview") return {item:preview, proof:time + "." + signed(time)};
@@ -125,11 +145,13 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
         !credentialPattern.test(signature ?? "") ||
         !timingSafeEqual(Buffer.from(signature), Buffer.from(signed(created)))) fail(400, "confirm");
 
-    const fingerprint = hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
+    const work = link ? new URL(link) : null;
+    if (work) work.hash = "";
+    const fingerprint = work ? hash(work.href) : hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
     if (state.entries.some(entry => entry !== item && entry.fingerprint === fingerprint)) fail(409, "duplicate");
     const suspicious = /(.)\1{29}/u.test(body) || (body.match(/https?:\/\//gi) || []).length > 3;
     if (item) {
-      Object.assign(item, {title, body, fingerprint, version:item.version + 1, updatedAt:date(time)});
+      Object.assign(item, {title, body, kind, link, fingerprint, version:item.version + 1, updatedAt:date(time)});
       if (suspicious) item.status = "held";
       save("edit");
       return {item:publicItem(item), held:item.status === "held"};
@@ -153,7 +175,7 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
       item.version++;
     } else {
       item.status = "withdrawn";
-      item.title = item.body = item.alias = "";
+      item.title = item.body = item.alias = item.link = "";
       item.reports = [];
     }
     store.save(state);

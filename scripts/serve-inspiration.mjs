@@ -31,7 +31,7 @@ if (command === "serve") {
   try {
     if (command === "reports") {
       for (const item of store.load().entries.filter(entry => entry.status === "held" || entry.reports.length)) {
-        console.log(JSON.stringify({id:item.id,status:item.status,title:item.title,body:item.body,alias:item.alias,
+        console.log(JSON.stringify({id:item.id,status:item.status,title:item.title,body:item.body,alias:item.alias,kind:item.kind,link:item.link,
           reports:item.reports.map(({reason,at}) => ({reason,at}))}));
       }
     } else service.moderate(id,decision);

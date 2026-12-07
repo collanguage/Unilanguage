@@ -38,13 +38,29 @@
     const label = document.createElement("p");
     show(label,"label");
     const title = document.createElement("h3");
-    title.textContent = item.title || Array.from(item.body.split(/\r?\n/)[0]).slice(0,60).join("");
+    const firstLine = Array.from(item.body.split(/\r?\n/)[0]).slice(0,60).join("");
+    if (item.title || firstLine) title.textContent = item.title || firstLine;
+    else show(title,item.kind);
     const alias = document.createElement("p");
-    alias.textContent = item.alias;
+    if (item.alias) alias.textContent = item.alias;
+    else show(alias,"anonymous");
     const body = document.createElement("p");
     body.className = "inspiration-text";
     body.textContent = item.body;
-    node.append(label,title,alias,body);
+    node.append(label,title,alias);
+    if (item.body) node.append(body);
+    if (item.link && URL.canParse(item.link) && /^https?:\/\//.test(item.link)) {
+      const work = document.createElement("a");
+      work.href = item.link;
+      work.rel = "nofollow ugc noreferrer";
+      show(work,"work-link");
+      const destination = document.createElement("span");
+      destination.textContent = item.link;
+      const paragraph = document.createElement("p");
+      paragraph.className = "inspiration-work";
+      paragraph.append(work, " ", destination);
+      node.append(paragraph);
+    }
     if (withReport) {
       const button = document.createElement("button");
       button.type = "button";
@@ -84,6 +100,14 @@
     credentialResult.hidden = true;
   }
 
+  function updateShareFields() {
+    const hasWork = draft.elements.kind.value !== "text";
+    find("[data-work-link]").hidden = !hasWork;
+    draft.elements.link.disabled = !hasWork;
+    draft.elements.link.required = hasWork;
+    draft.elements.body.required = !hasWork;
+  }
+
   function resetDraft() {
     owner = null;
     draftKey = null;
@@ -91,6 +115,7 @@
     withdrawal.hidden = true;
     withdrawal.reset();
     draft.reset();
+    updateShareFields();
     draft.elements.alias.readOnly = false;
     find('[data-command="cancel"]').hidden = true;
   }
@@ -111,10 +136,12 @@
     });
   }
 
-  draft.addEventListener("input", invalidate);
+  draft.addEventListener("input", () => { updateShareFields(); invalidate(); });
   submit(draft, async () => {
     const fields = Object.fromEntries(new FormData(draft));
     fields.title = fields.title.trim();
+    fields.alias = fields.alias.trim();
+    fields.body = fields.body.trim();
     const existing = owner;
     if (!existing && !draftKey) {
       const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -127,6 +154,8 @@
     const {item,proof} = await request({action:"preview", ...fields, ...authorization});
     const current = Object.fromEntries(new FormData(draft));
     current.title = current.title.trim();
+    current.alias = current.alias.trim();
+    current.body = current.body.trim();
     if (owner !== existing || Object.keys(fields).some(key => fields[key] !== current[key])) {
       show(status,"confirm");
       return;
@@ -164,6 +193,9 @@
     manager.reset();
     draft.elements.title.value = item.title;
     draft.elements.body.value = item.body;
+    draft.elements.kind.value = item.kind;
+    draft.elements.link.value = item.link;
+    updateShareFields();
     draft.elements.alias.value = item.alias;
     draft.elements.alias.readOnly = true;
     draft.closest("details").open = true;
@@ -213,7 +245,13 @@
   });
   window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
   function openSharedDraft() {
-    if (location.hash === "#share-idea") find("#share-idea").open = true;
+    if (!["#share-idea", "#share-art"].includes(location.hash)) return;
+    find("#share-idea").open = true;
+    if (location.hash === "#share-art" && !owner) {
+      invalidate();
+      draft.elements.kind.value = "art";
+      updateShareFields();
+    }
   }
   window.addEventListener("hashchange", openSharedDraft);
   ui.hidden = false;

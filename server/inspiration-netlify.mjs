@@ -27,7 +27,7 @@ async function readJson(request) {
 export function createInspirationHandler({env, getStore, origin = "https://language.vu"}) {
   return async (request, context) => {
     const stateKey = env.INSPIRATION_STATE_KEY;
-    if (env.INSPIRATION_ENABLED !== "1" || !/^[A-Za-z0-9_-]{43}$/.test(stateKey ?? "") ||
+    if (env.INSPIRATION_ENABLED !== "1" || env.INSPIRATION_NO_EXTRA_FEES_VERIFIED !== "1" || !/^[A-Za-z0-9_-]{43}$/.test(stateKey ?? "") ||
         context?.deploy?.context !== "production" || context.deploy.published !== true) {
       return reply(503,{code:"disabled"});
     }
