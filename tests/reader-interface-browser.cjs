@@ -399,6 +399,21 @@ async function verifyAuthorCards(browser, base) {
     } finally {
         await fallback.close();
     }
+    const titles = await browser.newPage();
+    try {
+        for (const [mode, theme, heading, title] of [
+            ["en", "navy", "Jinkai Liu’s Vocabulary", "Jinkai Liu’s Vocabulary"],
+            ["zh-Hans", "light", "劉金凱词汇集", "劉金凱词汇集"],
+            ["fr", "black", "Collection lexicale de Jinkai Liu", "Collection lexicale de Jinkai Liu"],
+            ["bilingual", "abstract", "Jinkai Liu’s Vocabulary · 劉金凱词汇集", "Jinkai Liu’s Vocabulary · 劉金凱词汇集"],
+        ]) {
+            await titles.goto(base + "/collanguage.html?ui=" + mode + "&theme=" + theme);
+            await titles.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+            assert.equal(await titles.title(), (mode === "bilingual" ? title.replace(" · ", " | Unilanguage · ") : title) + " | Unilanguage");
+        }
+    } finally {
+        await titles.close();
+    }
     console.log("PASS: Collanguage 42 author cards retain attribution, evidence and source links; A/S touch and keyboard focus, deep link, reader modes, 320/390/1280px, and no-script.");
 }
 
@@ -513,6 +528,14 @@ async function verifyHomeIntroduction(browser, base) {
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
                 const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
                 assert.equal(await guide.getByRole("article").count(), 3);
+                const vocabularyLabels = {
+                    en: "Jinkai’s Vocabulary", "zh-Hans": "金凯词汇", fr: "Vocabulaire de Jinkai",
+                    bilingual: "Jinkai’s Vocabulary · 金凯词汇",
+                };
+                await guide.getByRole("link", { name: vocabularyLabels[mode], exact: true }).waitFor();
+                assert.equal(await page.locator('.reader-navigation a[href*="collanguage.html"]').innerText(),
+                    vocabularyLabels[mode]);
+                await participation.getByRole("heading", { name: vocabularyLabels[mode], exact: true }).waitFor();
                 assert.equal(await participation.getByRole("article").count(), 4);
                 assert.equal(await participation.locator("form, input, button, [contenteditable]").count(), 0);
                 const notices = {
@@ -1030,15 +1053,15 @@ async function verifyReaderModes(browser, base) {
         await switcher.getByRole("button", { name: "简体中文", exact: true }).focus();
         await page.keyboard.press("Space");
         await page.locator(".reader-navigation-toggle").click();
-        await page.locator(".reader-navigation").getByRole("link", { name: "通语", exact: true }).click();
+        await page.locator(".reader-navigation").getByRole("link", { name: "金凯词汇", exact: true }).click();
         await page.waitForURL("**/collanguage.html?ui=zh-Hans");
         await choose("bilingual");
         await page.reload();
-        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.getByRole("heading", { name: /Jinkai Liu’s Vocabulary.*劉金凱词汇集/ }).waitFor();
         await page.goBack();
         assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
         await page.goForward();
-        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.getByRole("heading", { name: /Jinkai Liu’s Vocabulary.*劉金凱词汇集/ }).waitFor();
         await page.goto(base + "/index.html?ui=zh");
         assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
 
@@ -1889,8 +1912,8 @@ async function run() {
     assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
     await methods.goto(base + "/index.html?ui=zh-Hans");
     assert.equal(await methods.locator('main a[href$="words/new.html"], main a[href$="words/horizon.html"], main a[href$="words/abhor.html"], main a[href$="words/horse.html"]').count(), 0);
-    await methods.getByRole("link", { name: "通语 · 作者词汇集", exact: true }).click();
-    await methods.getByRole("heading", { name: "通语", exact: true }).waitFor();
+    await methods.getByRole("link", { name: "金凯词汇", exact: true }).click();
+    await methods.getByRole("heading", { name: "劉金凱词汇集", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-author-entry]").count(), 42);
     assert.deepEqual(await methods.locator("[data-author-entry]").evaluateAll(rows => rows.map(row => row.dataset.authorEntry)), entryIds);
     for (const slug of ["new", "horizon", "abhor", "horse"]) {

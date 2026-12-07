@@ -174,9 +174,12 @@ export function readerCollections(bilingual, escapeHtml) {
     `<section class="dictionary-card-group" aria-labelledby="collanguage-cards-${letter}">
       <h3 id="collanguage-cards-${letter}" tabindex="-1">${authorLabel(letter)}</h3>
       <div class="cards">${group.map(authorCard).join("")}</div></section>`).join("");
-  const collection = '<header class="hero">' + heading(1, "Collanguage", "通语") +
+  const collection = '<header class="hero">' + heading(1, "Jinkai Liu’s Vocabulary", "劉金凱词汇集") +
     '<p>' + authorName + ' · ' + text("Author vocabulary", "作者词汇集") + '</p>' +
     prose("Browse this author’s vocabulary entries in the Language Book. Entry status and research evidence are recorded separately on each entry page.", "这里汇集这位作者在语言书中的词条。词条状态与研究证据分别记录，可在各词条原页面查看。") +
+    prose("Collanguage is the name of a future language system that has yet to launch.",
+      "「通语（Collanguage）」是未来语言体系的名称，目前尚未推出。",
+      "Collanguage est le nom d’un futur système linguistique qui n’a pas encore été lancé.") +
     '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
     prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。", "Fiches dans le Livre des langues actuel : " + authorEntries.length + ".") +
     authorNavigation + authorCards + '</section>' +
@@ -192,7 +195,7 @@ export function readerCollections(bilingual, escapeHtml) {
     (discussionFeed.discussions || prose("No attributed community discussions have been recorded in this index yet. The links below lead to project materials for discussion.", "目前尚未收录有署名的社区讨论。下方链接指向可供讨论的项目资料。")) +
     '<ul>' + sectionLink("space-language.html#symbol-lab", "Symbol Creation Lab", "共通符号创造实验室") +
     sectionLink("space-language.html#heritage", "Symbol Heritage Registry", "符号遗产登记库") +
-    sectionLink("collanguage.html", "Collanguage author collection", "通语作者词汇集") + '</ul></section>' +
+    sectionLink("collanguage.html", "Jinkai’s Vocabulary", "金凯词汇") + '</ul></section>' +
     '<section class="section" id="suggestions">' + heading(2, "Vocabulary suggestions awaiting review", "待审核词汇建议") +
     (discussionFeed.suggestions || prose("No community vocabulary suggestions are indexed yet.", "目前尚未收录社区词汇建议。")) +
     prose("Suggestions remain separate from Language Book entries and research evidence until individually reviewed.", "建议单独登记，经逐条审核后才能进入相应词条或证据记录。") +
@@ -211,7 +214,7 @@ export function readerCollections(bilingual, escapeHtml) {
     const candidates = sortVocabulary(visibleCandidates, record => record.source_word, record => record.candidate_id);
     return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes (A–Z)", "浏览自动汇集的词汇索引（A–Z）") +
       '</summary>' + alphabetIndex(bilingual, escapeHtml) + '<section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
-      '<p>' + link("collanguage.html", "Browse the Collanguage author collection", "浏览通语作者词汇集") + '</p>' + byState +
+      '<p>' + link("collanguage.html", "Browse Jinkai’s Vocabulary", "浏览金凯词汇") + '</p>' + byState +
       '</section><section id="candidate-index">' + heading(2, "Production candidates", "生产候选") +
       prose("These candidates are unpublished and keep their recorded provenance. They have separate identities from Language Book entries.", "这些候选尚未发表，各自保留记录中的来源。候选身份与语言书词条分开。") +
       '<ul class="reader-vocabulary-list">' + candidates.map(record => {
@@ -225,7 +228,7 @@ export function readerCollections(bilingual, escapeHtml) {
   }
 
   const home = '<section class="section reader-collection-links" aria-labelledby="collection-links-title"><h2 id="collection-links-title">' + text("Vocabulary and discussion", "词汇与讨论") + '</h2>' +
-    '<ul>' + sectionLink("collanguage.html", "Collanguage · Author vocabulary", "通语 · 作者词汇集") +
+    '<ul>' + sectionLink("collanguage.html", "Jinkai’s Vocabulary", "金凯词汇") +
     sectionLink("dictionary.html", "Dictionary", "词典") +
     sectionLink("space-discussion.html", "Space Language Discussion", "航天语言讨论版") + '</ul></section>';
   return { collection, discussion, dictionaryIndex, home };

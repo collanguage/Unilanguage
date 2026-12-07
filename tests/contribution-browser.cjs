@@ -64,6 +64,11 @@ async function verify(browser, base) {
       await page.goto(base + "/contribute.html?ui=" + mode + "&theme=" + theme);
       await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
       assert.equal(await form.locator('[name="section"] option:checked').textContent(), placeholder);
+      const feedbackLabels = {
+        en: "Feedback on Jinkai’s Vocabulary", "zh-Hans": "金凯词汇反馈",
+        fr: "Retour sur le vocabulaire de Jinkai", bilingual: "Feedback on Jinkai’s Vocabulary · 金凯词汇反馈",
+      };
+      assert.equal(await form.locator('option[value="collanguage"]').textContent(), feedbackLabels[mode]);
       for (const width of [320, 390, 1280, 1920]) {
         await page.setViewportSize({width, height: 920});
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
