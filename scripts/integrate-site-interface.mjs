@@ -459,7 +459,7 @@ function repairArchiveLinks(name, html) {
 }
 
 // Add the reader interface to the publication copy without editing frozen research HTML.
-export function integrateSiteInterface(name, html) {
+export function integrateSiteInterface(name, html, readerStylesheet = "css/reader-interface.css") {
   if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
@@ -605,7 +605,7 @@ export function integrateSiteInterface(name, html) {
       '" data-reader-zh="' + escapeHtml(zh + " | Unilanguage") + '">' + original + '</title>');
   }
   output = output.replace(/<head\b[^>]*>/i, '$&\n<script defer src="' + base + 'js/reader-language.js"></script>')
-    .replace(/<\/head>/i, '<link rel="stylesheet" href="' + base + 'css/reader-interface.css">\n</head>');
+    .replace(/<\/head>/i, '<link rel="stylesheet" href="' + base + readerStylesheet + '">\n</head>');
 
   const heading = readerHeadings[name];
   if (heading && !edition) {
