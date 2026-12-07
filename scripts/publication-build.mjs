@@ -6,7 +6,7 @@ import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
 import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations, integrateReaderRoutes, integrateCandidateResultLabels, integrateReviewDecisions, integrateCandidateReview, integrateSpecialDictionaryCard, integrateDiachronicReader} from './integrate-site-interface.mjs';
 // Both validators are hard publication gates. Do not generate a new freeze here.
-for(const script of ['validate-schema.mjs','validate-language-book-v1.mjs','validate-production-candidates.mjs','validate-observation-registry.mjs','validate-queue-scheduler.mjs'])execFileSync(process.execPath,[`scripts/${script}`],{stdio:'inherit'});
+for(const script of ['validate-schema.mjs','validate-language-book-v1.mjs','validate-production-candidates.mjs','validate-observation-registry.mjs','validate-queue-scheduler.mjs','validate-community-research.mjs'])execFileSync(process.execPath,[`scripts/${script}`],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','--test-name-pattern=Layer 1|Editorial validator|Frozen schema-valid|Reader/Mapper|Static pages','tests/second-pipeline.test.cjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/build-second-pipeline.mjs','--check'],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','--test-name-pattern=Final lexical gate|Final lexical REJECTS|Final lexical reader','tests/final-lexical.test.cjs'],{stdio:'inherit'});

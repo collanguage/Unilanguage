@@ -1,5 +1,5 @@
 (function () {
-  const form = document.querySelector('form[name="reader-contribution"]');
+  const form = document.querySelector('form[data-reader-contribution]');
   if (!form) return;
 
   const submit = form.querySelector('button[type="submit"]');
@@ -44,12 +44,20 @@
       return;
     }
 
+    const material = form.elements.material;
+    const researchText = material?.value.trim();
+    if (material && (!researchText || (/^\S+:\/\/\S+$/.test(researchText) && !validSource(researchText)))) {
+      showStatus("invalid-material");
+      material.focus();
+      return;
+    }
+
     sending = true;
     submit.disabled = true;
     showStatus("sending");
     const action = new URL(form.action);
     try {
-      const response = await fetch("/contribute.html", {
+      const response = await fetch(material ? "/research-contribute.html" : "/contribute.html", {
         method: "POST",
         mode: "same-origin",
         cache: "no-store",

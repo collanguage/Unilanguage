@@ -693,3 +693,8 @@ main[data-reader-layout] pre {
 :root:is([data-reader-language="en"], [data-reader-language="fr"]) .home-brand-zh {
   display: none;
 }
+
+.community-research-material {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

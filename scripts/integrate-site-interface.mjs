@@ -139,6 +139,7 @@ function homeParticipation() {
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
+    <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a></p>
     <p><a href="space-language.html#community">${copy([
       "Try the offline space-language exercise",
       "试做航天语言离线练习",
@@ -348,7 +349,7 @@ export function integrateSiteInterface(name, html) {
     const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- contribution content -->", () => renderContributionPage(name, bilingual, escapeHtml))
       .replace("<title>Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
-    if (name === "contribute.html") {
+    if (["contribute.html", "research-contribute.html"].includes(name)) {
       html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
     }
   }
