@@ -15,7 +15,7 @@ const server = http.createServer(async (req, res) => {
     const pretty = req.headers["x-test-pretty-links"] === "1";
     let file = path.resolve(dist, "." + (pathname === "/" ? "/index.html" : pathname));
     if (!file.startsWith(dist + path.sep)) throw new Error("Invalid path");
-    if (pretty && pathname.endsWith("/") && pathname !== "/") file = path.join(file, "index.html");
+    if (pathname.endsWith("/") && pathname !== "/") file = path.join(file, "index.html");
     if (pretty && !(await fs.stat(file).catch(() => null))?.isFile()) file += ".html";
     let body = await fs.readFile(file);
     if (pretty && path.extname(file) === ".html") {
@@ -32,6 +32,66 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404).end();
   }
 });
+
+async function verifyArtAssociations(browser, base) {
+    const locales = {
+        bilingual: /Author’s artistic proposal.*作者艺术联想提案/s,
+        en: /Author’s artistic proposal/,
+        "zh-Hans": /作者艺术联想提案/,
+        fr: /Proposition artistique de l’auteur/,
+    };
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    try {
+        await page.goto(base + "/?ui=zh-Hans");
+        await page.locator(".home-site-directory").getByRole("link", { name: "艺术联想", exact: true }).click();
+        await page.waitForURL("**/art-associations.html?ui=zh-Hans");
+        const proposal = page.locator("#bilitis");
+        const widths = { navy: 320, light: 390, warm: 1280, abstract: 390, black: 320 };
+        for (const [theme, width] of Object.entries(widths)) {
+            await page.setViewportSize({ width, height: 844 });
+            for (const [locale, label] of Object.entries(locales)) {
+                await page.goto(base + "/art-associations.html?ui=" + locale + "&theme=" + theme);
+                assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+                assert.match(await proposal.innerText(), label);
+                if (locale === "zh-Hans") assert.doesNotMatch(await proposal.innerText(), /Author’s artistic proposal/);
+                assert.equal(await proposal.getByRole("link").count(), 3);
+                assert.equal(await page.locator("#art-word-index + ul a").count(), 42);
+                assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            }
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto(base + "/art-associations.html?ui=zh-Hans&theme=light");
+        if (process.env.ART_SCREENSHOT_DIR) {
+            await proposal.screenshot({ path: path.join(process.env.ART_SCREENSHOT_DIR, "bilitis-mobile.jpg"), quality: 78 });
+        }
+        const sky = page.locator("#art-word-index + ul").getByRole("link", { name: /^sky$/i });
+        await sky.focus();
+        await sky.press("Enter");
+        await page.waitForURL("**/words/sky.html?ui=zh-Hans&theme=light#art-associations");
+        const art = page.locator("#art-associations");
+        assert.match(await art.innerText(), /暂未选定音乐作品/);
+        assert.match(await art.innerText(), /暂未选定画作/);
+        assert.ok(await art.evaluate(node => node.scrollWidth <= node.clientWidth + 1));
+        if (process.env.ART_SCREENSHOT_DIR) {
+            await art.screenshot({ path: path.join(process.env.ART_SCREENSHOT_DIR, "word-art-mobile.jpg"), quality: 78 });
+        }
+        await art.getByRole("link", { name: "私下投稿推荐作品" }).click();
+        await page.waitForURL(url => url.searchParams.get("kind") === "art-association" && url.hash === "#art-suggestion");
+        assert.equal(await page.locator('select[name="kind"]').inputValue(), "art-association");
+        assert.equal(await page.locator('input[name="publication"][value="private"]').isChecked(), true);
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 844 } });
+    try {
+        await fallback.goto(base + "/art-associations.html");
+        assert.match(await fallback.locator("#bilitis").innerText(), locales.bilingual);
+        await fallback.locator("#art-word-index + ul").getByRole("link", { name: /^sky$/i }).click();
+        assert.match(await fallback.locator("#art-associations").innerText(), /No music selected yet.*暂未选定音乐作品/s);
+    } finally {
+        await fallback.close();
+    }
+}
 
 async function verifyCleanReaderRoutes(browser, base) {
     const page = await browser.newPage({
@@ -553,7 +613,7 @@ async function verifyHomeIntroduction(browser, base) {
         const directoryPaths = [
             "/dictionary.html", "/book.html", "/semantic-mapper.html", "/collanguage.html",
             "/data-foundation.html", "/protocol.html", "/hypothesis-lab.html", "/translation-protocol.html",
-            "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/community-research.html", "/research-contribute.html", "/contribute.html",
+            "/graph.html", "/book.html#learning-title", "/space-language.html", "/app/", "/art-associations.html", "/community-research.html", "/research-contribute.html", "/contribute.html",
         ];
         const links = guide.getByRole("link");
         const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
@@ -696,8 +756,8 @@ async function verifyHomeIntroduction(browser, base) {
         assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
         assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
         assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
-        assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 15);
-        assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 30);
+        assert.equal(await fallback.locator(".home-site-directory").getByRole("link").count(), 16);
+        assert.equal(await fallback.locator(".home-site-directory h3 [lang]:visible").count(), 32);
         await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
         assert.equal(await fallback.locator(".home-site-directory").getByRole("link", {name: /AI tools|人工智能工具/}).count(), 0);
         const participation = fallback.locator(".home-participation");
@@ -712,7 +772,7 @@ async function verifyHomeIntroduction(browser, base) {
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction, browse guide, all 15 site destinations and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction, browse guide, all 16 site destinations and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {
@@ -1251,6 +1311,11 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    if (process.env.ART_ONLY === "1") {
+      await verifyArtAssociations(browser, base);
+      console.log("Art associations browser checks passed.");
+      return;
+    }
     const page = await browser.newPage({ viewport: { width: 320, height: 760 } });
     page.setDefaultTimeout(5000);
     const errors = [];
@@ -2003,7 +2068,7 @@ async function run() {
     assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
     await methods.goto(base + "/index.html?ui=zh-Hans");
     assert.equal(await methods.locator('main a[href$="words/new.html"], main a[href$="words/horizon.html"], main a[href$="words/abhor.html"], main a[href$="words/horse.html"]').count(), 0);
-    await methods.getByRole("link", { name: "劉金凱词汇", exact: true }).click();
+    await methods.locator(".home-browse-guide").getByRole("link", { name: "劉金凱词汇", exact: true }).click();
     await methods.getByRole("heading", { name: "劉金凱词汇", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-author-entry]").count(), 42);
     assert.deepEqual(await methods.locator("[data-author-entry]").evaluateAll(rows => rows.map(row => row.dataset.authorEntry)), entryIds);
@@ -2091,6 +2156,7 @@ async function run() {
     console.log("PASS: bilingual Explorer search, comparison, legacy identity, navigation history, graph links and recovery; keyboard language selection, reader interface routes, nested archive, French Mapper lookup and reload, mobile and desktop layouts, fully localized Space Initiative with accessible options and feedback, no-script bilingual fallback.");
     await verifyDictionaryLetterNavigation(browser, base);
     await verifyAlphabeticalReaderIndexes(browser, base);
+    await verifyArtAssociations(browser, base);
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
     await verifyVocabularyNavigationOrder(browser, base);

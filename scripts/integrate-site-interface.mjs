@@ -1,3 +1,4 @@
+import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
@@ -7,7 +8,7 @@ import { focusedWordEdition } from "./reader-focused-word-editions.mjs";
 import { filWordEdition } from "./reader-fil-word-edition.mjs";
 import { hasPipelineWordEdition, pipelineWordEdition } from "./reader-pipeline-word-editions.mjs";
 import { hasStructuralWordEdition, structuralWordEdition } from "./reader-structural-word-editions.mjs";
-import { applyReaderCollections, readerCollections, syncDictionaryAlphabet } from "./reader-collections.mjs";
+import { applyReaderCollections, authorVocabulary, readerCollections, sortVocabulary, syncDictionaryAlphabet } from "./reader-collections.mjs";
 import { localizeLegacyMapper } from "./reader-mapper-edition.mjs";
 import { integrateDictionaryCardGroups, localizeDictionaryPage, localizeDictionaryScript, localizeSpecialDictionaryCard } from "./reader-dictionary-edition.mjs";
 import { hypothesisLabEdition } from "./reader-hypothesis-lab-edition.mjs";
@@ -60,6 +61,13 @@ function bilingual(english, chinese, renderText = escapeHtml, french) {
     '</span><span class="reader-separator"> · </span><span lang="zh-Hans">' +
     renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
 }
+
+const artCopy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+const artEntries = sortVocabulary(
+  authorVocabulary([...readerWordEntries.values()]),
+  entry => entry.primary_mapping.source.word, entry => entry.id
+);
+const artPages = new Set(artEntries.map(entry => entry.page));
 
 function homeBrowseGuide() {
   const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
@@ -158,6 +166,11 @@ function homeSiteDirectory() {
       "Find installation instructions and a shortcut to word lookup.",
       "查看安装说明，快速进入词形检索。",
       "Consultez les instructions d’installation et accédez rapidement à la recherche de mots.",
+    ]],
+    ["art-associations.html", artTitle, [
+      "Explore music and visual art through word entries and author proposals.",
+      "从词条与作者提案出发，探索音乐与视觉艺术。",
+      "Explorez la musique et les arts visuels à partir des mots et des propositions de l’auteur.",
     ]],
     ["community-research.html", ["Community Research", "社区研究", "Recherche communautaire"], [
       "Read community studies published after editorial review with the author’s permission and chosen credit.",
@@ -440,6 +453,12 @@ export function integrateSiteInterface(name, html) {
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
   if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeSiteDirectory() + homeParticipation());
+  if (name === "art-associations.html") {
+    const [en, zh, fr] = artTitle.map(title => escapeHtml(title + " | Unilanguage"));
+    html = html.replace("<!-- art associations -->", () => renderArtOverview(artEntries, artCopy, escapeHtml))
+      .replace("<title>Art Associations | Unilanguage</title>",
+        `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
+  }
   const submissionTitle = contributionTitle(name);
   if (submissionTitle) {
     const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
@@ -510,7 +529,7 @@ export function integrateSiteInterface(name, html) {
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name === "space-language.html" || collectionTitle || edition || word ? "" :
+  const notes = ["space-language.html", "art-associations.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
   let output = html.replace(main[0], () => main[0] + navigation + notes);
@@ -529,6 +548,8 @@ export function integrateSiteInterface(name, html) {
       () => '<footer class="site-footer">Unilanguage · ' + bilingual(...editionTitle) + "</footer>");
   }
   if (word) {
+    const art = artPages.has(name) ? renderWordArt(word, artCopy, escapeHtml) : "";
+    const jump = art ? '<p class="reader-guide"><a href="#art-associations">' + artCopy(artTitle) + '</a></p>' : "";
     const fullEdition = hasStructuralWordEdition(word.slug) ? structuralWordEdition :
       hasPipelineWordEdition(word.slug) ? pipelineWordEdition :
       word.slug === "sky" ? skyWordEdition :
@@ -537,11 +558,11 @@ export function integrateSiteInterface(name, html) {
       ["convent", "montrer", "marchand"].includes(word.slug) ? focusedWordEdition : null;
     output = html.replace(/<html\b/i, "<html data-reader-full-page")
       .replace(/(<main\b[^>]*>)([\s\S]*?)<\/main>/i, (_, opener, original) =>
-        opener + navigation + renderReaderWord(word, escapeHtml, Boolean(fullEdition)) +
+        opener + navigation + jump + renderReaderWord(word, escapeHtml, Boolean(fullEdition)) +
         (fullEdition ? fullEdition(original, word.slug) : "") +
         '<details id="word-source-archive" class="section reader-source" data-reader-fragment-source><summary>' +
         bilingual("Read the original archived entry", "查看存档词条原文") + "</summary>" +
-        original + "</details></main>");
+        original + "</details>" + art + "</main>");
   }
   if (collectionTitle || guide || edition || word || name === "book.html" || name === "space-language.html") output = readerHeader(output, base);
 
