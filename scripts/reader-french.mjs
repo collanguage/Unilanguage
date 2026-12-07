@@ -35,10 +35,8 @@ Evidence & References	Éléments de preuve et références
 Dictionary	Dictionnaire
 Dictionary search	Recherche dans le dictionnaire
 Browse the Dictionary	Parcourir le dictionnaire
-Collanguage	Collanguage
-Collanguage vocabulary	Vocabulaire de Collanguage
-Collanguage author collection	Collection d’auteur Collanguage
-Collanguage · Author vocabulary	Collanguage · Vocabulaire d’auteur
+Jinkai’s Vocabulary	Vocabulaire de Jinkai
+Jinkai Liu’s Vocabulary	Collection lexicale de Jinkai Liu
 Learning	Guide de lecture
 Learning guide	Guide de lecture
 Learn with Unilanguage	Apprendre avec Unilanguage
@@ -188,7 +186,7 @@ Full cards by letter	Fiches complètes par lettre
 Other	Autres
 Production candidates	Candidats de production
 Community vocabulary suggestions	Suggestions de vocabulaire de la communauté
-Browse the Collanguage author collection	Parcourir la collection d’auteur Collanguage
+Browse Jinkai’s Vocabulary	Parcourir le vocabulaire de Jinkai
 Browse production candidates	Parcourir les candidats de production
 Author vocabulary	Vocabulaire d’auteur
 Authored Language Book entries	Fiches du Livre des langues de cet auteur

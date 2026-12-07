@@ -586,3 +586,110 @@ main[data-reader-layout] pre {
 [data-reader-language]:not([data-reader-language="bilingual"]) .home-introduction > div {
   border: 0;
 }
+
+:is(.home-browse-guide, .home-participation) h2 {
+  font-size: clamp(1.6rem, 3vw, 2.3rem);
+  margin: 0 0 1rem;
+}
+.home-browse-guide .home-browse-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+:is(.home-browse-guide, .home-participation) .card {
+  padding: clamp(12px, 2vw, 20px);
+  overflow-wrap: anywhere;
+}
+:is(.home-browse-guide, .home-participation) .card h3 {
+  margin-bottom: .5rem;
+}
+:is(.home-browse-guide, .home-participation) > p:last-child {
+  margin: 1rem 0 0;
+}
+@media (max-width: 820px) {
+  .home-browse-guide .home-browse-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+.home-participation-status {
+  border-inline-start: 3px solid var(--reader-link);
+  padding-inline-start: .8rem;
+}
+.home-participation .cards {
+  gap: 12px;
+}
+
+.contribution-page form {
+  display: grid;
+  gap: 1rem;
+  max-width: 52rem;
+}
+.contribution-page h1 {
+  font-size: clamp(1.7rem, 4vw, 2.6rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.contribution-page label,
+.contribution-grid {
+  display: grid;
+  gap: .35rem;
+  min-width: 0;
+}
+.contribution-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+.contribution-page :is(input:not([type="radio"], [type="checkbox"], [type="hidden"]), textarea, select, button) {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--reader-border);
+  border-radius: .4rem;
+  background: var(--reader-control);
+  color: var(--reader-control-text);
+  font: inherit;
+}
+.contribution-page textarea {
+  resize: vertical;
+}
+.contribution-page fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: .6rem .8rem;
+  border: 1px solid var(--reader-border);
+}
+.contribution-page :is(fieldset label, .contribution-consent) {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: .6rem;
+  padding-block: .25rem;
+}
+.contribution-page button {
+  justify-self: start;
+}
+.contribution-page :is(#contribution-sources-help, .contribution-status p) {
+  margin: 0;
+}
+@media (max-width: 640px) {
+  .contribution-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hero .home-brand {
+  font-size: clamp(1.35rem, 3vw, 2.35rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: .55rem 0 .25rem;
+}
+
+.hero .home-brand-credit {
+  font-size: .9rem;
+  margin: 0 0 1rem;
+}
+
+:root:is([data-reader-language="en"], [data-reader-language="fr"]) .home-brand-zh {
+  display: none;
+}

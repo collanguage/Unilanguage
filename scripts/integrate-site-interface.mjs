@@ -1,3 +1,4 @@
+import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { hasResearchWordEdition, researchWordEdition } from "./reader-research-word-editions.mjs";
@@ -38,7 +39,7 @@ import { readerGuides, readerHeadings } from "./reader-guides.mjs";
 const destinations = [
   ["index.html", "Home", "首页"],
   ["book.html", "Language Book Explorer", "语言书浏览器"],
-  ["collanguage.html", "Collanguage", "通语"],
+  ["collanguage.html", "Jinkai’s Vocabulary", "金凯词汇"],
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language", "航天语言"],
@@ -55,9 +56,95 @@ function escapeHtml(value) {
 }
 
 function bilingual(english, chinese, renderText = escapeHtml, french) {
-  return '<span data-reader-text><span lang="en">' + renderText(english) +
+  return '<span data-reader-text' + (french ? ' data-reader-has-fr' : '') + '><span lang="en">' + renderText(english) +
     '</span><span class="reader-separator"> · </span><span lang="zh-Hans">' +
     renderText(chinese) + '</span>' + (french ? '<span lang="fr" data-reader-fr-copy>' + renderText(french) + '</span>' : '') + '</span>';
+}
+
+function homeBrowseGuide() {
+  const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+  const cards = [
+    ["book.html",
+      ["Language Book Explorer", "语言书浏览器", "Explorateur du Livre des langues"],
+      ["Search entries in the Language Book and compare meanings, proposed mappings and evidence side by side.",
+        "检索语言书已收录的词条，并排比较词义、拟议映射和证据。",
+        "Recherchez des entrées du livre des langues et comparez côte à côte les sens, les correspondances proposées et les éléments de preuve."]],
+    ["collanguage.html",
+      ["Jinkai’s Vocabulary", "金凯词汇", "Vocabulaire de Jinkai"],
+      ["Browse Jinkai Liu’s vocabulary collection from A to Z and read the original entries.",
+        "按 A–Z 浏览劉金凱署名的作者词汇集，阅读原词条。",
+        "Parcourez de A à Z la collection de vocabulaire signée Jinkai Liu et lisez les entrées originales."]],
+    ["semantic-mapper.html",
+      ["Semantic Mapper", "语义映射器", "Cartographe sémantique"],
+      ["Look up a recorded word form. See separate statuses for standard translations, proposed mappings, historical relationships and experiments. The Mapper distinguishes Language Book entries from unpublished records in the separate candidate collection.",
+        "输入已收录的词形，分别查看通用译义、拟议映射、历史关系和实验状态。映射器区分语言书词条与独立候选库中的未发表记录。",
+        "Saisissez une forme répertoriée pour consulter les statuts distincts de la traduction standard, des correspondances proposées, des liens historiques et des expériences. Le cartographe distingue les entrées du livre des langues des fiches inédites du corpus distinct des candidats."]],
+  ];
+  return `<section class="section home-browse-guide" aria-labelledby="home-browse-title">
+    <h2 id="home-browse-title">${copy(["Where to start", "从哪里开始", "Par où commencer ?"])}</h2>
+    <div class="cards home-browse-cards">
+      ${cards.map(([href, title, description]) => `<article class="card">
+        <h3><a href="${href}">${copy(title)}</a></h3>
+        <p>${copy(description)}</p>
+      </article>`).join("\n")}
+    </div>
+    <p class="small">${copy([
+      "These tools share some records. Inclusion alone does not establish a common origin.",
+      "这些入口共享部分资料。收录本身不能证明词语同源。",
+      "Ces outils partagent certaines fiches. Leur inclusion ne suffit pas à établir une origine commune.",
+    ])}</p>
+  </section>`;
+}
+
+function homeParticipation() {
+  const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+  const topics = [
+    [["Vocabulary", "词汇与词条", "Vocabulaire et entrées"], [
+      "For the dictionary, Language Book Explorer and Semantic Mapper, readers can suggest new words, report errors or add evidence for review before inclusion.",
+      "词典、语言书浏览器和语义映射器接受新词建议、纠错和证据补充，经审核后决定是否收录。",
+      "Pour le dictionnaire, l’explorateur et le cartographe, vous pouvez proposer des mots, de signaler des erreurs ou d’apporter des preuves examinées avant toute inclusion.",
+    ]],
+    [["Space language", "航天语言", "Langage spatial"], [
+      "The Space Language Initiative and its discussion page welcome contributions about symbol and writing-system designs and how readers interpret them.",
+      "航天语言计划及讨论版接受符号和文字设计建议，以及不同读者如何理解这些设计的反馈。",
+      "L’initiative de langage spatial et sa page de discussion accueillent des propositions de symboles et de systèmes d’écriture, ainsi que des échanges sur leur interprétation.",
+    ]],
+    [["Research", "研究", "Recherche"], [
+      "For the Protocol Book, Hypothesis Lab and other research pages, readers can supply sources, challenge claims or suggest tests. Accepted changes are documented.",
+      "协议书、假说实验室等研究页接受来源补充、质疑和检验建议。采纳的修改会留记录。",
+      "Pour le Livre des protocoles, le Laboratoire d’hypothèses et les autres pages de recherche, vous pouvez ajouter des sources, de contester des affirmations ou de proposer des tests. Les modifications retenues sont consignées.",
+    ]],
+    [["Jinkai’s Vocabulary", "金凯词汇", "Vocabulaire de Jinkai"], [
+      "You can give feedback on Jinkai Liu’s collection. The original entries retain their author credit.",
+      "欢迎对劉金凱词汇集提供反馈。原词条保留原作者署名。",
+      "Les retours sur la collection de Jinkai Liu sont les bienvenus. Les entrées originales conservent leur attribution à l’auteur.",
+    ]],
+  ];
+  return `<section class="section home-participation" aria-labelledby="home-participation-title">
+    <h2 id="home-participation-title">${copy(["How to contribute", "如何参与", "Comment contribuer ?"])}</h2>
+    <p class="home-participation-status">${copy([
+      "Send a contribution for private editorial review. You can suggest changes without editing pages directly. Public comments are not available.",
+      "在线投稿会先交给编辑私下审核。你可以建议修改，本站暂不开放直接编辑或公开评论。",
+      "Envoyez une contribution pour examen éditorial privé. Vous pouvez suggérer des modifications. La modification directe des pages et les commentaires publics ne sont pas ouverts.",
+    ])}</p>
+    <div class="cards">
+      ${topics.map(([title, description]) => `<article class="card">
+        <h3>${copy(title)}</h3>
+        <p>${copy(description)}</p>
+      </article>`).join("\n")}
+    </div>
+    <p>${copy([
+      "Future public contributions would be reviewed before publication. Sources and contributor credits would be retained according to each contributor’s preference. Anonymous or pseudonymous credit is welcome. Please keep sensitive personal information private.",
+      "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
+      "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
+    ])}</p>
+    <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
+    <p><a href="space-language.html#community">${copy([
+      "Try the offline space-language exercise",
+      "试做航天语言离线练习",
+      "Essayer l’exercice de langage spatial hors ligne",
+    ])}</a></p>
+  </section>`;
 }
 
 function readerAppearance() {
@@ -255,6 +342,16 @@ export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
+  if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeParticipation());
+  const submissionTitle = contributionTitle(name);
+  if (submissionTitle) {
+    const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
+    html = html.replace("<!-- contribution content -->", () => renderContributionPage(name, bilingual, escapeHtml))
+      .replace("<title>Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
+    if (name === "contribute.html") {
+      html = html.replace("</head>", '<script defer src="js/contribution.js"></script>\n</head>');
+    }
+  }
   const main = html.match(/<main\b[^>]*>/i);
   if (!main || !/<\/head>/i.test(html)) return html;
   const prefix = path.posix.relative(path.posix.dirname(name), ".");
@@ -279,7 +376,7 @@ export function integrateSiteInterface(name, html) {
     (name === "book.html" ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
-    "collanguage.html": ["Collanguage", "通语"],
+    "collanguage.html": ["Jinkai Liu’s Vocabulary", "劉金凱词汇集"],
     "space-discussion.html": ["Space Language Discussion", "航天语言讨论版"],
   }[name];
   const guide = readerGuides[name];

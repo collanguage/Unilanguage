@@ -399,6 +399,21 @@ async function verifyAuthorCards(browser, base) {
     } finally {
         await fallback.close();
     }
+    const titles = await browser.newPage();
+    try {
+        for (const [mode, theme, heading, title] of [
+            ["en", "navy", "Jinkai Liu’s Vocabulary", "Jinkai Liu’s Vocabulary"],
+            ["zh-Hans", "light", "劉金凱词汇集", "劉金凱词汇集"],
+            ["fr", "black", "Collection lexicale de Jinkai Liu", "Collection lexicale de Jinkai Liu"],
+            ["bilingual", "abstract", "Jinkai Liu’s Vocabulary · 劉金凱词汇集", "Jinkai Liu’s Vocabulary · 劉金凱词汇集"],
+        ]) {
+            await titles.goto(base + "/collanguage.html?ui=" + mode + "&theme=" + theme);
+            await titles.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
+            assert.equal(await titles.title(), (mode === "bilingual" ? title.replace(" · ", " | Unilanguage · ") : title) + " | Unilanguage");
+        }
+    } finally {
+        await titles.close();
+    }
     console.log("PASS: Collanguage 42 author cards retain attribution, evidence and source links; A/S touch and keyboard focus, deep link, reader modes, 320/390/1280px, and no-script.");
 }
 
@@ -498,16 +513,80 @@ async function verifyHomeIntroduction(browser, base) {
     };
     try {
         const intro = page.locator(".hero .home-introduction");
+        const guide = page.locator(".hero + .home-browse-guide");
+        const participation = page.locator(".home-browse-guide + .home-participation");
+        const links = guide.getByRole("link");
+        const expectedRoutes = ["/book.html", "/collanguage.html", "/semantic-mapper.html"];
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             await page.goto(base + "/index.html?theme=" + theme + "&ui=bilingual");
             for (const mode of ["bilingual", "fr", "en", "zh-Hans"]) {
                 await page.locator('button[data-reader-language="' + mode + '"]').click();
                 assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
                 assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
+                const hero = page.locator("main .hero").first();
+                const mainHeading = page.getByRole("heading", { level: 1 });
+                assert.equal(await mainHeading.count(), 1);
+                assert.equal((await mainHeading.innerText()).trim(), "Unilanguage");
+                const brand = hero.locator("h1 + .home-brand");
+                const withChinese = mode === "zh-Hans" || mode === "bilingual";
+                assert.equal(await brand.innerText(), withChinese ? "Collanguage · 通语" : "Collanguage");
+                assert.equal(await brand.getByRole("link").count(), 0);
+                const credit = hero.locator(".home-brand-credit");
+                const credits = {
+                    en: "Name coined by Jinkai Liu", "zh-Hans": "名称由劉金凱创制",
+                    fr: "Nom créé par Jinkai Liu", bilingual: "Name coined by Jinkai Liu · 名称由劉金凱创制",
+                };
+                assert.equal(await credit.innerText(), credits[mode]);
+                await hero.locator(".home-brand-credit + .subtitle").waitFor();
                 const blackOption = page.locator('[data-reader-theme-picker] option[value="black"]');
                 const blackLabel = { bilingual: "Black · 黑色", fr: "Noir", en: "Black", "zh-Hans": "黑色" };
                 assert.equal(await blackOption.textContent(), blackLabel[mode]);
                 const languages = mode === "bilingual" ? ["en", "zh-Hans"] : [mode];
+                assert.equal(await guide.getByRole("article").count(), 3);
+                const vocabularyLabels = {
+                    en: "Jinkai’s Vocabulary", "zh-Hans": "金凯词汇", fr: "Vocabulaire de Jinkai",
+                    bilingual: "Jinkai’s Vocabulary · 金凯词汇",
+                };
+                await guide.getByRole("link", { name: vocabularyLabels[mode], exact: true }).waitFor();
+                assert.equal(await page.locator('.reader-navigation a[href*="collanguage.html"]').innerText(),
+                    vocabularyLabels[mode]);
+                await participation.getByRole("heading", { name: vocabularyLabels[mode], exact: true }).waitFor();
+                assert.equal(await participation.getByRole("article").count(), 4);
+                assert.equal(await participation.locator("form, input, button, [contenteditable]").count(), 0);
+                const notices = {
+                    en: /Send a contribution for private editorial review/,
+                    "zh-Hans": /在线投稿会先交给编辑私下审核/,
+                    fr: /Envoyez une contribution pour examen éditorial privé/,
+                };
+                for (const lang of languages) {
+                    await participation.getByText(notices[lang]).waitFor();
+                }
+                for (const item of await participation.locator("h2, h3, p").all()) {
+                    assert.deepEqual(await item.locator("[data-reader-text] > [lang]:visible").evaluateAll(parts =>
+                        parts.map(part => part.lang)), languages);
+                }
+                const formLink = participation.locator('a[href*="contribute.html"]');
+                const contribution = new URL(await formLink.getAttribute("href"), base);
+                assert.equal(contribution.searchParams.get("ui"), mode);
+                assert.equal(contribution.searchParams.get("theme") ?? "navy", theme);
+                const offlineLink = participation.locator('a[href*="#community"]');
+                const exercise = new URL(await offlineLink.getAttribute("href"), base);
+                assert.equal(exercise.pathname, "/space-language.html");
+                assert.equal(exercise.hash, "#community");
+                assert.equal(exercise.searchParams.get("ui"), mode);
+                assert.equal(exercise.searchParams.get("theme") ?? "navy", theme);
+                assert.deepEqual(await guide.locator("h2 [lang]:visible").evaluateAll(parts =>
+                    parts.map(part => part.lang)), languages);
+                for (const paragraph of await guide.locator("article p").all()) {
+                    assert.deepEqual(await paragraph.locator("[lang]:visible").evaluateAll(parts =>
+                        parts.map(part => part.lang)), languages);
+                }
+                for (const [index, link] of (await links.all()).entries()) {
+                    const url = new URL(await link.getAttribute("href"), base);
+                    assert.equal(url.pathname, expectedRoutes[index]);
+                    assert.equal(url.searchParams.get("ui"), mode);
+                    assert.equal(url.searchParams.get("theme") ?? "navy", theme);
+                }
                 assert.deepEqual(await intro.locator(":scope > div:visible").evaluateAll(panels =>
                     panels.map(panel => panel.lang)), languages);
                 for (const lang of languages) {
@@ -524,6 +603,16 @@ async function verifyHomeIntroduction(browser, base) {
                     await page.setViewportSize({ width, height: 900 });
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
                     const columns = await intro.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(/\s+/).length);
+                    const layout = await guide.evaluate(section => {
+                        const { left, right, width } = section.getBoundingClientRect();
+                        return { left, right, width, columns: getComputedStyle(section.querySelector(".cards"))
+                            .gridTemplateColumns.split(/\s+/).length };
+                    });
+                    assert.equal(layout.columns, width >= 1280 ? 3 : 1);
+                    const participationColumns = await participation.locator(".cards").evaluate(cards =>
+                        getComputedStyle(cards).gridTemplateColumns.split(/\s+/).length);
+                    assert.equal(participationColumns, width >= 1280 ? 2 : 1);
+                    assert.ok(layout.width <= 1240 && Math.abs(layout.left - (width - layout.right)) <= 1);
                     assert.equal(columns, mode === "bilingual" && width >= 1280 ? 2 : 1);
                 }
             }
@@ -534,12 +623,22 @@ async function verifyHomeIntroduction(browser, base) {
     const fallback = await browser.newPage({ javaScriptEnabled: false });
     try {
         await fallback.goto(base + "/index.html?ui=fr");
+        assert.equal(await fallback.locator(".home-brand").innerText(), "Collanguage · 通语");
+        assert.equal(await fallback.locator(".home-brand-credit").innerText(), "Name coined by Jinkai Liu · 名称由劉金凱创制");
+        assert.equal(await fallback.locator(".home-browse-guide h3 [lang]:visible").count(), 6);
+        const participation = fallback.locator(".home-participation");
+        await participation.getByText(/Send a contribution for private editorial review/).waitFor();
+        await participation.getByText(/在线投稿会先交给编辑私下审核/).waitFor();
+        assert.equal(await fallback.locator(".home-browse-guide").getByRole("link").count(), 3);
         assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
             panels.map(panel => panel.lang)), ["en", "zh-Hans"]);
+        await participation.locator('a[href*="#community"]').click();
+        await fallback.locator("#community").waitFor();
+        assert.equal(new URL(fallback.url()).hash, "#community");
     } finally {
         await fallback.close();
     }
-    console.log("PASS: homepage introduction in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
+    console.log("PASS: homepage introduction, browse guide and participation in four language modes and five palettes, 320/390/1280/1920 px, and bilingual no-script fallback.");
 }
 
 async function verifyReaderAppearance(browser, base) {
@@ -971,15 +1070,15 @@ async function verifyReaderModes(browser, base) {
         await switcher.getByRole("button", { name: "简体中文", exact: true }).focus();
         await page.keyboard.press("Space");
         await page.locator(".reader-navigation-toggle").click();
-        await page.locator(".reader-navigation").getByRole("link", { name: "通语", exact: true }).click();
+        await page.locator(".reader-navigation").getByRole("link", { name: "金凯词汇", exact: true }).click();
         await page.waitForURL("**/collanguage.html?ui=zh-Hans");
         await choose("bilingual");
         await page.reload();
-        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.getByRole("heading", { name: /Jinkai Liu’s Vocabulary.*劉金凱词汇集/ }).waitFor();
         await page.goBack();
         assert.equal(await page.locator("html").getAttribute("lang"), "zh-Hans");
         await page.goForward();
-        await page.getByRole("heading", { name: /Collanguage.*通语/ }).waitFor();
+        await page.getByRole("heading", { name: /Jinkai Liu’s Vocabulary.*劉金凱词汇集/ }).waitFor();
         await page.goto(base + "/index.html?ui=zh");
         assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hans");
 
@@ -1830,8 +1929,8 @@ async function run() {
     assert.equal(await methods.locator("#mapperInput").inputValue(), "language");
     await methods.goto(base + "/index.html?ui=zh-Hans");
     assert.equal(await methods.locator('main a[href$="words/new.html"], main a[href$="words/horizon.html"], main a[href$="words/abhor.html"], main a[href$="words/horse.html"]').count(), 0);
-    await methods.getByRole("link", { name: "通语 · 作者词汇集", exact: true }).click();
-    await methods.getByRole("heading", { name: "通语", exact: true }).waitFor();
+    await methods.getByRole("link", { name: "金凯词汇", exact: true }).click();
+    await methods.getByRole("heading", { name: "劉金凱词汇集", exact: true }).waitFor();
     assert.equal(await methods.locator("[data-author-entry]").count(), 42);
     assert.deepEqual(await methods.locator("[data-author-entry]").evaluateAll(rows => rows.map(row => row.dataset.authorEntry)), entryIds);
     for (const slug of ["new", "horizon", "abhor", "horse"]) {
