@@ -463,6 +463,13 @@ export function integrateSiteInterface(name, html) {
     '<button type="button" class="reader-navigation-toggle" aria-expanded="false" aria-controls="reader-navigation-links" hidden>' +
     bilingual("Reading navigation", "阅读导航") + '</button>' +
     '<div id="reader-navigation-links" class="reader-navigation-links">' + links.join("\n") + '</div>' +
+    '<details class="reader-submission-menu"><summary>' +
+    bilingual("Contribute", "投稿", escapeHtml, "Contribuer") + '</summary><div class="reader-submission-links">' +
+    '<a href="' + base + 'research-contribute.html">' +
+    bilingual("Submit research", "研究投稿", escapeHtml, "Soumettre une recherche") + '</a>' +
+    '<a href="' + base + 'contribute.html">' +
+    bilingual("Suggest words, corrections and more", "新词、纠错等投稿", escapeHtml, "Proposer des mots, des corrections ou d’autres contributions") +
+    '</a></div></details>' +
     '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
     '<span id="reader-language-label" class="reader-visually-hidden">' + bilingual("Reading language", "阅读语言") + '</span>' +
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +

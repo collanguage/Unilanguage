@@ -223,6 +223,13 @@
       toggle.setAttribute("aria-expanded", String(!isOpen()));
     });
     navigation.addEventListener("keydown", (event) => {
+      const submission = event.target.closest(".reader-submission-menu[open]");
+      if (event.key === "Escape" && submission) {
+        event.preventDefault();
+        submission.open = false;
+        submission.querySelector("summary").focus();
+        return;
+      }
       if (event.key !== "Escape" || !isOpen() || !toggle.getClientRects().length) return;
       event.preventDefault();
       toggle.setAttribute("aria-expanded", "false");

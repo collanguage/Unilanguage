@@ -422,6 +422,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     const navigation = page.locator(".reader-navigation");
     const toggle = navigation.locator(".reader-navigation-toggle");
     const links = navigation.locator("#reader-navigation-links a");
+    const submission = navigation.locator(".reader-submission-menu summary");
     const firstLanguage = navigation.locator(".reader-language button").first();
     const vocabulary = navigation.locator('a[href*="collanguage.html"]');
     try {
@@ -441,6 +442,8 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                     await page.keyboard.press("Tab");
                     assert.ok(await vocabulary.evaluate(link => link === document.activeElement));
                     await page.keyboard.press("Tab");
+                    assert.ok(await submission.evaluate(summary => summary === document.activeElement));
+                    await page.keyboard.press("Tab");
                     assert.ok(await firstLanguage.evaluate(button => button === document.activeElement));
                 }
             }
@@ -448,7 +451,84 @@ async function verifyVocabularyNavigationOrder(browser, base) {
     } finally {
         await page.close();
     }
-    console.log("PASS: App, vocabulary and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
+    console.log("PASS: App, vocabulary, submission and language controls appear in keyboard order at 320/390/1280 px across all reading modes and themes.");
+}
+
+async function verifySubmissionNavigation(browser, base) {
+    const page = await browser.newPage();
+    const nav = page.locator(".reader-navigation");
+    const menu = nav.locator(".reader-submission-menu");
+    const summary = menu.locator("summary");
+    const choices = menu.getByRole("link");
+    const toggle = nav.locator(".reader-navigation-toggle");
+    const labels = {
+        en: ["Contribute", "Submit research", "Suggest words, corrections and more"],
+        "zh-Hans": ["投稿", "研究投稿", "新词、纠错等投稿"],
+        fr: ["Contribuer", "Soumettre une recherche", "Proposer des mots, des corrections ou d’autres contributions"],
+        bilingual: ["Contribute · 投稿", "Submit research · 研究投稿",
+            "Suggest words, corrections and more · 新词、纠错等投稿"],
+    };
+    try {
+        for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
+            for (const [mode, [label, research, general]] of Object.entries(labels)) {
+                await page.goto(base + "/index.html?ui=" + mode + "&theme=" + theme);
+                await summary.waitFor();
+                assert.equal(await summary.innerText(), label);
+                for (const width of [320, 390, 1280, 1920]) {
+                    await page.setViewportSize({ width, height: 844 });
+                    if (width < 640) assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+                    assert.ok(await summary.isVisible());
+                    assert.equal(await choices.count(), 0);
+                    await summary.press("Enter");
+                    assert.equal(await choices.count(), 2);
+                    for (const [name, path] of [[research, "/research-contribute.html"], [general, "/contribute.html"]]) {
+                        const choice = menu.getByRole("link", {name, exact:true});
+                        const url = new URL(await choice.getAttribute("href"), base);
+                        assert.equal(url.pathname, path);
+                        assert.equal(url.searchParams.get("ui"), mode);
+                        assert.equal(url.searchParams.get("theme"), theme);
+                    }
+                    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+                    await page.keyboard.press("Tab");
+                    assert.ok(await choices.first().evaluate(link => link === document.activeElement));
+                    await page.keyboard.press("Tab");
+                    assert.ok(await choices.last().evaluate(link => link === document.activeElement));
+                    await page.keyboard.press("Escape");
+                    assert.equal(await choices.count(), 0);
+                    assert.ok(await summary.evaluate(button => button === document.activeElement));
+                }
+            }
+        }
+        await page.setViewportSize({width:390,height:844});
+        await page.goto(base + "/index.html?ui=zh-Hans&theme=black");
+        for (const [index, route] of [[0, "research-contribute.html"], [1, "contribute.html"]]) {
+            if (!(await menu.evaluate(element => element.open))) await summary.press("Space");
+            await choices.nth(index).click();
+            await page.waitForURL("**/" + route + "?ui=zh-Hans&theme=black");
+            await page.locator("form[data-reader-contribution]").waitFor();
+            await page.reload();
+            await page.locator("html[data-reader-language=zh-Hans][data-reader-theme=black]").waitFor();
+            await page.goBack();
+            await summary.waitFor();
+            assert.equal(new URL(page.url()).search, "?ui=zh-Hans&theme=black");
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({javaScriptEnabled:false, viewport:{width:320,height:844}});
+    try {
+        await fallback.goto(base + "/");
+        const summary = fallback.locator(".reader-submission-menu summary");
+        assert.equal(await summary.innerText(), labels.bilingual[0]);
+        await summary.press("Enter");
+        const links = fallback.locator(".reader-submission-menu").getByRole("link");
+        assert.deepEqual(await links.evaluateAll(items => items.map(link => link.getAttribute("href"))),
+            ["research-contribute.html", "contribute.html"]);
+        assert.equal(await fallback.evaluate(() => document.documentElement.scrollWidth), 320);
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: shared submission menu, four reading modes, five themes, four widths, keyboard, navigation history and no-script destinations.");
 }
 
 async function verifyMobileNavigation(browser, base) {
@@ -2094,6 +2174,7 @@ async function run() {
     await verifyCleanReaderRoutes(browser, base);
     await verifyAuthorCards(browser, base);
     await verifyVocabularyNavigationOrder(browser, base);
+    await verifySubmissionNavigation(browser, base);
     await verifyMobileNavigation(browser, base);
     await verifySpaceLanguageNavigation(browser, base);
     await verifyFrenchReader(browser, base);
