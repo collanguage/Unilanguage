@@ -299,6 +299,87 @@ test("Netlify adapter fails closed and commits concurrent requests by strong CAS
   assert.deepEqual(await list.json(),{items:[]});
 });
 
+test("Published production bootstraps once and reuses private Blob state across instances", async () => {
+  const {createInspirationHandler} = await import("../server/inspiration-netlify.mjs");
+  let data = null, etag = 0, opens = 0;
+  const conditions = [];
+  const store = {
+    async getWithMetadata(name, options) {
+      assert.equal(name,"v1-state");
+      assert.deepEqual(options,{type:"json",consistency:"strong"});
+      return data === null ? null : {data:structuredClone(data),etag:String(etag)};
+    },
+    async setJSON(name, state, constraint) {
+      assert.equal(name,"v1-state");
+      conditions.push(constraint);
+      if (data === null ? constraint.onlyIfNew !== true : constraint.onlyIfMatch !== String(etag)) {
+        return {modified:false};
+      }
+      data = structuredClone(state);
+      etag++;
+      return {modified:true,etag:String(etag)};
+    },
+  };
+  const env = {INSPIRATION_ENABLED:"1",INSPIRATION_NO_EXTRA_FEES_VERIFIED:"1"};
+  const instance = (runtimeEnv = env) => createInspirationHandler({env:runtimeEnv,getStore:() => {opens++;return store;}});
+  const context = {ip:"192.0.2.1",deploy:{context:"production",published:true}};
+  const url = "https://language.vu/api/inspiration";
+  const post = (handler,input,runtime = context) => handler(new Request(url,{
+    method:"POST",headers:{Origin:"https://language.vu","Content-Type":"application/json",
+      "X-Netlify-Deploy-Context":"production","X-Netlify-Published":"true"},body:JSON.stringify(input),
+  }),runtime);
+  const credential = randomBytes(32).toString("base64url");
+  const keyHash = createHash("sha256").update(credential).digest("hex");
+  const fields = {...draft,keyHash};
+  const preview = {action:"preview",...fields};
+  const active = instance();
+  for (const deploy of [{context:"production",published:false},{context:"deploy-preview",published:true},
+    {context:"branch-deploy",published:true},undefined]) {
+    assert.equal((await post(active,preview,{...context,deploy})).status,503);
+  }
+  assert.equal((await post(instance({...env,INSPIRATION_STATE_KEY:""}),preview)).status,503);
+  assert.equal(opens,0);
+  assert.deepEqual(await (await active(new Request(url),context)).json(),{items:[]});
+  assert.equal((await post(active,{...preview,body:""})).status,400);
+  assert.equal((await post(active,{...preview,action:"publish",confirmed:true,proof:"invalid"})).status,400);
+  assert.deepEqual(conditions,[]);
+
+  const raced = await Promise.all([post(active,preview),post(instance(),preview)]);
+  assert.deepEqual(raced.map(response=>response.status).sort(),[200,409]);
+  assert.deepEqual(conditions,[{onlyIfNew:true},{onlyIfNew:true}]);
+  const key = data.key;
+  assert.match(key,/^[A-Za-z0-9_-]{43}$/);
+  const successful = raced.find(response=>response.ok);
+  const result = await successful.json();
+  assert.equal(JSON.stringify(result).includes(key),false);
+  const recovered = await post(instance(),preview);
+  assert.equal(recovered.status,200);
+  assert.equal(conditions.length,2);
+  const publish = {...fields,action:"publish",proof:result.proof,confirmed:true};
+  assert.equal((await post(instance(),{...publish,body:"Changed"})).status,400);
+  assert.equal((await post(instance(),publish)).status,200);
+  assert.deepEqual(conditions.at(-1),{onlyIfMatch:"1"});
+  assert.equal(data.key,key);
+
+  const owner = {id:result.item.id,credential,version:1};
+  assert.equal((await post(instance(),{action:"manage",...owner})).status,200);
+  const pin = instance({...env,INSPIRATION_STATE_KEY:key});
+  assert.equal((await post(pin,{action:"manage",...owner})).status,200);
+  const mismatch = instance({...env,INSPIRATION_STATE_KEY:randomBytes(32).toString("base64url")});
+  const blocked = await post(mismatch,{action:"withdraw",...owner});
+  assert.equal(blocked.status,503);
+  assert.deepEqual(await blocked.json(),{code:"unavailable"});
+  assert.equal(conditions.length,3);
+  const original = structuredClone(data);
+  data.key = "malformed";
+  assert.equal((await post(instance(),preview)).status,503);
+  assert.equal(conditions.length,3);
+  data = original;
+  assert.equal((await post(instance(),{action:"withdraw",...owner})).status,200);
+  assert.equal(data.key,key);
+  assert.deepEqual(await (await active(new Request(url),context)).json(),{items:[]});
+});
+
 test("Inspiration lists every bounded public record", async t => {
   const {store,run,limits} = await fixture(t);
   const state = store.load();
