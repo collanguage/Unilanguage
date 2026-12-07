@@ -43,7 +43,7 @@ const destinations = [
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language", "航天语言"],
   ["app/", "App", "应用"],
-  ["collanguage.html", "Jinkai’s Vocabulary", "金凯词汇"],
+  ["collanguage.html", "Jinkai Liu’s Vocabulary", "劉金凱词汇"],
 ];
 const bookScope = [
   "The interface and learning guides follow your language selection. Recorded forms, source titles and research text without a translation remain in their original languages.",
@@ -70,7 +70,7 @@ function homeBrowseGuide() {
         "检索语言书已收录的词条，并排比较词义、拟议映射和证据。",
         "Recherchez des entrées du livre des langues et comparez côte à côte les sens, les correspondances proposées et les éléments de preuve."]],
     ["collanguage.html",
-      ["Jinkai’s Vocabulary", "金凯词汇", "Vocabulaire de Jinkai"],
+      ["Jinkai Liu’s Vocabulary", "劉金凱词汇", "Collection lexicale de Jinkai Liu"],
       ["Browse Jinkai Liu’s vocabulary collection from A to Z and read the original entries.",
         "按 A–Z 浏览劉金凱署名的作者词汇集，阅读原词条。",
         "Parcourez de A à Z la collection de vocabulaire signée Jinkai Liu et lisez les entrées originales."]],
@@ -114,9 +114,9 @@ function homeParticipation() {
       "协议书、假说实验室等研究页接受来源补充、质疑和检验建议。采纳的修改会留记录。",
       "Pour le Livre des protocoles, le Laboratoire d’hypothèses et les autres pages de recherche, vous pouvez ajouter des sources, de contester des affirmations ou de proposer des tests. Les modifications retenues sont consignées.",
     ]],
-    [["Jinkai’s Vocabulary", "金凯词汇", "Vocabulaire de Jinkai"], [
+    [["Jinkai Liu’s Vocabulary", "劉金凱词汇", "Collection lexicale de Jinkai Liu"], [
       "You can give feedback on Jinkai Liu’s collection. The original entries retain their author credit.",
-      "欢迎对劉金凱词汇集提供反馈。原词条保留原作者署名。",
+      "欢迎对劉金凱词汇提供反馈。原词条保留原作者署名。",
       "Les retours sur la collection de Jinkai Liu sont les bienvenus. Les entrées originales conservent leur attribution à l’auteur.",
     ]],
   ];
@@ -376,7 +376,7 @@ export function integrateSiteInterface(name, html) {
     (name === "book.html" ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
   const collectionTitle = {
-    "collanguage.html": ["Jinkai Liu’s Vocabulary", "劉金凱词汇集"],
+    "collanguage.html": ["Jinkai Liu’s Vocabulary", "劉金凱词汇"],
     "space-discussion.html": ["Space Language Discussion", "航天语言讨论版"],
   }[name];
   const guide = readerGuides[name];

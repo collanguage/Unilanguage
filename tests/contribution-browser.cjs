@@ -65,8 +65,8 @@ async function verify(browser, base) {
       await page.getByRole("heading", { level: 1, name: heading, exact: true }).waitFor();
       assert.equal(await form.locator('[name="section"] option:checked').textContent(), placeholder);
       const feedbackLabels = {
-        en: "Feedback on Jinkai’s Vocabulary", "zh-Hans": "金凯词汇反馈",
-        fr: "Retour sur le vocabulaire de Jinkai", bilingual: "Feedback on Jinkai’s Vocabulary · 金凯词汇反馈",
+        en: "Feedback on Jinkai Liu’s Vocabulary", "zh-Hans": "劉金凱词汇反馈",
+        fr: "Retour sur le vocabulaire de Jinkai Liu", bilingual: "Feedback on Jinkai Liu’s Vocabulary · 劉金凱词汇反馈",
       };
       assert.equal(await form.locator('option[value="collanguage"]').textContent(), feedbackLabels[mode]);
       for (const width of [320, 390, 1280, 1920]) {

@@ -74,6 +74,11 @@ async function checkNavigation(browser, origin) {
             await page.locator('.reader-navigation a[href*="/app/?"]').click();
             await page.waitForURL("**/app/?ui=" + mode);
             const vocabulary = page.locator('a[href*="/collanguage?"]');
+            const labels = {
+                "zh-Hans": "劉金凱词汇", en: "Jinkai Liu’s Vocabulary",
+                fr: "Collection lexicale de Jinkai Liu", bilingual: "Jinkai Liu’s Vocabulary · 劉金凱词汇",
+            };
+            assert.equal(await vocabulary.locator("strong").innerText(), labels[mode]);
             await vocabulary.click();
             await page.waitForURL("**/collanguage?ui=" + mode);
             await page.goBack();
