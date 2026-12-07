@@ -171,6 +171,12 @@ test("Netlify adapter fails closed and commits concurrent requests by strong CAS
     method:"POST",headers:{Origin:source,"Content-Type":"application/json"},body:JSON.stringify(input),
   }),context);
   assert.equal((await get()).status,503);
+  assert.equal((await post({action:"publish"})).status,503);
+  assert.equal(opens,0);
+  env.INSPIRATION_ENABLED = "0";
+  assert.equal((await get()).status,503);
+  assert.equal((await post({action:"publish"})).status,503);
+  assert.equal(opens,0);
   env.INSPIRATION_ENABLED = "1";
   assert.equal((await handler(new Request(url),{...context,deploy:{context:"deploy-preview",published:true}})).status,503);
   assert.equal((await post({action:"preview"},"https://cross-origin.invalid")).status,403);

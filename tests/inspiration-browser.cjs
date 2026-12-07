@@ -49,7 +49,7 @@ async function check() {
 
     await page.setViewportSize({width:390,height:844});
     await page.goto(origin+"/index.html?ui=zh-Hans&theme=black");
-    const entry = page.locator(".home-participation").getByRole("link",{name:"分享我的想法",exact:true});
+    const entry = page.locator(".home-participation").getByRole("link",{name:"查看灵感广场",exact:true});
     await entry.click();
     await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-idea");
     const share = page.locator("#share-idea");
@@ -152,7 +152,7 @@ async function check() {
     await fallback.goto(origin+"/inspiration.html");
     await fallback.getByText("浏览或使用共享广场需要 JavaScript。",{exact:true}).waitFor();
     assert.equal(await fallback.locator("[data-inspiration-ui]").isVisible(),false);
-    await fallback.locator('a[href="research-contribute.html"]').press("Enter");
+    await fallback.locator('.inspiration-page a[href="research-contribute.html"]').press("Enter");
     await fallback.locator('form[name="community-research"]').waitFor();
     await fallback.close();
     console.log("PASS: shared live loopback feed, preview with consent, escaped text, report privacy, edit and withdraw, four modes and five themes, 320/390/1280/1920 px, and no-script research link.");

@@ -2,6 +2,11 @@
   const form = document.querySelector('form[data-reader-contribution]');
   if (!form) return;
 
+  const kind = form.elements.namedItem("kind");
+  if (kind && !kind.value && new URL(location.href).searchParams.get("kind") === "art-association") {
+    kind.value = "art-association";
+  }
+
   const submit = form.querySelector('button[type="submit"]');
   const messages = form.querySelectorAll("[data-contribution-status]");
   let sending = false;

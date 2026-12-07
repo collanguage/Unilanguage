@@ -22,6 +22,7 @@ const inspirationFunction = path.join(functionsDir, 'inspiration.mjs');
 if (fs.existsSync(functionsDir) && fs.lstatSync(functionsDir).isSymbolicLink()) throw Error('Unsafe functions directory');
 fs.mkdirSync(functionsDir, {recursive:true});
 if (fs.existsSync(inspirationFunction)) fs.unlinkSync(inspirationFunction);
+if (fs.readdirSync(functionsDir).length !== 0) throw Error('Unexpected files in the generated functions directory');
 const files=execFileSync('git',['ls-files','-z'],{encoding:'utf8'}).split('\0').filter(Boolean);
 const publishedFiles=files.filter(publicationFileAllowed);
 const out=preparePublicationOutput(process.cwd());

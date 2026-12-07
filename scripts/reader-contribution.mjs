@@ -42,6 +42,11 @@ export function renderContributionPage(name, localized, escapeHtml) {
     ${research ? `<p>${copy("Submissions stay private while awaiting review. If no editor is available, a submission remains pending. Automatic checks can flag missing fields, duplicates, lengths and URL formatting. An editor must confirm before anything is published.",
       "投稿在待审期间保持私下可见。无人审核时继续待审。机器只辅助检查缺项、重复、长度和网址格式，公开前须由编辑人工确认。",
       "Les envois restent privés tant qu’ils sont en attente. Sans responsable disponible, ils restent en attente. Des contrôles automatiques peuvent signaler des champs manquants, des doublons, des longueurs ou des URL mal formées. La publication exige une confirmation éditoriale.")}</p>` : `<p><a href="research-contribute.html">${copy("Submitting a study or paper? Use the research form.", "提交研究正文或论文？使用研究投稿表单。", "Pour une étude ou un article, utilisez le formulaire de recherche.")}</a></p>`}
+    ${research ? "" : `<p id="art-suggestion">${copy(
+      "For an art association, choose Art association and name the word or proposal, artwork title, creator, source link and reason for suggesting it. An editor reviews it privately. Public use requires separate publication permission.",
+      "推荐作品时，请选择「艺术联想」，填写相关词条或提案、作品名、创作者、来源链接和推荐理由。建议由编辑私下审核，公开须另行授权。",
+      "Pour proposer une œuvre, choisissez Association artistique et indiquez le mot ou la proposition, le titre, le créateur, le lien source et votre motif. L’examen est privé. Toute publication exige une autorisation distincte."
+    )}</p>`}
     <form data-reader-contribution name="${formName}" method="POST" action="/contribution-thanks.html"
       data-netlify="true" netlify-honeypot="website" aria-describedby="contribution-privacy">
       <input type="hidden" name="form-name" value="${formName}">
@@ -62,6 +67,7 @@ export function renderContributionPage(name, localized, escapeHtml) {
             ${option("new-word", "New word", "新词建议", "Nouveau mot")}
             ${option("correction", "Correction", "纠错", "Correction")}
             ${option("evidence", "Evidence", "证据补充", "Éléments de preuve")}
+            ${option("art-association", "Art association", "艺术联想", "Association artistique")}
             ${option("design", "Design", "设计建议", "Proposition de conception")}
             ${option("other", "Other feedback", "其他反馈", "Autre retour")}
           </select>
