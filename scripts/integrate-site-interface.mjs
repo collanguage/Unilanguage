@@ -96,6 +96,101 @@ function homeBrowseGuide() {
   </section>`;
 }
 
+function homeSiteDirectory() {
+  const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
+  const sections = [
+    ["dictionary.html", ["Dictionary", "词典", "Dictionnaire"], [
+      "Browse the A–Z index of all Language Book entries and the separate candidate index. Follow each record to its status and sources.",
+      "按 A–Z 查阅全部语言书词条和独立候选，查看记录状态和出处。",
+      "Parcourez de A à Z les entrées du Livre des langues et l’index distinct des candidats, puis consultez leurs statuts et leurs sources.",
+    ]],
+    ["book.html", ["Language Book Explorer", "语言书浏览器", "Explorateur du Livre des langues"], [
+      "Search in English, Chinese or French and compare two entries side by side.",
+      "用英语、汉语或法语检索，并排比较两个词条。",
+      "Recherchez en anglais, en chinois ou en français et comparez deux fiches côte à côte.",
+    ]],
+    ["semantic-mapper.html", ["Semantic Mapper", "语义映射器", "Cartographe sémantique"], [
+      "Look up a word form and check the separate statuses of standard translations, proposed mappings, historical relationships and experiments.",
+      "按词形查询，分别查看通用译义、拟议映射、历史关系和实验状态。",
+      "Recherchez une forme et consultez séparément les statuts des traductions standard, des correspondances proposées, des liens historiques et des expériences.",
+    ]],
+    ["collanguage.html", ["Jinkai Liu’s Vocabulary", "劉金凱词汇", "Collection lexicale de Jinkai Liu"], [
+      "Read records credited to Jinkai Liu and check the research status of each record separately.",
+      "阅读劉金凱署名的词条，逐条查看各自的研究状态。",
+      "Lisez les fiches attribuées à Jinkai Liu et consultez le statut de recherche propre à chacune.",
+    ]],
+    ["data-foundation.html", ["Data Foundation", "数据基础", "Fondations des données"], [
+      "See how sources and records are structured and how Language Book entries differ from separate candidates.",
+      "了解来源和记录怎样组织，以及语言书词条与独立候选的身份区别。",
+      "Découvrez comment les sources et les fiches sont structurées, et comment distinguer les entrées du Livre des langues des candidats de l’index distinct.",
+    ]],
+    ["protocol.html", ["Protocol Book", "协议书", "Livre des protocoles"], [
+      "Read the rules for recording and evaluating semantic mappings.",
+      "查阅记录和评估语义映射的规则。",
+      "Consultez les règles de documentation et d’évaluation des correspondances sémantiques.",
+    ]],
+    ["hypothesis-lab.html", ["Hypothesis Lab", "假说实验室", "Laboratoire d’hypothèses"], [
+      "See which hypotheses are being tested, how to test them and what their evidence can support.",
+      "了解待检验的假说、检验方法和证据能支持的范围。",
+      "Découvrez les hypothèses à vérifier, les méthodes de mise à l’épreuve et la portée des éléments de preuve.",
+    ]],
+    ["translation-protocol.html", ["Translation Protocol Lab", "翻译协议实验室", "Laboratoire du protocole de traduction"], [
+      "Explore translation experiments, methods and case evaluations.",
+      "查阅翻译实验、方法与案例评测。",
+      "Explorez les expériences de traduction, leurs méthodes et les évaluations de cas.",
+    ]],
+    ["graph.html", ["Knowledge Graph", "知识图谱", "Graphe de connaissances"], [
+      "Follow links between recorded concepts and project pages. Check the linked entries and sources for the evidence behind each connection.",
+      "沿图谱浏览已收录概念和相关页面，查阅关联词条与出处，核对每条连接的依据。",
+      "Suivez les liens entre les concepts répertoriés et les pages du projet. Consultez les fiches et les sources associées pour vérifier les éléments qui étayent chaque lien.",
+    ]],
+    ["book.html#learning-title", ["Learning Guide", "学习导览", "Guide de lecture"], [
+      "Find a suggested reading order for the entries, protocols and evaluation cases.",
+      "按建议顺序阅读词条、协议和评测案例。",
+      "Suivez un ordre de lecture conseillé pour les fiches, les protocoles et les études de cas.",
+    ]],
+    ["space-language.html", ["Space Language", "航天语言", "Langage spatial"], [
+      "Explore symbol exercises, writing heritage, and shared research and discussion.",
+      "了解符号实验、文字遗产与共同研究讨论。",
+      "Découvrez les exercices sur les symboles, le patrimoine des écritures, la recherche collaborative et les échanges.",
+    ]],
+    ["app/", ["App", "应用", "Application"], [
+      "Find installation instructions and a shortcut to word lookup.",
+      "查看安装说明，快速进入词形检索。",
+      "Consultez les instructions d’installation et accédez rapidement à la recherche de mots.",
+    ]],
+    ["community-research.html", ["Community Research", "社区研究", "Recherche communautaire"], [
+      "Read community studies published after editorial review with the author’s permission and chosen credit.",
+      "阅读经编辑审核、获作者授权并按其意愿署名的社区研究。",
+      "Lisez les recherches communautaires publiées après examen éditorial, avec l’accord et le nom choisi par l’auteur.",
+    ]],
+    ["research-contribute.html", ["Submit Research", "研究投稿", "Soumettre une recherche"], [
+      "Send a study or paper link for private review. Publication requires your separate permission and chosen author credit.",
+      "提交研究正文或论文链接供私下审核。公开须另行征得你的同意，并保留所选作者署名。",
+      "Envoyez une étude ou un lien vers un article pour examen privé. La publication exige votre autorisation distincte et le nom d’auteur de votre choix.",
+    ]],
+    ["contribute.html", ["Online Contributions", "在线投稿", "Contributions en ligne"], [
+      "Send suggestions for private review. Submissions are never published automatically.",
+      "提交建议供私下审核。投稿不会自动发表。",
+      "Envoyez des suggestions pour examen privé. Les contributions ne sont jamais publiées automatiquement.",
+    ]],
+  ];
+  return `<section class="section home-site-directory" aria-labelledby="home-site-directory-title">
+    <h2 id="home-site-directory-title">${copy(["Website Sections", "网站栏目说明", "Rubriques du site"])}</h2>
+    <ul class="home-site-directory-list" role="list">
+      ${sections.map(([href, title, description]) => `<li>
+        <h3><a href="${href}">${copy(title)}</a></h3>
+        <p>${copy(description)}</p>
+      </li>`).join("\n")}
+    </ul>
+    <p class="small">${copy([
+      "AI tools for mapping and evaluation are planned. There is no standalone AI tool on the site yet.",
+      "用于映射和评估的人工智能工具仍在规划中，本站目前没有独立的人工智能工具。",
+      "Des outils d’IA pour la mise en correspondance et l’évaluation sont envisagés. Le site ne propose pas encore d’outil d’IA autonome.",
+    ])}</p>
+  </section>`;
+}
+
 function homeParticipation() {
   const copy = ([en, zh, fr]) => bilingual(en, zh, escapeHtml, fr);
   const topics = [
@@ -139,7 +234,8 @@ function homeParticipation() {
       "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
     ])}</p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>
-    <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a></p>
+    <p><a href="community-research.html">${copy(["Community Research", "社区研究", "Recherche communautaire"])}</a>
+    · <a href="research-contribute.html">${copy(["Submit Research", "研究投稿", "Soumettre une recherche"])}</a></p>
     <p><a href="space-language.html#community">${copy([
       "Try the offline space-language exercise",
       "试做航天语言离线练习",
@@ -343,7 +439,7 @@ export function integrateSiteInterface(name, html) {
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
-  if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeParticipation());
+  if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeSiteDirectory() + homeParticipation());
   const submissionTitle = contributionTitle(name);
   if (submissionTitle) {
     const [en, zh, fr] = submissionTitle.map(title => escapeHtml(title + " | Unilanguage"));
