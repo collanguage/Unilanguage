@@ -297,7 +297,16 @@
     composer.scrollIntoView({block:"start",behavior:"instant"});
   }
   window.addEventListener("hashchange", openSharedDraft);
+  const shortcut = find("[data-share-shortcut]");
+  shortcut.querySelector("a").addEventListener("click", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (location.hash !== "#share-idea") history.pushState(history.state,"","#share-idea");
+    openSharedDraft();
+    find("#share-idea > summary").focus({preventScroll:true});
+  });
   ui.hidden = false;
+  shortcut.hidden = false;
   openSharedDraft();
   refresh();
 })();

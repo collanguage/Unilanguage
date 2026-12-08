@@ -242,9 +242,9 @@ function homeParticipation() {
   return `<section class="section home-participation" aria-labelledby="home-participation-title">
     <h2 id="home-participation-title">${copy(["How to contribute", "如何参与", "Comment contribuer ?"])}</h2>
     <p class="home-participation-status">${copy([
-      "Send a contribution for private editorial review. You can suggest changes without editing pages directly. Public comments are not available.",
-      "在线投稿会先交给编辑私下审核。你可以建议修改，本站暂不开放直接编辑或公开评论。",
-      "Envoyez une contribution pour examen éditorial privé. Vous pouvez suggérer des modifications. La modification directe des pages et les commentaires publics ne sont pas ouverts.",
+      "When Inspiration Square is open, you can preview and confirm a public share. Automated checks may send it to private review. Formal research submissions and editorial suggestions go to private review first.",
+      "灵感广场开放时，你可以预览并确认公开分享，规则筛查触发时会转入私下待审。正式研究投稿和编辑建议先交由编辑私下审核。",
+      "Lorsque la Place des idées est ouverte, vous pouvez prévisualiser et confirmer un partage public. Les contrôles automatiques peuvent l’orienter vers un examen privé. Les recherches et les suggestions éditoriales passent d’abord par un examen privé.",
     ])}</p>
     <div class="cards">
       ${topics.map(([title, description]) => `<article class="card">
@@ -253,9 +253,9 @@ function homeParticipation() {
       </article>`).join("\n")}
     </div>
     <p>${copy([
-      "Future public contributions would be reviewed before publication. Sources and contributor credits would be retained according to each contributor’s preference. Anonymous or pseudonymous credit is welcome. Please keep sensitive personal information private.",
-      "未来公开的贡献内容须经审核，保留来源，并按贡献者意愿署名。可使用化名或匿名，无需提供真实姓名。请勿分享个人敏感信息。",
-      "Toute contribution publique serait examinée avant publication. Les sources seraient conservées et l’attribution suivrait le choix de la personne, y compris un pseudonyme ou l’anonymat. Gardez les données personnelles sensibles privées.",
+      "For editorial contributions selected for publication, we retain sources and follow your credit preferences. Inspiration Square accepts anonymous or pseudonymous shares. Keep sensitive personal information private.",
+      "获选公开的编辑类投稿会保留来源，并按投稿者意愿署名。灵感广场可使用化名或匿名分享。请勿分享个人敏感信息。",
+      "Pour les contributions éditoriales retenues, les sources sont conservées et vos préférences d’attribution sont respectées. Sur la Place des idées, le partage est possible sous pseudonyme ou anonymement. Gardez les données personnelles sensibles privées.",
     ])}</p>
     <p><a class="btn" href="inspiration.html#share-idea">${copy(["Visit Inspiration Square", "查看灵感广场", "Voir la Place des idées"])}</a></p>
     <p><a class="btn" href="contribute.html">${copy(["Open the contribution form", "打开在线投稿表单", "Ouvrir le formulaire de contribution"])}</a></p>

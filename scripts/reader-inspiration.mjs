@@ -43,6 +43,7 @@ export function renderInspiration(localized, escapeHtml) {
     <p>${t("Share a short idea or a link to music or visual art. Leave the pseudonym blank to appear as an anonymous visitor. Public shares are unverified and kept separate from research submissions and the Dictionary.",
       "分享简短想法，或分享音乐、画作链接。化名留空时显示为匿名访客。公开内容属于未验证的用户分享，独立于研究投稿和词典。",
       "Partagez une idée courte ou un lien vers une musique ou une œuvre visuelle. Sans pseudonyme, votre partage apparaît sous le nom Visiteur anonyme. Les partages publics restent non vérifiés et séparés des recherches soumises et du dictionnaire.")}</p>
+    <p data-share-shortcut hidden><a class="btn" href="#share-idea">${t("Start a share", "开始分享灵感", "Commencer un partage")}</a></p>
     <p>${t("Anyone can see a published share. Do not include private information or links with secret access codes. The square does not load linked media. Opening a work link takes you to another site.",
       "任何人都能看到公开分享。请勿提供私人信息或带秘密访问码的链接。广场不会自动加载外部媒体，打开作品链接将前往其他网站。",
       "Tout le monde peut voir un partage publié. Évitez les informations privées et les liens contenant un code d’accès secret. La Place ne charge pas les médias externes. Ouvrir un lien vous conduit sur un autre site.")}</p>

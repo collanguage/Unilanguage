@@ -40,6 +40,10 @@ async function check() {
         await target.screenshot({type:"jpeg",quality:65,path:path.join(process.env.INSPIRATION_PREVIEW_DIR,name+".jpg")});
       }
     };
+    // Presentation checks do not consume the loopback quota needed by the write flow below.
+    const presentationFeed = route => route.request().method() === "GET" ?
+      route.fulfill({json:{items:[]}}) : route.continue();
+    await page.route("**/api/inspiration",presentationFeed);
     const headings = {"zh-Hans":"灵感广场",en:"Inspiration Square",fr:"Place des idées",
       bilingual:"Inspiration Square · 灵感广场","zh-Hant":"靈感廣場"};
     for (const theme of ["navy","light","warm","abstract","black"]) {
@@ -61,7 +65,27 @@ async function check() {
     }
 
     await page.setViewportSize({width:390,height:844});
+    const notices = {en:/Formal research submissions and editorial suggestions go to private review first/,
+      "zh-Hans":/正式研究投稿和编辑建议先交由编辑私下审核/,"zh-Hant":/正式研究投稿和編輯建議先交由編輯私下審覈/,
+      fr:/Les recherches et les suggestions éditoriales passent d’abord par un examen privé/,
+      bilingual:/正式研究投稿和编辑建议先交由编辑私下审核/};
+    for (const [mode,notice] of Object.entries(notices)) {
+      await page.goto(origin+"/?ui="+mode+"&theme=black");
+      await page.locator(".home-participation-status").getByText(notice).waitFor();
+      const nav = page.locator(".reader-navigation").locator('a[href*="inspiration.html"]');
+      await nav.tap();
+      const shortcut = page.locator("[data-share-shortcut] a");
+      await shortcut.waitFor();
+      assert.ok((await shortcut.boundingBox()).y < (await page.locator("#inspiration-rules-title").boundingBox()).y);
+      assert.equal(await page.locator("#share-idea").getAttribute("open"),null);
+      await shortcut.press("Enter");
+      await page.waitForURL("**#share-idea");
+      assert.ok((await page.locator("#share-idea").boundingBox()).y < 100);
+      assert.ok(await page.locator("#share-idea > summary").evaluate(node=>node===document.activeElement));
+    }
+    await page.unroute("**/api/inspiration",presentationFeed);
     await page.goto(origin+"/index.html?ui=zh-Hans&theme=black");
+    await screenshot(page.locator(".home-participation-status"),"participation-paths-zh-mobile");
     const entry = page.locator(".home-participation").getByRole("link",{name:"查看灵感广场",exact:true});
     await screenshot(entry,"visitor-entry-zh-mobile");
     await entry.tap();
@@ -75,6 +99,10 @@ async function check() {
     await page.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
     await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
     await page.getByText("本地演示 · 虚构示例",{exact:true}).waitFor();
+    if (process.env.INSPIRATION_PREVIEW_DIR) {
+      await page.locator(".inspiration-page").evaluate(node=>node.scrollIntoView({behavior:"instant"}));
+      await screenshot(page,"square-start-zh-mobile");
+    }
     await page.goto(origin+"/recommend-art.html?ui=zh-Hans&theme=black");
     await page.getByRole("link",{name:"在灵感广场公开分享音乐或画作链接"}).press("Enter");
     await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-art");
@@ -259,6 +287,7 @@ async function check() {
     await fallback.goto(origin+"/inspiration.html");
     await fallback.getByText("浏览或使用共享广场需要 JavaScript。",{exact:true}).waitFor();
     assert.equal(await fallback.locator("[data-inspiration-ui]").isVisible(),false);
+    assert.equal(await fallback.locator("[data-share-shortcut]").isVisible(),false);
     await fallback.locator('.inspiration-page a[href="research-contribute.html"]').press("Enter");
     await fallback.locator('form[name="community-research"]').waitFor();
     await fallback.close();
