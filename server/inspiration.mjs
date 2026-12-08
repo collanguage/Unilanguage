@@ -130,7 +130,7 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
       const item = state.entries.find(entry => entry.id === input.id && entry.status === "public");
       if (!item) fail(404, "missing");
       const reason = text(input.reason, limits.report);
-      if (item.reports.length >= limits.reports || item.reports.some(report => report.actor === actorKey)) fail(409, "duplicate");
+      if (item.reports.length >= limits.reports || item.reports.some(report => report.actor === actorKey)) fail(409, "report-duplicate");
       item.reports.push({actor:actorKey, reason, at:date(time)});
       if (item.reports.length >= 3) {
         item.status = "held";
@@ -171,10 +171,11 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
         !credentialPattern.test(signature ?? "") ||
         !timingSafeEqual(Buffer.from(signature), Buffer.from(signed(created)))) fail(400, "confirm");
 
+    if (!item && state.entries.some(entry => entry.id === id)) fail(409, "entry-exists");
     const work = link ? new URL(link) : null;
     if (work) work.hash = "";
     const fingerprint = work ? hash(work.href) : hash((title + "\n" + body).normalize("NFKC").toLowerCase().replace(/\s+/g," "));
-    if (state.entries.some(entry => entry !== item && entry.fingerprint === fingerprint)) fail(409, "duplicate");
+    if (state.entries.some(entry => entry !== item && entry.fingerprint === fingerprint)) fail(409, "content-duplicate");
     if (item) {
       Object.assign(item, {title, body, kind, link, relation, fingerprint, version:item.version + 1, updatedAt:date(time)});
       if (held) {
@@ -185,7 +186,6 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
       return {item:publicItem(item), held};
     }
     if (state.entries.length >= limits.records) fail(429, "limit");
-    if (state.entries.some(entry => entry.id === id)) fail(409, "duplicate");
     const entry = {...preview, version:1, fingerprint, keyHash, createdAt:date(time), updatedAt:date(time), reports:[], reviewReasons, status:held?"held":"public"};
     state.entries.push(entry);
     save();
