@@ -29,6 +29,10 @@ async function check() {
     body:"试试在同一地点记录早、中、晚的影子，再比较方向与长度。这个例子只是个人构想。"};
   const proof = service.handle({action:"preview",...fixture},"example-fixture").proof;
   service.handle({action:"publish",...fixture,confirmed:true,proof},"example-fixture");
+  const topicFixture = {title:"词汇与符号设计示例",alias:"星图访客",body:"为航天交流设计字体。",
+    keyHash:createHash("sha256").update(randomBytes(32)).digest("hex")};
+  const topicProof = service.handle({action:"preview",...topicFixture},"topic-fixture").proof;
+  service.handle({action:"publish",...topicFixture,confirmed:true,proof:topicProof},"topic-fixture");
   let browser;
   await new Promise((resolve,reject) => server.once("error",reject).listen(port,"127.0.0.1",resolve));
   try {
@@ -84,6 +88,37 @@ async function check() {
       assert.ok(await page.locator("#share-idea > summary").evaluate(node=>node===document.activeElement));
     }
     await page.unroute("**/api/inspiration",presentationFeed);
+    for (const [route, category] of [
+      ["/book.html","vocabulary"],["/space-language.html","symbols"],
+      ["/space-language.html","writing-design"],["/art-associations.html","music"],
+    ]) {
+      await page.goto(origin+route+"?ui=zh-Hans&theme=black");
+      const link = page.locator('.community-share-link a[href*="category='+category+'"]');
+      await link.press("Enter");
+      await page.waitForURL("**#public-shares");
+      assert.equal(await page.locator("[data-inspiration-filter]").inputValue(),category);
+      assert.equal(new URL(page.url()).searchParams.get("ui"),"zh-Hans");
+      if (category === "music") {
+        await page.getByText("这个主题暂无公开分享。",{exact:true}).waitFor();
+      } else {
+        const card = page.locator("[data-feed] article").filter({hasText:topicFixture.title});
+        await card.getByText("用户分享 · 未经验证",{exact:true}).waitFor();
+        assert.deepEqual(await card.locator(".inspiration-categories li").allInnerTexts(),["词汇","符号","文字设计"]);
+        await card.getByText(topicFixture.alias,{exact:true}).waitFor();
+        assert.equal(await page.locator("[data-feed] article").count(),1);
+        if (category === "symbols" && process.env.INSPIRATION_PREVIEW_DIR) {
+          await page.locator("#public-shares").evaluate(node=>node.scrollIntoView({behavior:"instant"}));
+          await screenshot(page,"community-topics-zh-mobile");
+        }
+      }
+    }
+    await page.locator("[data-inspiration-filter]").selectOption("other");
+    assert.equal(new URL(page.url()).searchParams.get("category"),"other");
+    await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
+    assert.equal(await page.locator("[data-feed] article").count(),1);
+    await page.reload();
+    assert.equal(await page.locator("[data-inspiration-filter]").inputValue(),"other");
+
     await page.goto(origin+"/index.html?ui=zh-Hans&theme=black");
     await screenshot(page.locator(".home-participation-status"),"participation-paths-zh-mobile");
     const entry = page.locator(".home-participation").getByRole("link",{name:"查看灵感广场",exact:true});

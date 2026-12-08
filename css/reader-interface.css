@@ -916,6 +916,21 @@ main[data-reader-layout] pre {
   min-block-size: 44px;
 }
 
+.inspiration-filter {
+  display: grid;
+  gap: .35rem;
+  max-width: 22rem;
+  margin-block: .75rem;
+}
+
+.inspiration-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  margin: .5rem 0;
+  padding-inline-start: 1.25rem;
+}
+
 .inspiration-feed {
   display: grid;
   gap: 1rem;

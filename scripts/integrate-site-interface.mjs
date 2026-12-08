@@ -1,5 +1,5 @@
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
-import { inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
+import { inspirationCategoryLink, inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
@@ -666,6 +666,18 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       .replace('The canonical dataset remains available at <a href="data/language-book.v1.0.json">language-book.v1.0.json</a>. · Canonical 数据仍可通过该 JSON 文件查看.',
         () => '<a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") + '</a>')
       .replace('<script src="js/semantic-mapper.js?',  '<script defer src="js/semantic-mapper.js?');
+  }
+  const communityLink = category => inspirationCategoryLink(category,
+    (en, zh, fr) => bilingual(en, zh, escapeHtml, fr));
+  if (["book.html", "art-associations.html"].includes(name)) {
+    output = output.replace(/<\/h1>/i, headingEnd =>
+      headingEnd + communityLink(name === "book.html" ? "vocabulary" : "music"));
+  }
+  if (name === "space-language.html") {
+    for (const [section, category] of [["symbol-lab", "symbols"], ["heritage", "writing-design"]]) {
+      const heading = new RegExp(`(<section [^>]*id="${section}"[^>]*>\\s*<h2[^>]*>[\\s\\S]*?<\\/h2>)`);
+      output = output.replace(heading, full => full + communityLink(category));
+    }
   }
   const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
   return output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse);

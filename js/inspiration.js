@@ -14,6 +14,15 @@
   const savedCheckbox = find("[data-save-code]");
   const copyStatus = find("[data-copy-status]");
   const feed = find("[data-feed]");
+  const filter = find("[data-inspiration-filter]");
+  const categories = new Set(Array.from(filter.options, option => option.value).filter(value => value !== "all"));
+  const itemCategories = item => {
+    const known = Array.isArray(item.categories) ? item.categories.filter(category => categories.has(category)) : [];
+    return known.length ? known : ["other"];
+  };
+  const requestedCategory = new URL(location.href).searchParams.get("category");
+  filter.value = categories.has(requestedCategory) ? requestedCategory : "all";
+  let loadedItems = null;
   const status = find("[data-inspiration-status]");
   const templates = new Map(Array.from(page.querySelectorAll("template[data-idea-message]"),
     template => [template.dataset.ideaMessage, template]));
@@ -51,6 +60,14 @@
     body.className = "inspiration-text";
     body.textContent = item.body;
     node.append(label,title,alias);
+    const tags = document.createElement("ul");
+    tags.className = "inspiration-categories";
+    for (const category of itemCategories(item)) {
+      const tag = document.createElement("li");
+      show(tag,"category-"+category);
+      tags.append(tag);
+    }
+    node.append(tags);
     if (item.body) node.append(body);
     if (item.relation) {
       const relation = document.createElement("p");
@@ -90,15 +107,31 @@
     return node;
   }
 
+  function renderFeed() {
+    const visible = filter.value === "all" ? loadedItems :
+      loadedItems.filter(item => itemCategories(item).includes(filter.value));
+    feed.replaceChildren(...visible.map(item => article(item,true)));
+    show(find("[data-feed-status]"), visible.length ? "" : filter.value === "all" ? "empty" : "empty-category");
+  }
+
+  filter.addEventListener("change", () => {
+    const url = new URL(location.href);
+    if (filter.value === "all") url.searchParams.delete("category");
+    else url.searchParams.set("category",filter.value);
+    history.replaceState(history.state,"",url);
+    if (loadedItems) renderFeed();
+  });
+
   async function refresh() {
     const version = ++refreshVersion;
     show(find("[data-feed-status]"), "loading");
+    loadedItems = null;
     feed.replaceChildren();
     try {
       const {items} = await request();
       if (version !== refreshVersion) return;
-      feed.replaceChildren(...items.map(item => article(item,true)));
-      show(find("[data-feed-status]"), items.length ? "" : "empty");
+      loadedItems = items;
+      renderFeed();
     } catch {
       if (version === refreshVersion) show(find("[data-feed-status]"), "unavailable");
     }
@@ -308,5 +341,6 @@
   ui.hidden = false;
   shortcut.hidden = false;
   openSharedDraft();
+  if (location.hash === "#public-shares") find("#public-shares").scrollIntoView({behavior:"instant"});
   refresh();
 })();
