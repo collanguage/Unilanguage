@@ -988,9 +988,9 @@ async function verifyHomeIntroduction(browser, base) {
                 assert.equal(await participation.getByRole("article").count(), 4);
                 assert.equal(await participation.locator("form, input, button, [contenteditable]").count(), 0);
                 const notices = {
-                    en: /Send a contribution for private editorial review/,
-                    "zh-Hans": /在线投稿会先交给编辑私下审核/,
-                    fr: /Envoyez une contribution pour examen éditorial privé/,
+                    en: /Formal research submissions and editorial suggestions go to private review first/,
+                    "zh-Hans": /正式研究投稿和编辑建议先交由编辑私下审核/,
+                    fr: /Les recherches et les suggestions éditoriales passent d’abord par un examen privé/,
                 };
                 for (const lang of languages) {
                     await participation.getByText(notices[lang]).waitFor();
@@ -1110,8 +1110,8 @@ async function verifyHomeIntroduction(browser, base) {
         await fallback.locator(".home-site-directory").getByText(/本站目前没有独立的人工智能工具/).waitFor();
         assert.equal(await fallback.locator(".home-site-directory").getByRole("link", {name: /AI tools|人工智能工具/}).count(), 0);
         const participation = fallback.locator(".home-participation");
-        await participation.getByText(/Send a contribution for private editorial review/).waitFor();
-        await participation.getByText(/在线投稿会先交给编辑私下审核/).waitFor();
+        await participation.getByText(/Formal research submissions and editorial suggestions go to private review first/).waitFor();
+        await participation.getByText(/正式研究投稿和编辑建议先交由编辑私下审核/).waitFor();
         assert.equal(await fallback.locator(".home-browse-guide").getByRole("link").count(), 3);
         assert.deepEqual(await fallback.locator(".home-introduction > div:visible").evaluateAll(panels =>
             panels.map(panel => panel.lang)), ["en", "zh-Hans"]);

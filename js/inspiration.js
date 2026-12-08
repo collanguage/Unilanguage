@@ -10,6 +10,9 @@
   const withdrawal = find("[data-withdraw]");
   const reportForm = find("[data-report]");
   const credentialResult = find("[data-credential-result]");
+  const credentialOutput = find("[data-credential-output]");
+  const savedCheckbox = find("[data-save-code]");
+  const copyStatus = find("[data-copy-status]");
   const feed = find("[data-feed]");
   const status = find("[data-inspiration-status]");
   const templates = new Map(Array.from(page.querySelectorAll("template[data-idea-message]"),
@@ -105,8 +108,10 @@
     draftApproval = null;
     previewForm.hidden = true;
     previewForm.reset();
-    find("[data-credential-output]").value = "";
+    credentialOutput.value = "";
     credentialResult.open = false;
+    savedCheckbox.hidden = true;
+    show(copyStatus,"");
     credentialResult.hidden = true;
   }
 
@@ -175,7 +180,8 @@
     }
     draftApproval = {...fields,...authorization,proof};
     credentialResult.hidden = Boolean(existing);
-    if (!existing) find("[data-credential-output]").value = item.id + "." + draftKey.credential;
+    savedCheckbox.hidden = Boolean(existing);
+    if (!existing) credentialOutput.value = item.id + "." + draftKey.credential;
     find("[data-preview-content]").replaceChildren(article(item));
     show(find("[data-preview-screening]"),held ? "preview-held" : "");
     show(previewForm.querySelector('button[type="submit"]'),held ? "review-button" : "publish-button");
@@ -231,7 +237,7 @@
     if (!owner) throw new Error("credential");
     await request({action:"withdraw", ...owner});
     resetDraft();
-    find("[data-credential-output]").value = "";
+    credentialOutput.value = "";
     credentialResult.hidden = true;
     show(status,"withdrawn");
     status.focus();
@@ -258,9 +264,22 @@
     reportForm.hidden = true;
     find('[data-command="refresh"]').focus();
   });
+  find('[data-command="copy-code"]').addEventListener("click", async () => {
+    const code = credentialOutput.value;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      if (credentialOutput.value === code) show(copyStatus,"code-copied");
+    } catch {
+      if (credentialOutput.value !== code) return;
+      credentialOutput.focus();
+      credentialOutput.select();
+      show(copyStatus,"copy-manually");
+    }
+  });
   find('[data-command="refresh"]').addEventListener("click", refresh);
   window.addEventListener("pagehide", () => {
-    find("[data-credential-output]").value = "";
+    credentialOutput.value = "";
     credentialResult.hidden = true;
     manager.reset();
     resetDraft();
@@ -268,15 +287,26 @@
   window.addEventListener("pageshow", event => { if (event.persisted) refresh(); });
   function openSharedDraft() {
     if (!["#share-idea", "#share-art"].includes(location.hash)) return;
-    find("#share-idea").open = true;
+    const composer = find("#share-idea");
+    composer.open = true;
     if (location.hash === "#share-art" && !owner) {
       invalidate();
       draft.elements.kind.value = "art";
       updateShareFields();
     }
+    composer.scrollIntoView({block:"start",behavior:"instant"});
   }
   window.addEventListener("hashchange", openSharedDraft);
+  const shortcut = find("[data-share-shortcut]");
+  shortcut.querySelector("a").addEventListener("click", event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    if (location.hash !== "#share-idea") history.pushState(history.state,"","#share-idea");
+    openSharedDraft();
+    find("#share-idea > summary").focus({preventScroll:true});
+  });
   ui.hidden = false;
+  shortcut.hidden = false;
   openSharedDraft();
   refresh();
 })();

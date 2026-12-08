@@ -33,12 +33,17 @@ async function check() {
   await new Promise((resolve,reject) => server.once("error",reject).listen(port,"127.0.0.1",resolve));
   try {
     browser = await chromium.launch({executablePath:process.env.CHROMIUM || "/usr/bin/chromium"});
-    const page = await browser.newPage();
+    const page = await browser.newPage({hasTouch:true});
+    await page.context().grantPermissions(["clipboard-read","clipboard-write"],{origin});
     const screenshot = async (target,name) => {
       if (process.env.INSPIRATION_PREVIEW_DIR) {
         await target.screenshot({type:"jpeg",quality:65,path:path.join(process.env.INSPIRATION_PREVIEW_DIR,name+".jpg")});
       }
     };
+    // Presentation checks do not consume the loopback quota needed by the write flow below.
+    const presentationFeed = route => route.request().method() === "GET" ?
+      route.fulfill({json:{items:[]}}) : route.continue();
+    await page.route("**/api/inspiration",presentationFeed);
     const headings = {"zh-Hans":"灵感广场",en:"Inspiration Square",fr:"Place des idées",
       bilingual:"Inspiration Square · 灵感广场","zh-Hant":"靈感廣場"};
     for (const theme of ["navy","light","warm","abstract","black"]) {
@@ -60,23 +65,51 @@ async function check() {
     }
 
     await page.setViewportSize({width:390,height:844});
+    const notices = {en:/Formal research submissions and editorial suggestions go to private review first/,
+      "zh-Hans":/正式研究投稿和编辑建议先交由编辑私下审核/,"zh-Hant":/正式研究投稿和編輯建議先交由編輯私下審覈/,
+      fr:/Les recherches et les suggestions éditoriales passent d’abord par un examen privé/,
+      bilingual:/正式研究投稿和编辑建议先交由编辑私下审核/};
+    for (const [mode,notice] of Object.entries(notices)) {
+      await page.goto(origin+"/?ui="+mode+"&theme=black");
+      await page.locator(".home-participation-status").getByText(notice).waitFor();
+      const nav = page.locator(".reader-navigation").locator('a[href*="inspiration.html"]');
+      await nav.tap();
+      const shortcut = page.locator("[data-share-shortcut] a");
+      await shortcut.waitFor();
+      assert.ok((await shortcut.boundingBox()).y < (await page.locator("#inspiration-rules-title").boundingBox()).y);
+      assert.equal(await page.locator("#share-idea").getAttribute("open"),null);
+      await shortcut.press("Enter");
+      await page.waitForURL("**#share-idea");
+      assert.ok((await page.locator("#share-idea").boundingBox()).y < 100);
+      assert.ok(await page.locator("#share-idea > summary").evaluate(node=>node===document.activeElement));
+    }
+    await page.unroute("**/api/inspiration",presentationFeed);
     await page.goto(origin+"/index.html?ui=zh-Hans&theme=black");
+    await screenshot(page.locator(".home-participation-status"),"participation-paths-zh-mobile");
     const entry = page.locator(".home-participation").getByRole("link",{name:"查看灵感广场",exact:true});
-    await entry.click();
+    await screenshot(entry,"visitor-entry-zh-mobile");
+    await entry.tap();
     await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-idea");
     const share = page.locator("#share-idea");
     assert.equal(await share.getAttribute("open"),"");
+    assert.ok((await share.boundingBox()).y < 100);
     assert.ok(await share.evaluate(element =>
       Boolean(element.compareDocumentPosition(document.querySelector("[data-feed]")) & Node.DOCUMENT_POSITION_FOLLOWING)));
     await page.locator('[data-draft] [name="alias"]').waitFor();
     await page.goto(origin+"/inspiration.html?ui=zh-Hans&theme=black");
     await page.getByRole("heading",{name:fixture.title,exact:true}).waitFor();
     await page.getByText("本地演示 · 虚构示例",{exact:true}).waitFor();
+    if (process.env.INSPIRATION_PREVIEW_DIR) {
+      await page.locator(".inspiration-page").evaluate(node=>node.scrollIntoView({behavior:"instant"}));
+      await screenshot(page,"square-start-zh-mobile");
+    }
     await page.goto(origin+"/recommend-art.html?ui=zh-Hans&theme=black");
     await page.getByRole("link",{name:"在灵感广场公开分享音乐或画作链接"}).press("Enter");
     await page.waitForURL("**/inspiration.html?ui=zh-Hans&theme=black#share-art");
     const draft = page.locator("[data-draft]");
     assert.equal(await draft.locator('[name="kind"]').inputValue(),"art");
+    assert.ok((await page.locator("#share-idea").boundingBox()).y < 100);
+    await screenshot(draft.locator("[data-work-relation]"),"visitor-art-relation-zh-mobile");
     await draft.locator('[name="kind"]').selectOption("music");
     await draft.locator('[name="title"]').fill("虚构示例：天空的节奏");
     await draft.locator('[name="link"]').fill("https://example.com/music");
@@ -90,11 +123,16 @@ async function check() {
     const workPreview = page.locator("[data-preview]");
     await workPreview.getByText("匿名访客",{exact:true}).waitFor();
     assert.equal(await workPreview.locator("[data-credential-output]").isVisible(),false);
+    assert.equal(await workPreview.locator('[name="saved"]').isVisible(),true);
     assert.equal(await page.locator("[data-feed] a").count(),0);
     await workPreview.getByText(description,{exact:true}).waitFor();
     await screenshot(workPreview,"space-share-consent-zh-mobile");
     await workPreview.locator("[data-credential-result] summary").press("Enter");
     const workCode = await workPreview.locator("[data-credential-output]").inputValue();
+    await workPreview.getByRole("button",{name:"复制私有凭据",exact:true}).tap();
+    await workPreview.getByText(/已复制。/).waitFor();
+    assert.equal(await page.evaluate(async code => await navigator.clipboard.readText() === code,workCode),true);
+    await page.evaluate(() => navigator.clipboard.writeText(""));
     await workPreview.locator('[name="saved"]').press("Space");
     await workPreview.locator('[name="confirmed"]').press("Space");
     await workPreview.getByRole("button",{name:"确认公开",exact:true}).press("Enter");
@@ -110,8 +148,13 @@ async function check() {
     assert.ok(!(await viewer.locator("[data-feed]").innerText()).includes(workCode));
     await workCard.getByText(description,{exact:true}).waitFor();
     await screenshot(workCard,"space-share-card-zh-mobile");
+    const manage = viewer.locator("[data-manage]").locator("..");
+    assert.ok(await manage.evaluate(element => Boolean(element.compareDocumentPosition(
+      document.querySelector("[data-feed]")) & Node.DOCUMENT_POSITION_FOLLOWING)));
+    await screenshot(manage,"visitor-management-zh-mobile");
     await workCard.getByRole("button",{name:"举报此灵感"}).press("Enter");
-    await viewer.locator("[data-report]").waitFor();
+    await viewer.getByRole("textbox",{name:"原因（请勿提供个人信息）"}).waitFor();
+    await screenshot(viewer.locator("[data-report]"),"visitor-report-zh-mobile");
 
     await page.locator("summary").filter({hasText:"修改或撤回"}).press("Enter");
     await page.locator("[data-manage] input").fill(workCode);
@@ -244,6 +287,7 @@ async function check() {
     await fallback.goto(origin+"/inspiration.html");
     await fallback.getByText("浏览或使用共享广场需要 JavaScript。",{exact:true}).waitFor();
     assert.equal(await fallback.locator("[data-inspiration-ui]").isVisible(),false);
+    assert.equal(await fallback.locator("[data-share-shortcut]").isVisible(),false);
     await fallback.locator('.inspiration-page a[href="research-contribute.html"]').press("Enter");
     await fallback.locator('form[name="community-research"]').waitFor();
     await fallback.close();

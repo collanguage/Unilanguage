@@ -29,6 +29,8 @@ export function renderInspiration(localized, escapeHtml) {
     conflict: ["The share or service state changed. Preview again, or reload the share before editing.", "分享或服务状态已变化。请重新预览，或重新加载分享后再编辑。", "Le partage ou l’état du service a changé. Relancez l’aperçu ou rechargez le partage avant de le modifier."],
     duplicate: ["A matching idea or report already exists.", "已存在相同灵感或举报。", "Une idée ou un signalement identique existe déjà."],
     limit: ["A usage limit was reached. Try again later.", "已达到使用上限，请稍后再试。", "Une limite d’utilisation est atteinte. Réessayez plus tard."],
+    "code-copied": ["Copied. Keep the code somewhere private.", "已复制。请保存在只有你能访问的地方。", "Code copié. Conservez-le dans un endroit privé."],
+    "copy-manually": ["Copy the selected code manually.", "请手动复制已选中的凭据。", "Copiez manuellement le code sélectionné."],
     "save-code": ["Save your private editing code and check the saved-code box before continuing.",
       "请保存私有编辑凭据，并勾选「我已保存私有编辑凭据」后继续。",
       "Conservez votre code privé et cochez la case correspondante avant de continuer."],
@@ -41,6 +43,7 @@ export function renderInspiration(localized, escapeHtml) {
     <p>${t("Share a short idea or a link to music or visual art. Leave the pseudonym blank to appear as an anonymous visitor. Public shares are unverified and kept separate from research submissions and the Dictionary.",
       "分享简短想法，或分享音乐、画作链接。化名留空时显示为匿名访客。公开内容属于未验证的用户分享，独立于研究投稿和词典。",
       "Partagez une idée courte ou un lien vers une musique ou une œuvre visuelle. Sans pseudonyme, votre partage apparaît sous le nom Visiteur anonyme. Les partages publics restent non vérifiés et séparés des recherches soumises et du dictionnaire.")}</p>
+    <p data-share-shortcut hidden><a class="btn" href="#share-idea">${t("Start a share", "开始分享灵感", "Commencer un partage")}</a></p>
     <p>${t("Anyone can see a published share. Do not include private information or links with secret access codes. The square does not load linked media. Opening a work link takes you to another site.",
       "任何人都能看到公开分享。请勿提供私人信息或带秘密访问码的链接。广场不会自动加载外部媒体，打开作品链接将前往其他网站。",
       "Tout le monde peut voir un partage publié. Évitez les informations privées et les liens contenant un code d’accès secret. La Place ne charge pas les médias externes. Ouvrir un lien vous conduit sur un autre site.")}</p>
@@ -100,18 +103,17 @@ export function renderInspiration(localized, escapeHtml) {
               "请私下保存。即使没有收到发布确认，也可凭它修改或撤回。本站无法找回凭据。",
               "Gardez-le privé. Il permet de modifier ou retirer l’idée même si la confirmation se perd. Le site ne peut pas récupérer ce code.")}</p>
             <label>${t("Private editing code", "私有编辑凭据", "Code de modification privé")}<input data-credential-output spellcheck="false" readonly autocomplete="off"></label>
-            <label class="contribution-consent"><input name="saved" type="checkbox">
-              ${t("I saved the private code.", "我已保存私有编辑凭据。", "J’ai conservé le code privé.")}</label>
+            <button type="button" data-command="copy-code">${t("Copy private code", "复制私有凭据", "Copier le code privé")}</button>
+            <p data-copy-status role="status"></p>
           </details>
+          <label class="contribution-consent" data-save-code hidden><input name="saved" type="checkbox">
+            ${t("I saved the private code.", "我已保存私有编辑凭据。", "J’ai conservé le code privé.")}</label>
           <label class="contribution-consent"><input name="confirmed" type="checkbox" required>
             ${t("I explicitly agree to make this previewed content, attribution, work link and explanation where provided public.", "我明确同意公开预览中所示的内容、署名、所填作品链接及关联说明。", "J’autorise explicitement la publication du contenu, de la signature, du lien éventuel et de son explication affichés dans cet aperçu.")}</label>
           <button type="submit">${t("Confirm publication", "确认公开", "Confirmer la publication")}</button>
         </form>
       </details>
-      <h2>${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
-      <button type="button" data-command="refresh">${t("Refresh list", "刷新列表", "Actualiser la liste")}</button>
-      <div data-feed-status role="status"></div>
-      <div data-feed class="inspiration-feed"></div>
+      <p data-inspiration-status role="status" aria-atomic="true" tabindex="-1"></p>
       <details>
         <summary>${t("Edit or withdraw", "修改或撤回", "Modifier ou retirer")}</summary>
         <form method="post" data-manage>
@@ -124,15 +126,17 @@ export function renderInspiration(localized, escapeHtml) {
           <button type="submit">${t("Withdraw this idea", "撤回此灵感", "Retirer cette idée")}</button>
         </form>
       </details>
+      <h2>${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
+      <button type="button" data-command="refresh">${t("Refresh list", "刷新列表", "Actualiser la liste")}</button>
+      <div data-feed-status role="status"></div>
+      <div data-feed class="inspiration-feed"></div>
       <form method="post" data-report hidden>
         <h3 tabindex="-1">${t("Private report", "私下举报", "Signalement privé")}</h3>
-        <label>${t("Reason (do not include personal information)", "原因（请勿提供个人信息）", "Motif (sans données personnelles)")}</label>
-        <textarea name="reason" required maxlength="240" rows="3"
-          aria-label="Report reason" data-reader-aria-en="Report reason" data-reader-aria-zh="举报原因" data-reader-aria-fr="Motif du signalement"></textarea>
+        <label for="inspiration-report-reason">${t("Reason (do not include personal information)", "原因（请勿提供个人信息）", "Motif (sans données personnelles)")}</label>
+        <textarea id="inspiration-report-reason" name="reason" required maxlength="240" rows="3"></textarea>
         <button type="submit">${t("Send private report", "发送私下举报", "Envoyer le signalement privé")}</button>
         <button type="button" data-command="cancel-report">${t("Cancel report", "取消举报", "Annuler le signalement")}</button>
       </form>
-      <p data-inspiration-status role="status" aria-atomic="true" tabindex="-1"></p>
     </div>
     ${Object.entries(messages).map(([key, phrase]) => `<template data-idea-message="${key}">${t(...phrase)}</template>`).join("")}
   </section>`;

@@ -912,6 +912,10 @@ main[data-reader-layout] pre {
   padding-block: .55rem;
 }
 
+.inspiration-page :is(button, .contribution-consent) {
+  min-block-size: 44px;
+}
+
 .inspiration-feed {
   display: grid;
   gap: 1rem;
