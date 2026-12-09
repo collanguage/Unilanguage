@@ -44,6 +44,72 @@ async function check() {
         await target.screenshot({type:"jpeg",quality:65,path:path.join(process.env.INSPIRATION_PREVIEW_DIR,name+".jpg")});
       }
     };
+    const bookPage = await browser.newPage({viewport:{width:390,height:844}});
+    const community = bookPage.locator("#community-vocabulary");
+    const headingPatterns = {en:/Community vocabulary entries/,"zh-Hans":/社区词条/,"zh-Hant":/社區詞條/,
+      fr:/Entrées de vocabulaire communautaires/,bilingual:/Community vocabulary entries.*社区词条/};
+    for (const [mode,name] of Object.entries(headingPatterns)) {
+      await bookPage.goto(origin+"/book.html?ui="+mode+"#community-vocabulary");
+      await community.getByRole("heading",{name,level:2}).waitFor();
+      for (const width of [320,390]) {
+        await bookPage.setViewportSize({width,height:844});
+        assert.equal(await bookPage.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
+    }
+
+    const temporaryCredential = randomBytes(32).toString("base64url");
+    const sourcePost = {title:"词汇链接验收",kind:"art",link:"https://example.com/word-card",
+      relation:"为航天交流的词汇制作图卡。",keyHash:createHash("sha256").update(temporaryCredential).digest("hex")};
+    const {proof:sourceProof} = service.handle({action:"preview",...sourcePost},"book-fixture");
+    const {item:sourceItem} = service.handle({action:"publish",...sourcePost,confirmed:true,proof:sourceProof},"book-fixture");
+    await bookPage.goto(origin+"/book.html?ui=zh-Hans&theme=black#community-vocabulary");
+    const cards = community.locator("article");
+    const named = cards.filter({hasText:topicFixture.title});
+    const sourced = cards.filter({hasText:sourcePost.title});
+    await named.getByText("星图访客",{exact:true}).waitFor();
+    await named.getByText("未提供来源链接。",{exact:true}).waitFor();
+    await sourced.getByText("匿名访客",{exact:true}).waitFor();
+    assert.equal(await sourced.getByRole("link",{name:"打开来源或作品链接"}).getAttribute("href"),sourcePost.link);
+    await sourced.getByText("用户分享 · 未经验证",{exact:true}).waitFor();
+    assert.equal(await cards.count(),2);
+    if (process.env.INSPIRATION_PREVIEW_DIR) {
+      await community.evaluate(node=>node.scrollIntoView({behavior:"instant"}));
+      await screenshot(bookPage,"book-community-zh-mobile");
+    }
+
+    await bookPage.locator("#book-query").fill("sky");
+    await bookPage.locator("#book-results button").first().waitFor();
+    await bookPage.locator("#book-comparison details summary").first().waitFor();
+    await bookPage.locator("#book-query").fill("词汇链接验收");
+    assert.equal(await bookPage.locator("#book-results button").count(),0);
+    service.handle({action:"withdraw",id:sourceItem.id,credential:temporaryCredential,version:1},"book-fixture");
+    const refreshBook = community.getByRole("button",{name:"刷新社区词条"});
+    await refreshBook.click();
+    await named.waitFor();
+    assert.equal(await cards.count(),1);
+
+    const blocked = route => route.fulfill({status:503,json:{code:"disabled"}});
+    await bookPage.route("**/api/inspiration",blocked);
+    await refreshBook.click();
+    await community.getByText(/暂时无法加载社区词条/).waitFor();
+    assert.equal(await cards.count(),0);
+    await bookPage.unroute("**/api/inspiration",blocked);
+    const synthetic = route => route.fulfill({json:{items:[
+      {title:"<img src=x>",categories:["vocabulary"],link:"javascript:alert(1)"},
+      {title:"旧版未分类分享"},
+    ]}});
+    await bookPage.route("**/api/inspiration",synthetic);
+    await refreshBook.click();
+    await community.getByText("提供的链接不可用。",{exact:true}).waitFor();
+    assert.equal(await cards.count(),1);
+    assert.equal(await cards.locator("img, a").count(),0);
+    await bookPage.close();
+    const bookFallback = await browser.newPage({javaScriptEnabled:false});
+    await bookFallback.goto(origin+"/book.html?ui=zh-Hans");
+    const fallbackRegion = bookFallback.locator("#community-vocabulary");
+    await fallbackRegion.getByText(/此处需要 JavaScript/).waitFor();
+    assert.match(await fallbackRegion.locator("a").getAttribute("href"),/category=vocabulary/);
+    await bookFallback.close();
     // Presentation checks do not consume the loopback quota needed by the write flow below.
     const presentationFeed = route => route.request().method() === "GET" ?
       route.fulfill({json:{items:[]}}) : route.continue();

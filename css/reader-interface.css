@@ -952,3 +952,26 @@ main[data-reader-layout] pre {
 .inspiration-page .card {
   overflow-wrap: anywhere;
 }
+
+.book-community-items {
+  display: grid;
+  gap: 1rem;
+  overflow-wrap: anywhere;
+}
+
+#community-vocabulary [data-book-community-refresh] {
+  min-height: 44px;
+  max-width: 100%;
+}
+
+.book-community-items .card {
+  display: grid;
+  gap: .6rem;
+  min-height: 0;
+  padding: 1rem;
+  text-align: start;
+}
+
+.book-community-items .card :is(p, h3) {
+  margin: 0;
+}
