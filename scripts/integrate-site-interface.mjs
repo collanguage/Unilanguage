@@ -1,3 +1,4 @@
+import { renderBookCommunity } from "./reader-book-community.mjs";
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
 import { inspirationCategoryLink, inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
@@ -669,6 +670,11 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   }
   const communityLink = category => inspirationCategoryLink(category,
     (en, zh, fr) => bilingual(en, zh, escapeHtml, fr));
+  if (name === "book.html") {
+    output = output.replace("</head>", '<script defer src="js/book-community.js"></script>\n</head>')
+      .replace('<section class="panel book-section" aria-labelledby="learning-title">', learning =>
+        renderBookCommunity((en,zh,fr) => bilingual(en,zh,escapeHtml,fr)) + learning);
+  }
   if (["book.html", "art-associations.html"].includes(name)) {
     output = output.replace(/<\/h1>/i, headingEnd =>
       headingEnd + communityLink(name === "book.html" ? "vocabulary" : "music"));
