@@ -2,6 +2,8 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
 import { isIP } from "node:net";
 import { closeSync, existsSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 
+import { inspirationCategories } from "./inspiration-categories.mjs";
+
 export const limits = Object.freeze({ title: 80, body: 1200, alias: 32, link:1500, relation:240, report: 240, records: 200,
   dailyWrites: 120, dailyActorWrites: 10, reports: 12, requestBytes: 8192 });
 const idPattern = /^[0-9a-f]{24}$/;
@@ -15,7 +17,8 @@ export function newInspirationState(key = secret()) {
 }
 const date = time => new Date(time).toISOString();
 const publicItem = ({id, title, body, alias, kind = "text", link = "", relation = "", version, createdAt, updatedAt}) =>
-  ({id, title, body, alias, kind, link, relation, version, createdAt, updatedAt});
+  ({id, title, body, alias, kind, link, relation, version, createdAt, updatedAt,
+    categories:inspirationCategories({kind,title,body,relation})});
 const fail = (status, code) => { throw Object.assign(new Error(code), {status, code}); };
 const text = (value, max) => {
   if (typeof value !== "string" || !value.trim() || value.length > max ||
@@ -163,7 +166,7 @@ export function inspirationService(store, {enabled = false, now = Date.now} = {}
     // for rate limits and reports, but can change between preview and consent.
     const signed = stamp => createHmac("sha256", state.key)
       .update(JSON.stringify(["inspiration-preview-v2",stamp,item?.version,keyHash,preview])).digest("base64url");
-    if (input.action === "preview") return {item:preview, held, proof:time + "." + signed(time)};
+    if (input.action === "preview") return {item:{...preview,categories:inspirationCategories(preview)}, held, proof:time + "." + signed(time)};
     if (input.confirmed !== true || typeof input.proof !== "string") fail(400, "confirm");
     const [stamp, signature, extra] = input.proof.split(".");
     const created = Number(stamp);

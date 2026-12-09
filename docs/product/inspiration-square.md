@@ -20,6 +20,10 @@ The square accepts plain text about language in space and HTTP(S) links to music
 
 Links are parsed and normalized server-side. Credentials in URLs, literal IP addresses, local names and non-default ports are rejected. No server fetch, redirect check, content verification or embedded media is used. Opening the externally hosted work is a reader action. Links can change after publication. Matching normalized links, ignoring fragments, are treated as duplicates within the retained store.
 
+## Community topics
+
+Public shares receive topic labels from their share type and explicit terms in the title, body or connection. Vocabulary, symbols, music and writing design can overlap. Other ideas is the fallback. Labels are calculated on read and after edits, so older shares need no migration. Labels organize the community list. Research records and formal publication workflows stay separate.
+
 ## Controls and moderation
 
 A ten-minute signed preview binds the exact text, work type, link and connection, pseudonym, credential hash and current edit version. The proof remains valid when the client IP changes during confirmation. Client IP still applies to rate limits and reports. Publish requires explicit consent. The browser generates a high-entropy editing code and shows it privately before confirmation. To create an idea it sends only the hash. After saving the code, you can use it to load, edit or withdraw an idea even if the confirmation response never arrives. A lost code cannot be recovered by the site. Recheck the list or load the idea with the saved code before retrying an ambiguous publish response. The same creation proof cannot make a second record. An edit retains the original pseudonym. Withdrawn text and links are erased from the current store and no longer appears in listings. Private backups and copies others made before withdrawal remain outside the public list.

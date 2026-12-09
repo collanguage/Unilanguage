@@ -1,11 +1,32 @@
+const categoryLabels = {
+  all: ["All topics", "全部主题", "Tous les thèmes"],
+  vocabulary: ["Vocabulary", "词汇", "Vocabulaire"],
+  symbols: ["Symbols", "符号", "Symboles"],
+  music: ["Music", "音乐", "Musique"],
+  "writing-design": ["Writing design", "文字设计", "Conception de l’écriture"],
+  other: ["Other ideas", "其他灵感", "Autres idées"],
+};
+
+export function inspirationCategoryLink(category, copy) {
+  const label = {
+    vocabulary: ["Community vocabulary shares", "查看社区分享：词汇", "Voir les partages de la communauté sur le vocabulaire"],
+    symbols: ["Community symbol shares", "查看社区分享：符号", "Voir les partages de la communauté sur les symboles"],
+    music: ["Community music shares", "查看社区分享：音乐", "Voir les partages musicaux de la communauté"],
+    "writing-design": ["Community writing-design shares", "查看社区分享：文字设计", "Voir les partages sur la conception de l’écriture"],
+  }[category];
+  return `<p class="community-share-link"><a href="inspiration.html?category=${category}#public-shares">${copy(...label)}</a></p>`;
+}
+
 export const inspirationTitle = ["Inspiration Square", "灵感广场", "Place des idées"];
 
 export function renderInspiration(localized, escapeHtml) {
   const t = (en, zh, fr) => localized(en, zh, escapeHtml, fr);
   const messages = {
     loading: ["Loading…", "正在加载…", "Chargement…"],
+    "empty-category": ["No public shares in this topic yet.", "这个主题暂无公开分享。", "Aucun partage public dans ce thème pour le moment."],
+    ...Object.fromEntries(Object.entries(categoryLabels).map(([key, label]) => ["category-"+key,label])),
     empty: ["No public ideas yet.", "暂无公开灵感。", "Aucune idée publique pour le moment."],
-    label: ["User share · Unverified", "用户分享 · 未验证", "Partage utilisateur · Non vérifié"],
+    label: ["User share · Unverified", "用户分享 · 未经验证", "Partage utilisateur · Non vérifié"],
     preview: ["Review the content, attribution and any link below, then confirm publication.", "请预览下方的内容、署名及所填链接，再确认公开。", "Vérifiez le contenu, la signature et le lien éventuel, puis confirmez la publication."],
     published: ["Your idea is public.", "你的灵感已公开。", "Votre idée est publique."],
     held: ["Your idea is held for review. It is not public.", "你的灵感已转入待检查，当前未公开。", "Votre idée est en attente d’examen et reste privée."],
@@ -126,7 +147,15 @@ export function renderInspiration(localized, escapeHtml) {
           <button type="submit">${t("Withdraw this idea", "撤回此灵感", "Retirer cette idée")}</button>
         </form>
       </details>
-      <h2>${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
+      <h2 id="public-shares">${t("Public ideas", "公开灵感", "Idées publiques")}</h2>
+      <p>${t("Topic labels are assigned from the share type and matching terms. A share may have several labels. These labels help you browse community posts.",
+        "主题标签按分享类型和匹配到的词语自动添加。一条分享可有多个标签，便于浏览社区内容。",
+        "Les thèmes sont attribués selon le type de partage et les termes repérés. Chaque partage peut avoir plusieurs thèmes pour faciliter la navigation.")}</p>
+      <label class="inspiration-filter">${t("Filter public shares by topic", "按主题筛选公开分享", "Filtrer les partages publics par thème")}
+        <select data-inspiration-filter>
+          ${Object.entries(categoryLabels).map(([key, [en,zh,fr]]) => `<option value="${key}" data-reader-en="${escapeHtml(en)}" data-reader-zh="${escapeHtml(zh)}" data-reader-fr="${escapeHtml(fr)}">${escapeHtml(en+" · "+zh)}</option>`).join("")}
+        </select>
+      </label>
       <button type="button" data-command="refresh">${t("Refresh list", "刷新列表", "Actualiser la liste")}</button>
       <div data-feed-status role="status"></div>
       <div data-feed class="inspiration-feed"></div>

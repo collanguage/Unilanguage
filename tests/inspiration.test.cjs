@@ -383,6 +383,25 @@ test("Published production bootstraps once and reuses private Blob state across 
   assert.deepEqual(await (await active(new Request(url),context)).json(),{items:[]});
 });
 
+test("Community categories follow type and explicit topics across legacy reads and edits", async t => {
+  const {store,run,preview,publish} = await fixture(t);
+  const first = publish({title:"词汇与符号",body:"为航天消息设计字体。",alias:"星图作者"});
+  assert.deepEqual(first.item.categories,["vocabulary","symbols","writing-design"]);
+  const sound = publish({kind:"music",link:"https://example.com/sound",relation:"用节奏表示问候。"});
+  assert.deepEqual(sound.item.categories,["music"]);
+  const general = publish({title:"An idea",body:"I wonder how this would work.",alias:""});
+  assert.deepEqual(general.item.categories,["other"]);
+  const state = store.load();
+  assert.equal("categories" in state.entries[0],false);
+  assert.deepEqual(run({action:"list"}).items.find(entry=>entry.id===first.item.id).categories,first.item.categories);
+  const edit = {title:"Nouveau lexique",body:"Pour un message.",id:first.item.id,credential:first.credential,version:1};
+  const result = run({...edit,action:"publish",proof:preview(edit),confirmed:true});
+  assert.deepEqual(result.item.categories,["vocabulary"]);
+  assert.equal(result.item.alias,"星图作者");
+  run({action:"withdraw",id:edit.id,credential:edit.credential,version:2});
+  assert.ok(!run({action:"list"}).items.some(entry=>entry.id===edit.id));
+});
+
 test("Inspiration lists every bounded public record", async t => {
   const {store,run,limits} = await fixture(t);
   const state = store.load();
