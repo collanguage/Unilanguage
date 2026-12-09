@@ -1396,6 +1396,62 @@ async function verifySpaceLanguageNavigation(browser, base) {
     console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
 }
 
+async function verifyYiPreparation(browser, base) {
+  for (const [mode, width] of [["bilingual", 320], ["en", 1280], ["zh-Hans", 390], ["zh-Hant", 390], ["fr", 320]]) {
+    const page = await browser.newPage({ viewport: { width, height: 844 } });
+    try {
+      await page.goto(base + "/?ui=" + mode);
+      await page.locator('html[data-reader-language="' + mode + '"]').waitFor({ state: "attached" });
+      const preferences = page.locator(".reader-navigation-preferences");
+      assert.equal(await preferences.locator("button[data-reader-language]").count(), 5);
+      const link = preferences.locator(".reader-yi-preparation-link a");
+      if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文（准备中）");
+      const font = page.waitForResponse(response => response.url() === base + "/fonts/yi-heritage-samples.woff2" && response.ok());
+      await link.focus();
+      await page.keyboard.press("Enter");
+      await page.waitForURL("**/yi-preparation.html?ui=" + mode);
+      await font;
+      const prep = page.locator(".yi-preparation");
+      await prep.getByRole("heading", { level: 1 }).waitFor();
+      assert.equal(await link.getAttribute("aria-current"), "page");
+      assert.deepEqual(await prep.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
+      assert.equal(await prep.locator('[data-yi-status="untranslated"]').count(), 11);
+      assert.ok(await page.evaluate(async () => {
+        await document.fonts.ready;
+        return [...document.fonts].some(font => font.family === "Yi Heritage Samples" && font.status === "loaded");
+      }));
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      await page.reload();
+      assert.equal(await preferences.locator("button[aria-pressed=true]").getAttribute("data-reader-language"), mode);
+      await page.goto(base + "/dictionary.html?ui=" + mode + "&theme=black#yi-vocabulary-index");
+      const index = page.locator("#yi-vocabulary-index");
+      await index.getByRole("heading", {level:2}).waitFor();
+      assert.equal(await index.locator("[data-index-entry]").count(),0);
+      await index.getByRole("link").press("Enter");
+      await page.waitForURL("**/yi-preparation.html?ui="+mode+"&theme=black#yi-vocabulary-title");
+      await page.locator('html[data-reader-language="'+mode+'"][data-reader-theme="black"]').waitFor({state:"attached"});
+    } finally {
+      await page.close();
+    }
+  }
+
+  const withoutScripts = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  try {
+    await withoutScripts.goto(base);
+    await withoutScripts.getByRole("link", { name: /Yi .*彝文（准备中）/ }).click();
+    const prep = withoutScripts.locator(".yi-preparation");
+    await prep.getByRole("heading", { name: /Yi reader preparation.*彝文阅读准备/ }).waitFor();
+    const queue = prep.locator("details").first();
+    await queue.locator("summary").press("Enter");
+    assert.equal(await queue.evaluate(element => element.open), true);
+    assert.equal(await queue.getByText("阅读导航", { exact: true }).count(), 1);
+    assert.equal(await withoutScripts.locator(".reader-language:visible").count(), 0);
+  } finally {
+    await withoutScripts.close();
+  }
+  console.log("PASS: Yi preparation link, five reader modes, keyboard, local glyph font, pending register and no-script fallback.");
+}
+
 async function verifyYiHeritage(browser, base) {
     const labels = {
         en: "Yi script",
@@ -1661,6 +1717,10 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    if (process.env.YI_ONLY === "1") {
+      await verifyYiPreparation(browser, base);
+      return;
+    }
     if (process.env.ART_ONLY === "1") {
       await verifyArtAssociations(browser, base);
       console.log("Art associations browser checks passed.");
@@ -2520,6 +2580,7 @@ async function run() {
     await verifyFrenchReader(browser, base);
     await verifyReaderAppearance(browser, base);
     await verifyHomeIntroduction(browser, base);
+    await verifyYiPreparation(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);
     await verifyReaderModes(browser, base);

@@ -213,7 +213,10 @@ export function readerCollections(bilingual, escapeHtml) {
     }).join("");
     const candidates = sortVocabulary(visibleCandidates, record => record.source_word, record => record.candidate_id);
     return '<details class="section reader-vocabulary-index" id="vocabulary-index" data-reader-fragment-source><summary>' + text("Browse the generated indexes (A–Z)", "浏览自动汇集的词汇索引（A–Z）") +
-      '</summary>' + alphabetIndex(bilingual, escapeHtml) + '<section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
+      '</summary><section id="yi-vocabulary-index"><h2>' + text("Yi vocabulary in preparation", "彝文词汇准备", "Vocabulaire yi en préparation") + '</h2>' +
+      prose("No verified Yi word forms yet.", "暂无已核实的彝文词形。", "Aucune forme yi vérifiée pour le moment.") +
+      '<p><a href="yi-preparation.html#yi-vocabulary-title">' + text("Open the Yi preparation page", "打开彝文准备页", "Ouvrir la page de préparation du yi") + '</a></p></section>' +
+      alphabetIndex(bilingual, escapeHtml) + '<section id="language-book-index">' + heading(2, "Language Book entries", "语言书词条") +
       '<p>' + link("collanguage.html", "Browse Jinkai Liu’s Vocabulary", "浏览劉金凱词汇") + '</p>' + byState +
       '</section><section id="candidate-index">' + heading(2, "Production candidates", "生产候选") +
       prose("These candidates are unpublished and keep their recorded provenance. They have separate identities from Language Book entries.", "这些候选尚未发表，各自保留记录中的来源。候选身份与语言书词条分开。") +
