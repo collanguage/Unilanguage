@@ -1,4 +1,3 @@
-import { renderYiHub, yiHubLink, yiHubTitle } from "./reader-yi-hub.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
 import { renderYiPreparation, yiPreparationTitle } from "./reader-yi-preparation.mjs";
@@ -464,7 +463,7 @@ function repairArchiveLinks(name, html) {
 
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html, readerStylesheet = "css/reader-interface.css") {
-  if (name === "chinese-choice.html") return html;
+  if (name === "chinese-choice.html" || name === "yi.html") return html;
   if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
@@ -475,12 +474,6 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     html = html.replace("<!-- art associations -->", () => renderArtOverview(artEntries, artCopy, escapeHtml))
       .replace("<title>Art Associations | Unilanguage</title>",
         `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
-  }
-  if (name === "yi.html") {
-    const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
-    const [en,zh,fr] = yiHubTitle.map(title => escapeHtml(title + " | Unilanguage"));
-    html = html.replace("<!-- yi reader hub -->", () => renderYiHub(copy, escapeHtml))
-      .replace("<title>彝文资料 | Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${zh}</title>`);
   }
   if (name === "yunnan-yi.html") {
     const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
@@ -515,8 +508,15 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const base = prefix ? prefix + "/" : "";
   const currentPage = href => href === name ? ' aria-current="page"' :
     name === "space-discussion.html" && href === "space-language.html" ? ' aria-current="true"' : "";
-  const navLink = ([href, en, zh, fr]) =>
-    '<a href="' + base + href + '"' + currentPage(href) + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
+  const navLink = ([href, en, zh, fr], current = currentPage(href)) =>
+    '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
+  const yiEntry = navLink(["yi-preparation.html", "Yi", "彝文", "Yi"], "");
+  const yiRegions = name === "yi-preparation.html" || name === "yunnan-yi.html"
+    ? '<span class="reader-yi-regions" role="group" aria-label="Yi regional resources · 彝文地区资料" ' +
+      'data-reader-aria-en="Yi regional resources" data-reader-aria-zh="彝文地区资料" data-reader-aria-fr="Ressources régionales yi">' +
+      navLink(["yi-preparation.html", "Sichuan", "四川", "Sichuan"]) +
+      navLink(["yunnan-yi.html", "Yunnan", "云南", "Yunnan"]) + '</span>'
+    : "";
   const readingLabel = bilingual("Reading navigation", "阅读导航", escapeHtml, "Navigation de lecture");
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
     '<span id="reader-navigation-label" class="reader-visually-hidden">' +
@@ -525,7 +525,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<p class="reader-navigation-heading" id="reader-reading-label">' + readingLabel + '</p>' +
     '<button type="button" class="reader-navigation-toggle" aria-expanded="false" aria-controls="reader-navigation-links" hidden>' +
     readingLabel + '</button>' +
-    '<div id="reader-navigation-links" class="reader-navigation-links">' + destinations.map(navLink).join("\n") + '</div></div>' +
+    '<div id="reader-navigation-links" class="reader-navigation-links">' + destinations.map(destination => navLink(destination)).join("\n") + '</div></div>' +
     '<div class="reader-navigation-participation" role="group" aria-labelledby="reader-participation-label">' +
     '<p class="reader-navigation-heading" id="reader-participation-label">' +
     bilingual("Participate and create", "参与与创作", escapeHtml, "Participer et créer") + '</p>' +
@@ -533,7 +533,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     bilingual("Contribute", "投稿", escapeHtml, "Contribuer") + '</summary><div class="reader-submission-links">' +
     navLink(["research-contribute.html", "Submit research", "研究投稿", "Soumettre une recherche"]) +
     navLink(["contribute.html", "Suggest words, corrections and more", "新词、纠错等投稿", "Proposer des mots, des corrections ou d’autres contributions"]) +
-    '</div></details>' + participationDestinations.map(navLink).join("\n") + '</div></div>' +
+    '</div></details>' + participationDestinations.map(destination => navLink(destination)).join("\n") + '</div></div>' +
     '<div class="reader-navigation-preferences">' +
     '<span class="reader-language" role="group" aria-labelledby="reader-language-label" hidden>' +
     '<span id="reader-language-label" class="reader-navigation-heading">' +
@@ -542,12 +542,12 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
     '<button type="button" lang="zh-Hans" data-reader-chinese aria-pressed="false">中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '<span class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) + '</span>' +
+    '<span class="reader-yi-preparation-link">' + yiEntry + '</span>' +
     '<span class="reader-chinese-variants" role="group" aria-label="中文" hidden>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体</button>' +
     '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體</button>' +
-    '</span></span><noscript><p class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) +
-    '</p></noscript>' + readerAppearance() + '</div></nav>' +
+    '</span>' + yiRegions + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
+    '</p>' + yiRegions + '</noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
@@ -589,7 +589,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "yi.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));

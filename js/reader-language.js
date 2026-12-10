@@ -368,6 +368,13 @@
     return;
   }
 
+  if (/^\/yi(?:[.]html)?\/?$/.test(location.pathname)) {
+    const target = new URL(location.href);
+    target.pathname = "/yi-preparation.html";
+    location.replace(target.href);
+    return;
+  }
+
   // Mapper links and lookup history share the current reader preference.
   window.UnilanguageInterface = { get language() { return language; }, get themeParameter() { return themeParameter(); }, url: readerUrl, text };
   const initialLanguage = preference();
