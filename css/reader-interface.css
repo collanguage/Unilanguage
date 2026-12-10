@@ -709,7 +709,7 @@ main[data-reader-layout] pre {
   outline-offset: 3px;
 }
 /* Navigation controls are text actions; forms and the app retain their controls. */
-:root body .reader-navigation :is(.reader-language button[data-reader-language], .reader-submission-menu summary, .reader-appearance select) {
+:root body .reader-navigation :is(.reader-language button:is([data-reader-language], [data-reader-chinese]), .reader-submission-menu summary, .reader-appearance select) {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1018,21 +1018,15 @@ main[data-reader-layout] pre {
   min-height: 44px;
 }
 
-.reader-language [data-reader-chinese],
-.reader-chinese-choices a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding-inline: .5rem;
-}
-
-.reader-chinese-choices {
+.reader-chinese-variants:not([hidden]) {
   display: flex;
   flex-wrap: wrap;
-  gap: .75rem;
+  align-items: center;
+  gap: .15rem;
 }
 
-.reader-navigation .reader-chinese-selected {
-  font-weight: 700;
-  text-decoration: underline;
+.reader-navigation .reader-chinese-variants button {
+  min-inline-size: 44px;
+  padding-inline: .35rem;
+  font-size: .875rem;
 }

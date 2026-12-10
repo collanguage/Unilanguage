@@ -464,6 +464,7 @@ function repairArchiveLinks(name, html) {
 
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html, readerStylesheet = "css/reader-interface.css") {
+  if (name === "chinese-choice.html") return html;
   if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
@@ -474,20 +475,6 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     html = html.replace("<!-- art associations -->", () => renderArtOverview(artEntries, artCopy, escapeHtml))
       .replace("<title>Art Associations | Unilanguage</title>",
         `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
-  }
-  if (name === "chinese-choice.html") {
-    const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
-    html = html.replace("<!-- Chinese reading choice -->", () => `<section class="section" aria-labelledby="chinese-choice-title">
-      <h1 id="chinese-choice-title">${copy("Choose Chinese", "选择中文", "Choisir le chinois")}</h1>
-      <p>${copy("Choose a writing variant, then continue reading.", "选择简体或繁体，然后继续阅读。", "Choisissez une variante d’écriture, puis reprenez votre lecture.")}</p>
-      <div class="reader-chinese-choices">
-        <a class="btn" lang="zh-Hans" data-chinese-variant="zh-Hans" href="index.html?ui=zh-Hans">简体中文</a>
-        <a class="btn" lang="zh-Hant" data-chinese-variant="zh-Hant" href="index.html?ui=zh-Hant">繁體中文</a>
-      </div>
-      <p><a href="index.html" data-chinese-return>${copy("Return to reading", "返回阅读", "Reprendre la lecture")}</a></p>
-      <noscript><p>${copy("Without JavaScript, these links open the bilingual homepage. Changing the reading mode requires JavaScript.", "关闭 JavaScript 时，这些链接可打开中英双语首页。应用所选阅读模式需启用 JavaScript。", "Sans JavaScript, ces liens ouvrent l’accueil bilingue. Le changement de mode de lecture nécessite JavaScript.")}</p></noscript>
-    </section>`)
-      .replace("<title>选择中文 | Unilanguage</title>", '<title data-reader-en="Choose Chinese | Unilanguage" data-reader-zh="选择中文 | Unilanguage" data-reader-fr="Choisir le chinois | Unilanguage">选择中文 | Unilanguage</title>');
   }
   if (name === "yi.html") {
     const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
@@ -553,11 +540,13 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     bilingual("Reading language", "阅读语言", escapeHtml, "Langue de lecture") + '</span>' +
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
-    '<a data-reader-chinese href="' + base + 'chinese-choice.html" lang="zh-Hans">中文</a>' +
+    '<button type="button" lang="zh-Hans" data-reader-chinese aria-pressed="false">中文</button>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '<span class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) +
-    '</span></span><noscript><p><a href="' + base + 'chinese-choice.html" lang="zh-Hans">中文</a></p>' +
-    '<p class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) +
+    '<span class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) + '</span>' +
+    '<span class="reader-chinese-variants" role="group" aria-label="中文" hidden>' +
+    '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体</button>' +
+    '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體</button>' +
+    '</span></span><noscript><p class="reader-yi-preparation-link">' + navLink(["yi.html", ...yiHubLink]) +
     '</p></noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
@@ -600,7 +589,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "yi.html", "chinese-choice.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));

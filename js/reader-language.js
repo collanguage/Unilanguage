@@ -1,7 +1,9 @@
 (function () {
   "use strict";
 
-  const buttons = document.querySelectorAll("[data-reader-language]");
+  const buttons = document.querySelectorAll("button[data-reader-language]");
+  const chineseButton = document.querySelector("[data-reader-chinese]");
+  const chineseVariants = document.querySelector(".reader-chinese-variants");
   const picker = document.querySelector(".reader-language");
   const appearance = document.querySelector("[data-reader-theme-picker]");
   const root = document.documentElement;
@@ -112,16 +114,8 @@
     return /^\/chinese-choice(?:[.]html)?\/?$/.test(pathname);
   }
 
-  function updateChineseLink(anchor) {
+  function returnFromLegacyChineseChoice() {
     const current = new URL(location.href);
-    const chooser = new URL("/chinese-choice.html", current);
-    if (anchor.hasAttribute("data-reader-chinese")) {
-      const source = isChineseChoice(current.pathname) ? current.searchParams.get("from") : current.pathname + current.search + current.hash;
-      if (source) chooser.searchParams.set("from", source);
-      anchor.href = readerUrl(chooser.href);
-      anchor.classList.toggle("reader-chinese-selected", language === "zh-Hans" || language === traditionalMode);
-      return;
-    }
     const source = current.searchParams.get("from");
     let target = new URL("/", current);
     if (source?.startsWith("/") && !source.startsWith("//") && !/[\\\x00-\x1f]/.test(source)) {
@@ -131,19 +125,15 @@
         target = candidate;
       }
     }
-    target.searchParams.set("ui",anchor.dataset.chineseVariant || language);
-    const chosenTheme = themeParameter();
-    if (chosenTheme) target.searchParams.set("theme",chosenTheme);
-    else target.searchParams.delete("theme");
-    anchor.href = target.href;
+    const requested = current.searchParams.get("ui");
+    target.searchParams.set("ui", requested === traditionalMode ? traditionalMode : "zh-Hans");
+    const requestedTheme = current.searchParams.get("theme");
+    if (validThemes.has(requestedTheme)) target.searchParams.set("theme", requestedTheme);
+    location.replace(target.href);
   }
 
   function updateLink(anchor) {
     if (anchor.hasAttribute("download")) return;
-    if (anchor.matches("[data-reader-chinese],[data-chinese-variant],[data-chinese-return]")) {
-      updateChineseLink(anchor);
-      return;
-    }
     const href = anchor.getAttribute("href");
     const target = readerUrl(href);
     if (target !== href) anchor.href = target;
@@ -292,6 +282,9 @@
     for (const button of buttons) {
       button.setAttribute("aria-pressed", String(button.dataset.readerLanguage === language));
     }
+    const isChinese = language === "zh-Hans" || language === traditionalMode;
+    if (chineseButton) chineseButton.setAttribute("aria-pressed", String(isChinese));
+    if (chineseVariants) chineseVariants.hidden = !isChinese;
     updateLinks(document);
     document.dispatchEvent(new Event("reader-language-change"));
   }
@@ -320,7 +313,11 @@
         }
       }
       recordUrl();
-      if (changed) apply();
+      if (changed) {
+        const {scrollX, scrollY} = window;
+        apply();
+        if (remember) window.scrollTo({left: scrollX, top: scrollY, behavior: "instant"});
+      }
     };
     if (nextLanguage !== traditionalMode || convertTraditional) {
       commit();
@@ -366,6 +363,11 @@
     toggle.hidden = false;
   }
 
+  if (isChineseChoice(location.pathname)) {
+    returnFromLegacyChineseChoice();
+    return;
+  }
+
   // Mapper links and lookup history share the current reader preference.
   window.UnilanguageInterface = { get language() { return language; }, get themeParameter() { return themeParameter(); }, url: readerUrl, text };
   const initialLanguage = preference();
@@ -388,21 +390,8 @@
   for (const button of buttons) {
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
-  for (const link of document.querySelectorAll("[data-reader-chinese]")) {
-    link.addEventListener("click", () => updateChineseLink(link));
-  }
-  for (const choice of document.querySelectorAll("[data-chinese-variant]")) {
-    choice.addEventListener("click", event => {
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      try { localStorage.setItem(preferenceKey, choice.dataset.chineseVariant); } catch {
-        // The return URL carries the preference.
-      }
-    });
-  }
-  window.addEventListener("hashchange", () => {
-    revealFragment();
-    updateLinks(document);
-  });
+  chineseButton?.addEventListener("click", () => select("zh-Hans"));
+  window.addEventListener("hashchange", revealFragment);
   function restore() {
     revealFragment();
     const restoredLanguage = preference();
