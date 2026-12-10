@@ -91,7 +91,7 @@ export function localizeDictionaryPage(html, bilingual) {
       "Unilanguage 语言书 · 可跨语言比较的语义数据 · 假说独立分级"],
   ];
   for (const [old, en, zh] of paragraphs) out.replace(old, bilingual(en, zh));
-  out.replace(/<noscript>[\s\S]*?<\/noscript>/.exec(html)[0],
+  out.replace(/<noscript><p class="boundary">[\s\S]*?<\/noscript>/.exec(html)[0],
     '<noscript><p class="boundary">' + bilingual("The interactive index requires JavaScript.", "交互式目录需要 JavaScript。") +
     ' <a href="data/language-book.v1.0.json">' + bilingual("Open the original Language Book dataset", "查看语言书原始数据集") +
     '</a></p></noscript>');

@@ -44,6 +44,89 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+async function chooseReaderLanguage(page, mode) {
+    if (mode === "zh-Hans" || mode === "zh-Hant") {
+        await page.locator("[data-reader-chinese]").press("Enter");
+        await page.locator('[data-chinese-variant="' + mode + '"]').press("Enter");
+        await page.locator('html[data-reader-language="' + mode + '"]').waitFor();
+    } else {
+        await page.locator('button[data-reader-language="' + mode + '"]').click();
+    }
+}
+
+// Exercise same-document preference restoration separately from the chooser's page navigation.
+async function restoreChineseFromHistory(page) {
+    await page.evaluate(() => {
+        const url = new URL(location.href);
+        url.searchParams.set("ui", "zh-Hans");
+        history.replaceState(history.state, "", url);
+        dispatchEvent(new PopStateEvent("popstate"));
+    });
+    await page.locator('html[data-reader-language="zh-Hans"]').waitFor();
+}
+
+async function verifyChineseChoice(browser, base) {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(5000);
+    try {
+        for (const [width, initial, variant] of [[320, "fr", "zh-Hans"],
+            [390, "zh-Hans", "zh-Hant"], [1280, "zh-Hant", "zh-Hans"]]) {
+            await page.setViewportSize({ width, height: 844 });
+            await page.goto(base + "/book.html?ui=" + initial + "&theme=navy#learning-title");
+            await page.locator("[data-reader-theme-picker]").selectOption("warm");
+            await page.evaluate(() => {
+                const url = new URL(location.href);
+                url.searchParams.set("check", "kept");
+                history.replaceState(history.state, "", url);
+            });
+            const group = page.locator(".reader-language");
+            assert.equal(await group.getByRole("button").count(), 3);
+            assert.equal(await group.getByRole("link", {name: "中文", exact: true}).count(), 1);
+            await group.getByRole("link", {name: "中文", exact: true}).press("Enter");
+            await page.waitForURL(url => url.pathname === "/chinese-choice.html");
+            assert.equal(await page.locator("main h1:visible").count(), 1);
+            assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+            assert.deepEqual(await page.locator("[data-chinese-variant]").evaluateAll(links =>
+                links.map(link => [link.lang, link.textContent.trim()])), [
+                ["zh-Hans", "简体中文"], ["zh-Hant", "繁體中文"]
+            ]);
+            if (process.env.CHINESE_SCREENSHOTS && width > 320) {
+                await page.screenshot({path: process.env.CHINESE_SCREENSHOTS + "/chinese-choice-" + width + ".png"});
+            }
+            await page.locator('[data-chinese-variant="' + variant + '"]').press("Enter");
+            await page.waitForURL(url => url.pathname === "/book.html" && url.searchParams.get("ui") === variant);
+            const returned = new URL(page.url());
+            assert.equal(returned.searchParams.get("theme"), "warm");
+            assert.equal(returned.searchParams.get("check"), "kept");
+            assert.equal(returned.hash, "#learning-title");
+            await page.reload();
+            await page.locator('html[lang="' + variant + '"][data-reader-theme="warm"]').waitFor();
+            await page.goto(base + "/space-language.html");
+            await page.locator('html[lang="' + variant + '"][data-reader-theme="warm"]').waitFor();
+        }
+        for (const source of ["//example.org/", "/\\example.org", "/unlisted.html", "/chinese-choice.html", "/chinese-choice/"]) {
+            await page.goto(base + "/chinese-choice.html?from=" + encodeURIComponent(source));
+            const href = await page.locator('[data-chinese-variant="zh-Hans"]').getAttribute("href");
+            assert.equal(new URL(href).origin, base);
+            assert.equal(new URL(href).pathname, "/");
+        }
+    } finally {
+        await page.close();
+    }
+    const fallback = await browser.newPage({javaScriptEnabled: false});
+    try {
+        await fallback.goto(base);
+        await fallback.getByRole("link", {name: "中文", exact: true}).press("Enter");
+        await fallback.getByText(/关闭 JavaScript 时/).waitFor();
+        await fallback.getByRole("link", {name: "繁體中文", exact: true}).press("Enter");
+        await fallback.waitForURL("**/index.html?ui=zh-Hant");
+        await fallback.locator("main h1").first().waitFor();
+    } finally {
+        await fallback.close();
+    }
+    console.log("PASS: Chinese chooser, safe return, keyboard, appearance and preference restoration, three widths, no-script fallback.");
+}
+
 async function verifyTraditionalChinese(browser, base) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const requests = [];
@@ -52,7 +135,7 @@ async function verifyTraditionalChinese(browser, base) {
     try {
         await page.goto(base + "/?ui=zh-Hans&theme=warm");
         assert.ok(!requests.some(url => url.endsWith("/js/reader-opencc.js")));
-        await page.getByRole("button", { name: "繁體中文", exact: true }).press("Enter");
+        await chooseReaderLanguage(page, "zh-Hant");
         await mode.waitFor();
         assert.equal(new URL(page.url()).searchParams.get("ui"), "zh-Hant");
         assert.equal(await page.evaluate(() => localStorage.getItem("unilanguage-reader-language")), "zh-Hant");
@@ -103,7 +186,7 @@ async function verifyTraditionalChinese(browser, base) {
         await form.locator("[data-art-preview-button]").press("Enter");
         await form.getByRole("heading", { name: "推薦預覽" }).waitFor();
         assert.equal(await form.locator('[data-art-preview-field="credit"] dd').textContent(), "简体署名");
-        await page.getByRole("button", { name: "简体中文", exact: true }).press("Enter");
+        await restoreChineseFromHistory(page);
         await form.getByRole("heading", { name: "推荐预览" }).waitFor();
         assert.equal(await form.locator('[data-art-preview-field="credit"] dd').textContent(), "简体署名");
 
@@ -113,7 +196,7 @@ async function verifyTraditionalChinese(browser, base) {
             for (const width of [320, 390, 1440, 1750]) {
                 await page.setViewportSize({ width, height: 844 });
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-                assert.equal(await nav.locator(".reader-language button").count(), 5);
+                assert.equal(await nav.locator(".reader-language button").count(), 3);
             }
         }
         assert.ok(requests.every(url => url.startsWith(base + "/")));
@@ -349,7 +432,8 @@ async function verifyDictionaryLetterNavigation(browser, base) {
         assert.equal(await chinese.locator('[data-dictionary-letter="A"] span').isVisible(), true);
         for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
             await page.setViewportSize({ width, height: 844 });
-            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            if (mode === "zh-Hans") await restoreChineseFromHistory(page);
+            else await chooseReaderLanguage(page, mode);
             assert.equal(await filter.inputValue(), "sky");
             assert.equal(await chinese.evaluate(element => element.open), true);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
@@ -437,7 +521,8 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
         const french = page.locator('#language-fr').locator("..").locator('[data-language-form="abandonner"]');
         for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
             await page.setViewportSize({ width, height: 844 });
-            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            await chooseReaderLanguage(page, mode);
+            await ordered.first().waitFor();
             assert.equal(await page.locator("#mapperInput").inputValue(), "sky");
             assert.equal(new URL(page.url()).hash, "#mapper-letter-zh-Hans-M");
             assert.equal(new URL(page.url()).searchParams.get("legacyId"), initialIdentity);
@@ -469,7 +554,7 @@ async function verifyAlphabeticalReaderIndexes(browser, base) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto(base + "/hypothesis-lab.html?ui=zh-Hans");
         for (const mode of ["zh-Hans", "en", "bilingual"]) {
-            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            await chooseReaderLanguage(page, mode);
             const visible = page.locator(".reader-hypothesis-lab:visible");
             assert.equal(await visible.count(), mode === "bilingual" ? 2 : 1);
             for (const article of await visible.all()) {
@@ -549,7 +634,7 @@ async function verifyAuthorCards(browser, base) {
         const names = { en: "Jinkai Liu", "zh-Hans": "劉金凱", bilingual: "劉金凱 · Jinkai Liu" };
         for (const [width, mode] of [[320, "en"], [1280, "bilingual"], [390, "zh-Hans"]]) {
             await page.setViewportSize({ width, height: 844 });
-            await page.locator('button[data-reader-language="' + mode + '"]').click();
+            await chooseReaderLanguage(page, mode);
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
             const url = new URL(page.url());
             assert.equal(url.searchParams.get("ui"), mode);
@@ -669,14 +754,14 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                         "/book.html", "/space-language.html", "/app/", "/collanguage.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-                    const controls = await navigation.locator(".reader-language button, .reader-submission-menu summary, .reader-appearance select")
+                    const controls = await navigation.locator(".reader-language button, [data-reader-chinese], .reader-submission-menu summary, .reader-appearance select")
                         .evaluateAll(nodes => nodes.map(node => {
                             const style = getComputedStyle(node);
                             return { background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderRadius,
                                 height: node.getBoundingClientRect().height, outline: style.outlineStyle, weight: Number(style.fontWeight),
-                                decoration: style.textDecorationLine, selected: node.getAttribute("aria-pressed") === "true" };
+                                decoration: style.textDecorationLine, selected: node.getAttribute("aria-pressed") === "true" || node.classList.contains("reader-chinese-selected") };
                         }));
-                    assert.equal(controls.length, 7);
+                    assert.equal(controls.length, 6);
                     for (const control of controls) {
                         assert.equal(control.background, "rgba(0, 0, 0, 0)");
                         assert.equal(control.border, "0px");
@@ -842,7 +927,7 @@ async function verifyMobileNavigation(browser, base) {
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
                 assert.equal(await links.filter({visible:true}).count(), 0);
-                assert.equal(await picker.getByRole("button").count(), 5);
+                assert.equal(await picker.getByRole("button").count(), 3);
                 const title = await page.locator("main h1").boundingBox();
                 assert.ok(title && title.y < 844, "Collanguage title starts in the first viewport");
                 await toggle.focus();
@@ -860,7 +945,8 @@ async function verifyMobileNavigation(browser, base) {
                 assert.ok(await toggle.evaluate(button => button === document.activeElement));
                 await page.keyboard.press("Enter");
                 const next = mode === "en" ? "zh-Hans" : "en";
-                await picker.locator('[data-reader-language="' + next + '"]').click();
+                await chooseReaderLanguage(page, next);
+                if (next === "zh-Hans") await toggle.press("Enter");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "true");
                 assert.equal(new URL(page.url()).searchParams.get("check"), "kept");
                 assert.ok((await links.evaluateAll(items => items.map(link => new URL(link.href).searchParams.get("ui"))))
@@ -892,7 +978,7 @@ async function verifyMobileNavigation(browser, base) {
         assert.equal(await page.locator("#reader-test-query").getAttribute("placeholder"), "Type here · 在此输入");
         assert.equal(await page.locator('option[value="example"]').innerText(), "Example · 示例");
         assert.equal(await page.locator("head title *, option[value=example] *").count(), 0);
-        await picker.locator('[data-reader-language="zh-Hans"]').click();
+        await restoreChineseFromHistory(page);
         assert.equal(await label.getAttribute("lang"), "zh-Hans");
         assert.equal(await label.textContent(), "阅读示例");
         assert.equal(await label.locator("span").count(), 0);
@@ -942,7 +1028,7 @@ async function verifyHomeIntroduction(browser, base) {
         for (const theme of ["navy", "light", "warm", "abstract", "black"]) {
             await page.goto(base + "/index.html?theme=" + theme + "&ui=bilingual");
             for (const mode of ["bilingual", "fr", "en", "zh-Hans"]) {
-                await page.locator('button[data-reader-language="' + mode + '"]').click();
+                await chooseReaderLanguage(page, mode);
                 assert.equal(await page.locator("html").getAttribute("lang"), mode === "bilingual" ? "en" : mode);
                 assert.equal(await page.locator("html").getAttribute("data-reader-theme"), theme);
                 const hero = page.locator("main .hero").first();
@@ -1175,7 +1261,7 @@ async function verifyReaderAppearance(browser, base) {
                     ratio(style(".reader-navigation a").color, canvas),
                     ratio(picker.color, canvas),
                     ratio(card.color, card.backgroundColor),
-                    ratio(style(".reader-language [aria-pressed=true]").color, canvas),
+                    ratio(style(".reader-language :is([aria-pressed=true], .reader-chinese-selected)").color, canvas),
                     ratio(style(".reader-submission-menu summary").color, canvas),
 
                 ];
@@ -1366,7 +1452,7 @@ async function verifySpaceLanguageNavigation(browser, base) {
             await contents.locator('a[href*="space-discussion"]').click();
             await page.waitForURL("**/space-discussion.html?ui=" + mode);
             await page.reload();
-            await page.locator('button[data-reader-language="' + mode + '"][aria-pressed="true"]').waitFor();
+            await page.locator('html[data-reader-language="' + mode + '"]').waitFor();
             assert.equal(await shared.locator('a[aria-current="true"][href*="space-language"]').count(), 1);
             assert.equal(await page.locator("form, [contenteditable]").count(), 0);
             await toggle.click();
@@ -1396,24 +1482,72 @@ async function verifySpaceLanguageNavigation(browser, base) {
     console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
 }
 
+async function verifyYunnanYiGuide(browser, base) {
+  const headings = {
+    en:"Standardized Yunnan Yi", "zh-Hans":"云南规范彝文", "zh-Hant":"雲南規範彝文",
+    fr:"Écriture yi normalisée du Yunnan", bilingual:/Standardized Yunnan Yi.*云南规范彝文/,
+  };
+  for (const [mode, name] of Object.entries(headings)) {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    try {
+      await page.goto(base + "/yi-preparation.html?ui="+mode+"&theme=black");
+      await page.locator('html[data-reader-language="'+mode+'"]').waitFor({state:"attached"});
+      await page.locator('.yi-preparation a[href*="yunnan-yi"]').press("Enter");
+      await page.getByRole("heading",{name,level:1,exact:true}).waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("theme"),"black");
+      const guide = page.locator("article.yi-preparation");
+      for (const id of ["history","repertoire","encoding","design","sources"]) {
+        assert.equal(await guide.locator("#yunnan-yi-"+id).count(),1);
+      }
+      assert.match(await guide.innerText(),/2[ ,]?536/);
+      assert.equal(await guide.locator('[lang="ii"]').count(),0);
+      for (const width of [320,390,1280]) {
+        await page.setViewportSize({width,height:844});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
+    } finally { await page.close(); }
+  }
+  const fallback = await browser.newPage({javaScriptEnabled:false});
+  try {
+    await fallback.goto(base+"/space-language.html#heritage-yi-yunnan");
+    await fallback.locator('#heritage-yi-yunnan a[href="yunnan-yi.html"]').press("Enter");
+    await fallback.getByText(/1987 年，云南省政府批准试行/).waitFor();
+    await fallback.locator('a[href*="yizuren.com/book/sxdt/46353"]').waitFor();
+    await fallback.locator('a[href="yi-preparation.html"]').last().waitFor();
+  } finally { await fallback.close(); }
+  console.log("PASS: Yunnan Yi sources and distinct reading route in five modes, keyboard, three widths and no-script fallback.");
+}
+
 async function verifyYiPreparation(browser, base) {
   for (const [mode, width] of [["bilingual", 320], ["en", 1280], ["zh-Hans", 390], ["zh-Hant", 390], ["fr", 320]]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     try {
-      await page.goto(base + "/?ui=" + mode);
+      await page.goto(base + "/?ui=" + mode + "&theme=black");
       await page.locator('html[data-reader-language="' + mode + '"]').waitFor({ state: "attached" });
       const preferences = page.locator(".reader-navigation-preferences");
-      assert.equal(await preferences.locator("button[data-reader-language]").count(), 5);
+      assert.equal(await preferences.locator("button[data-reader-language]").count(), 3);
       const link = preferences.locator(".reader-yi-preparation-link a");
-      if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文（准备中）");
+      if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文");
+      await link.press("Enter");
+      await page.waitForURL("**/yi.html?ui="+mode+"&theme=black");
+      assert.equal(await link.getAttribute("aria-current"),"page");
+      const hub = page.locator(".yi-hub-cards");
+      assert.equal(await hub.getByRole("link").count(),2);
+      assert.equal(await hub.locator('article:has(a[href*="yunnan-yi"]) [lang="ii"]').count(),0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (mode === "zh-Hans") {
+        await hub.getByRole("link",{name:"云南彝文",exact:true}).press("Enter");
+        await page.waitForURL("**/yunnan-yi.html?ui=zh-Hans&theme=black");
+        await page.goBack();
+        await hub.getByRole("link",{name:"四川彝文",exact:true}).waitFor();
+      }
       const font = page.waitForResponse(response => response.url() === base + "/fonts/yi-heritage-samples.woff2" && response.ok());
-      await link.focus();
-      await page.keyboard.press("Enter");
-      await page.waitForURL("**/yi-preparation.html?ui=" + mode);
+      await hub.locator('a[href*="yi-preparation.html"]').press("Enter");
+      await page.waitForURL("**/yi-preparation.html?ui=" + mode + "&theme=black");
       await font;
       const prep = page.locator(".yi-preparation");
       await prep.getByRole("heading", { level: 1 }).waitFor();
-      assert.equal(await link.getAttribute("aria-current"), "page");
+      assert.equal(await link.getAttribute("aria-current"), null);
       assert.equal(await prep.locator("h1 .yi-reader-name[lang=ii]").textContent(),"ꆈꌠꁱꂷ");
       assert.equal(await prep.locator("#yi-page-translation li").count(),7);
       assert.ok(await page.evaluate(async () => {
@@ -1428,7 +1562,7 @@ async function verifyYiPreparation(browser, base) {
       }));
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await page.reload();
-      assert.equal(await preferences.locator("button[aria-pressed=true]").getAttribute("data-reader-language"), mode);
+      await page.locator('html[data-reader-language="' + mode + '"]').waitFor();
       await page.goto(base + "/dictionary.html?ui=" + mode + "&theme=black#yi-vocabulary-index");
       const index = page.locator("#yi-vocabulary-index");
       await index.getByRole("heading", {level:2}).waitFor();
@@ -1444,7 +1578,9 @@ async function verifyYiPreparation(browser, base) {
   const withoutScripts = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
     await withoutScripts.goto(base);
-    await withoutScripts.getByRole("link", { name: /Yi .*彝文（准备中）/ }).click();
+    await withoutScripts.locator(".reader-yi-preparation-link a:visible").press("Enter");
+    await withoutScripts.locator('.yi-hub-cards a[href="yunnan-yi.html"]').waitFor();
+    await withoutScripts.locator('.yi-hub-cards a[href="yi-preparation.html"]').press("Enter");
     const prep = withoutScripts.locator(".yi-preparation");
     await prep.getByRole("heading", { name: /Yi reader preparation.*彝文阅读准备/ }).waitFor();
     const queue = prep.locator(".yi-preparation-queue:not(#yi-page-translation)").first();
@@ -1553,7 +1689,10 @@ async function verifyHistoricalHeritage(browser, base) {
                     const card = page.locator(selector);
                     const heading = mode === "en" ? record.en : mode === "zh-Hans" ? record.zh : new RegExp(record.en + ".*" + record.zh);
                     await card.getByRole("heading", { name: heading, level: record.level, exact: true }).waitFor();
-                    assert.deepEqual(await card.locator("a").evaluateAll(links => links.map(a => a.href)), record.urls);
+                    const guide = card.locator('a[href*="yunnan-yi.html"]');
+                    assert.equal(await guide.count(), record.id === "yi-yunnan" ? 1 : 0);
+                    assert.deepEqual(await card.locator('a:not([href*="yunnan-yi.html"])')
+                        .evaluateAll(links => links.map(a => a.href)), record.urls);
                     if (!record.glyph) {
                         const statuses = [
                             ["Article text verified on the independent cultural platform", "已在民间文化平台核验文章正文"],
@@ -1591,7 +1730,7 @@ async function verifyHistoricalHeritage(browser, base) {
                     await page.locator('nav[aria-labelledby="initiative-sections-nav"] a[href*="space-discussion"]').click();
                     await page.waitForURL("**/space-discussion.html?ui=" + mode);
                     await page.reload();
-                    await page.locator('button[data-reader-language="' + mode + '"][aria-pressed=true]').waitFor();
+                    await page.locator('html[data-reader-language="' + mode + '"]').waitFor();
                 }
             }
         } finally {
@@ -1608,13 +1747,12 @@ async function verifyReaderModes(browser, base) {
         Object.defineProperty(window, "localStorage", { get() { throw new Error("Storage unavailable"); } });
     });
     const switcher = page.locator(".reader-language");
-    const choose = mode => switcher.locator('button[data-reader-language="' + mode + '"]').click();
+    const choose = mode => mode === "zh-Hans" ? restoreChineseFromHistory(page) : chooseReaderLanguage(page, mode);
     try {
         await page.goto(base);
         assert.equal(new URL(page.url()).searchParams.get("ui"), "bilingual");
         assert.equal(await switcher.getByRole("button", { pressed: true }).getAttribute("data-reader-language"), "bilingual");
-        await switcher.getByRole("button", { name: "简体中文", exact: true }).focus();
-        await page.keyboard.press("Space");
+        await chooseReaderLanguage(page, "zh-Hans");
         await page.locator(".reader-navigation-toggle").click();
         await page.locator(".reader-navigation").getByRole("link", { name: "劉金凱词汇", exact: true }).click();
         await page.waitForURL("**/collanguage.html?ui=zh-Hans");
@@ -1723,6 +1861,12 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    await verifyChineseChoice(browser, base);
+    if (process.env.CHINESE_CHOICE_ONLY === "1") return;
+    if (process.env.YUNNAN_ONLY === "1") {
+      await verifyYunnanYiGuide(browser, base);
+      return;
+    }
     if (process.env.YI_ONLY === "1") {
       await verifyYiPreparation(browser, base);
       return;
@@ -1747,10 +1891,7 @@ async function run() {
     assert.doesNotMatch(await sitemap.text(), /language\.vu\/templates\//);
     assert.ok((await page.request.get(base + "/experiments/templates/blind-evaluation-pipeline-v1.0/index.html")).ok());
     const navigation = page.locator(".reader-navigation");
-    const chinese = navigation.getByRole("button", { name: "简体中文" });
-    await chinese.focus();
-    await page.keyboard.press("Enter");
-    assert.equal(await chinese.getAttribute("aria-pressed"), "true");
+    await chooseReaderLanguage(page, "zh-Hans");
     await page.locator(".reader-guide").getByText("探索 Unilanguage", { exact: true }).waitFor();
     await page.locator(".reader-navigation-toggle").click();
     await navigation.getByRole("link", { name: "学习导览", exact: true }).click();
@@ -1800,8 +1941,9 @@ async function run() {
     assert.match(await firstEvidence.innerText(), /Historical · Established · High confidence/);
     for (const width of [320, 390, 1280]) {
         await page.setViewportSize({ width, height: 844 });
-        for (const button of [chinese, englishPicker]) {
-            await button.click();
+        for (const mode of ["zh-Hans", "en"]) {
+            if (mode === "zh-Hans") await restoreChineseFromHistory(page);
+            else await englishPicker.click();
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
         }
     }
@@ -1812,7 +1954,7 @@ async function run() {
     assert.equal(await resultButtons.count(), 0);
     await right.selectOption("");
     await explorer.getByText("Choose a right record to compare.", { exact: true }).waitFor();
-    await chinese.click();
+    await restoreChineseFromHistory(page);
     assert.match(await bookStatus.innerText(), /没有匹配词条/);
     await explorer.getByText("请选择右侧词条。", { exact: true }).waitFor();
     await bookQuery.fill("above");
@@ -1830,7 +1972,7 @@ async function run() {
     await page.locator("#mapperResult").waitFor();
     await page.goBack();
     await page.getByRole("heading", { name: "语言书浏览器", exact: true }).waitFor();
-    assert.equal(await chinese.getAttribute("aria-pressed"), "true");
+    await page.locator('html[data-reader-language="zh-Hans"]').waitFor();
     await page.goForward();
     await page.locator("#mapperResult").waitFor();
     assert.equal(new URL(page.url()).searchParams.get("legacyId"), expectedId);
@@ -1839,7 +1981,7 @@ async function run() {
     await page.getByRole("heading", { name: "语言书浏览器", exact: true }).waitFor();
     await page.reload();
     await page.getByRole("heading", { name: "语言书浏览器", exact: true }).waitFor();
-    assert.equal(await chinese.getAttribute("aria-pressed"), "true");
+    await page.locator('html[data-reader-language="zh-Hans"]').waitFor();
     await page.locator(".book-guides").getByRole("link", { name: "协议书", exact: true }).click();
     await page.getByRole("heading", { name: "语义协议", exact: true }).waitFor();
     await page.locator(".reader-guide").getByText(/可从「空间」一章/).waitFor();
@@ -1870,7 +2012,7 @@ async function run() {
     await page.reload();
     await page.waitForFunction(() => !document.querySelector("#mapperResult").hidden);
     assert.equal(await query.inputValue(), "signe");
-    assert.equal(await chinese.getAttribute("aria-pressed"), "true");
+    await page.locator('html[data-reader-language="zh-Hans"]').waitFor();
     assert.equal(new URL(page.url()).searchParams.get("legacyId"), result.searchParams.get("legacyId"));
 
     await navigation.getByRole("link", { name: "航天语言", exact: true }).click();
@@ -1905,10 +2047,8 @@ async function run() {
     for (const width of [320, 390, 1280]) {
       await page.setViewportSize({ width, height: 844 });
       for (const code of ["en", "zh-Hans"]) {
-        const button = code === "en" ? english : chinese;
-        await button.focus();
-        await page.keyboard.press("Enter");
-        assert.equal(await button.getAttribute("aria-pressed"), "true");
+        if (code === "zh-Hans") await restoreChineseFromHistory(page);
+        else await english.press("Enter");
         assert.equal(await page.locator("html").getAttribute("lang"), code);
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth));
       }
@@ -1947,7 +2087,7 @@ async function run() {
     for (const name of auditPages) {
         const destination = base + "/" + name + ".html?ui=zh-Hans";
         await auditPage.goto(destination + (name === "semantic-mapper" ? "&q=not-a-record" : ""));
-        await auditPage.locator('.reader-language button[aria-pressed="true"]').waitFor();
+        await auditPage.locator("html[data-reader-language=zh-Hans]").waitFor();
         assert.match(await auditPage.title(), /\p{Script=Han}/u, name);
         const destinations = await auditPage.locator("body > header nav a, .reader-navigation a").evaluateAll(links =>
             links.map(link => { const url = new URL(link.href); return url.pathname + url.hash; }));
@@ -1967,7 +2107,7 @@ async function run() {
             await auditPage.getByRole("button", { name: "English", exact: true }).click();
             await missing.getByText(/No active production candidate or Language Book record/).waitFor();
             assert.equal(await auditPage.locator("#mapperInput").inputValue(), "not-a-record");
-            await auditPage.getByRole("button", { name: "简体中文", exact: true }).click();
+            await chooseReaderLanguage(auditPage, "zh-Hans");
             await auditPage.locator(".skip-link").focus();
             await auditPage.keyboard.press("Enter");
             assert.equal(await auditPage.evaluate(() => document.activeElement.id), "mapperForm");
@@ -1986,11 +2126,11 @@ async function run() {
     assert.equal(await lookup.locator("#searchMessage").innerText(), "请输入一个词。");
     await lookup.getByRole("button", { name: "English", exact: true }).click();
     assert.equal(await lookup.locator("#searchMessage").innerText(), "Please enter a word.");
-    await lookup.getByRole("button", { name: "简体中文", exact: true }).click();
+    await chooseReaderLanguage(lookup, "zh-Hans");
     await lookup.getByRole("textbox", { name: "语义搜索" }).fill("spatial");
     await lookup.locator("#searchInput").press("Enter");
     await lookup.waitForURL("**/protocol/protocol.space.html?ui=zh-Hans");
-    assert.equal(await lookup.getByRole("button", { name: "简体中文" }).getAttribute("aria-pressed"), "true");
+    await lookup.locator('html[data-reader-language="zh-Hans"]').waitFor();
     await lookup.close();
 
     const graph = await browser.newPage();
@@ -2050,7 +2190,8 @@ async function run() {
     await scanBook.locator("#book-right").selectOption("");
     const scannedFields = scanBook.locator("#book-comparison article [data-book-field], #book-comparison article details h4");
     for (const [language, button] of [["zh-Hans", "简体中文"], ["en", "English"]]) {
-        await scanBook.getByRole("button", { name: button, exact: true }).click();
+        if (language === "zh-Hans") await restoreChineseFromHistory(scanBook);
+        else await scanBook.getByRole("button", { name: button, exact: true }).click();
         for (const entry of canonical) {
             await scanLeft.selectOption(entry.id);
             await scanBook.locator("#book-comparison article > details > summary").click();
@@ -2096,7 +2237,7 @@ async function run() {
     const recoveredSource = scanBook.locator('#book-comparison a[href*="oraclePiece.php"]');
     await recoveredSource.waitFor();
     assert.equal(await recoveredSource.locator('xpath=following-sibling::*[1][@data-citation-notice]').count(), 0);
-    await scanBook.getByRole("button", { name: "简体中文", exact: true }).click();
+    await restoreChineseFromHistory(scanBook);
     await recoveredSource.waitFor();
     assert.equal(await recoveredSource.locator('xpath=following-sibling::*[1][@data-citation-notice]').count(), 0);
     await scanBook.close();
@@ -2116,7 +2257,8 @@ async function run() {
     await sparse.waitFor();
     await sparse.locator("summary").click();
     for (const [button, missing, notApplicable] of [["简体中文", "未记录", "不适用"], ["English", "Not recorded", "Not applicable"]]) {
-        await sparseBook.getByRole("button", { name: button, exact: true }).click();
+        if (button === "简体中文") await restoreChineseFromHistory(sparseBook);
+        else await sparseBook.getByRole("button", { name: button, exact: true }).click();
         assert.ok((await sparse.locator('[data-book-field="translation"]').innerText()).includes("sky → " + missing));
         assert.ok((await sparse.locator('[data-book-field="featured"]').innerText()).includes(missing + " → 盖"));
         assert.ok((await sparse.locator('[data-book-field="structure"]').innerText()).includes(missing + " · " + notApplicable));
@@ -2410,7 +2552,8 @@ async function run() {
     assert.deepEqual(filtered, cards.map(card => card.id).filter(id => filtered.includes(id)));
     for (const [width, mode] of [[320, "en"], [390, "bilingual"], [1280, "zh-Hans"]]) {
         await methods.setViewportSize({ width, height: 844 });
-        await methods.locator('button[data-reader-language="' + mode + '"]').click();
+        if (mode === "zh-Hans") await restoreChineseFromHistory(methods);
+        else await chooseReaderLanguage(methods, mode);
         assert.deepEqual((await readCards()).map(card => card.id), filtered);
         assert.equal(await dictQuery.inputValue(), "a");
         assert.equal(await methods.evaluate(() => document.documentElement.scrollWidth), width);
@@ -2560,6 +2703,7 @@ async function run() {
     assert.equal(await withoutScripts.locator('noscript a[href="data/language-book.v1.0.json"]:visible').count(), 1);
     assert.equal(await withoutScripts.locator(".mapper-letter-nav").count(), 0);
     await withoutScripts.goto(base + "/dictionary.html");
+    await withoutScripts.getByRole("link", { name: "中文", exact: true }).waitFor();
     assert.equal(await withoutScripts.locator("#dictionaryGrid .dictionary-letter-nav").count(), 0);
     assert.equal(await withoutScripts.locator('noscript a[href="data/language-book.v1.0.json"]:visible').count(), 1);
     await withoutScripts.locator("#vocabulary-index > summary").click();
@@ -2586,6 +2730,7 @@ async function run() {
     await verifyFrenchReader(browser, base);
     await verifyReaderAppearance(browser, base);
     await verifyHomeIntroduction(browser, base);
+    await verifyYunnanYiGuide(browser, base);
     await verifyYiPreparation(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);

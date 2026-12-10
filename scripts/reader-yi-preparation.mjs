@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 const register = JSON.parse(readFileSync(new URL("../data/yi-reader-preparation.json", import.meta.url), "utf8"));
 
 export const yiPreparationTitle = ["Yi reader preparation", "彝文阅读准备", "Préparation de la lecture en yi"];
-export const yiPreparationLink = ["Yi (planned)", "彝文（准备中）", "Yi (en préparation)"];
+export const yiAttestedName = register.attestedName;
 
 const groups = [
   ["navigation", ["Navigation", "导航", "Navigation"]],
@@ -24,6 +24,7 @@ export function renderYiPreparation(copy, escapeHtml) {
     ["Feedback and contribution", "译文建议与投稿", "Suggestions et contributions"],
   ];
   const sources = [
+    ["Standardized Yunnan Yi guide", "云南规范彝文专栏", "Guide du yi normalisé du Yunnan", "yunnan-yi.html"],
     ["History of the Yi script standardization plan (Chinese)", "中国民族文化资源库：《彝文规范方案》诞生的历史过程", "Histoire de la normalisation de l’écriture yi (en chinois)", "https://www.minwang.com.cn/mzwhzyk/674771/682248/682251/730974/index.html"],
     ["Sichuan Yi indexing proposal (L2/24-096, §10)", "四川彝文索引提案（L2/24-096，第 10 节）", "Proposition d’indexation du yi du Sichuan (L2/24-096, §10)", "https://www.unicode.org/L2/L2024/24096-sichuan-yi-index.pdf"],
     ["Yi name spelling in the Yi script article", "彝文名称写法（英文彝文条目）", "Graphie du nom yi dans l’article sur l’écriture yi", attestedName.source],
