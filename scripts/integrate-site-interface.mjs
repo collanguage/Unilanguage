@@ -540,13 +540,15 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     bilingual("Reading language", "阅读语言", escapeHtml, "Langue de lecture") + '</span>' +
     '<button type="button" data-reader-language="bilingual" aria-pressed="false"><span lang="en">Bilingual</span> <span lang="zh-Hans">中英双语</span></button>' +
     '<button type="button" lang="en" data-reader-language="en" aria-pressed="false">English</button>' +
+    '<span class="reader-language-option">' +
     '<button type="button" lang="zh-Hans" data-reader-chinese aria-pressed="false">中文</button>' +
-    '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '<span class="reader-yi-preparation-link">' + yiEntry + '</span>' +
     '<span class="reader-chinese-variants" role="group" aria-label="中文" hidden>' +
     '<button type="button" lang="zh-Hans" data-reader-language="zh-Hans" aria-pressed="false">简体</button>' +
     '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體</button>' +
-    '</span>' + yiRegions + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
+    '</span></span>' +
+    '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
+    '<span class="reader-language-option"><span class="reader-yi-preparation-link">' + yiEntry + '</span>' + yiRegions +
+    '</span></span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
     '</p>' + yiRegions + '</noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :

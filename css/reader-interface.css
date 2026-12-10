@@ -994,6 +994,7 @@ main[data-reader-layout] pre {
   margin: 0;
 }
 
+.reader-language-option,
 .reader-chinese-variants:not([hidden]),
 .reader-yi-regions {
   display: flex;
@@ -1016,8 +1017,6 @@ main[data-reader-layout] pre {
   min-block-size: 44px;
 }
 
-@media (max-width: 640px) {
-  .reader-language .reader-yi-regions {
-    grid-column: 2;
-  }
+.reader-language-option .reader-yi-preparation-link {
+  margin: 0;
 }
