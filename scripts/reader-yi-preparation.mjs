@@ -13,16 +13,33 @@ const groups = [
 const pending = ["Untranslated · native-speaker review pending", "待翻译 · 待母语者审校", "À traduire · révision par une personne de langue maternelle en attente"];
 
 export function renderYiPreparation(copy, escapeHtml) {
+  const {attestedName} = register;
+  const sections = [
+    yiPreparationTitle,
+    ["Introduction", "开篇说明", "Introduction"],
+    ["Language and writing", "语言与文字", "Langue et écriture"],
+    ["Encoding and sources", "编码与来源", "Codage et sources"],
+    ["Yi vocabulary", "彝文词汇", "Vocabulaire yi"],
+    ["Translation register", "待译目录", "Registre de traduction"],
+    ["Feedback and contribution", "译文建议与投稿", "Suggestions et contributions"],
+  ];
   const sources = [
+    ["History of the Yi script standardization plan (Chinese)", "中国民族文化资源库：《彝文规范方案》诞生的历史过程", "Histoire de la normalisation de l’écriture yi (en chinois)", "https://www.minwang.com.cn/mzwhzyk/674771/682248/682251/730974/index.html"],
+    ["Sichuan Yi indexing proposal (L2/24-096, §10)", "四川彝文索引提案（L2/24-096，第 10 节）", "Proposition d’indexation du yi du Sichuan (L2/24-096, §10)", "https://www.unicode.org/L2/L2024/24096-sichuan-yi-index.pdf"],
+    ["Yi name spelling in the Yi script article", "彝文名称写法（英文彝文条目）", "Graphie du nom yi dans l’article sur l’écriture yi", attestedName.source],
+    ["Unicode 17.0 character data", "Unicode 17.0 字符数据", "Données de caractères Unicode 17.0", attestedName.codePointSource],
     ["National Ethnic Affairs Commission: overview of the Yi people (Chinese)", "国家民委：彝族概况（中文原文）", "Commission nationale des affaires ethniques : présentation des Yi (en chinois)", "https://www.neac.gov.cn/seac/ztzl/yz/gk.shtml"],
     ["Unicode 17.0 §18.7: Yi", "Unicode 17.0 第 18.7 节：彝文", "Unicode 17.0 §18.7 : yi", "https://www.unicode.org/versions/Unicode17.0.0/core-spec/chapter-18/"],
-    ["Unicode Yi Radicals chart", "Unicode 彝文部首字表", "Table des radicaux yi d’Unicode", "https://www.unicode.org/charts/PDF/UA490.pdf"],
+    ["Unicode Yi Radicals chart", "Unicode 彝文部首字表", "Table des radicaux yi d’Unicode", "https://www.unicode.org/Public/17.0.0/charts/PDF/UA490.pdf"],
     ["Yi materials in the Unilanguage Heritage Registry", "本站符号遗产登记库的彝文资料", "Ressources yi du registre patrimonial d’Unilanguage", "space-language.html#heritage-yi"],
-    ["Unicode Yi Syllables chart", "Unicode 彝文音节字表", "Table des syllabes yi d’Unicode", "https://www.unicode.org/charts/PDF/UA000.pdf"],
+    ["Unicode Yi Syllables chart", "Unicode 彝文音节字表", "Table des syllabes yi d’Unicode", "https://www.unicode.org/Public/17.0.0/charts/PDF/UA000.pdf"],
     ["Nuosu SIL font license (SIL OFL)", "Nuosu SIL 字体许可（SIL OFL）", "Licence de la police Nuosu SIL (SIL OFL)", "fonts/yi-heritage-OFL.txt"],
   ];
   return `<section class="section yi-preparation" aria-labelledby="yi-preparation-title">
-    <h1 id="yi-preparation-title">${copy(...yiPreparationTitle)}</h1>
+    <h1 id="yi-preparation-title">${copy(...yiPreparationTitle)} <span class="yi-reader-name" lang="ii">${escapeHtml(attestedName.text)}</span></h1>
+    <p>${copy("Attested name for Yi writing. The page title and sections are awaiting translation.",
+      "上方是有出处的彝文名称。本页标题与各栏译文仍待核对。",
+      "Nom attesté de l’écriture yi. Le titre et les rubriques restent à traduire.")}</p>
     <p id="yi-preparation-status">${copy(
       "Translation pending. Yi is not an active reading mode. The five existing modes are available.",
       "彝文待翻译，阅读模式尚未开放。现有五种阅读模式可继续使用。",
@@ -66,6 +83,10 @@ export function renderYiPreparation(copy, escapeHtml) {
     <section aria-labelledby="yi-queue-title">
       <h2 id="yi-queue-title">${copy("Translation register", "待译目录", "Registre de traduction")}</h2>
       <p>${copy("Source strings are preserved below. Use the keys when proposing wording.", "下方保留原文。提交译文建议时，可注明对应的键。", "Les textes sources sont conservés ci-dessous. Indiquez la clé si vous proposez une traduction.")}</p>
+      <details class="yi-preparation-queue" id="yi-page-translation">
+        <summary>${copy("This page’s translation queue", "本页待译清单", "Traductions en attente pour cette page")}</summary>
+        <ul>${register.pagePending.map((key,index) => `<li><code>${escapeHtml(key)}</code> ${copy(...sections[index])} · ${copy(...pending)}</li>`).join("")}</ul>
+      </details>
       ${groups.map(([prefix, title]) => `<details class="yi-preparation-queue">
         <summary>${copy(...title)}</summary>
         <ul>${register.items.filter(item => item.key.startsWith(prefix + ".")).map(item => `<li data-yi-key="${escapeHtml(item.key)}" data-yi-status="${escapeHtml(item.status)}">
