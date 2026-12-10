@@ -1414,6 +1414,12 @@ async function verifyYiPreparation(browser, base) {
       const prep = page.locator(".yi-preparation");
       await prep.getByRole("heading", { level: 1 }).waitFor();
       assert.equal(await link.getAttribute("aria-current"), "page");
+      assert.equal(await prep.locator("h1 .yi-reader-name[lang=ii]").textContent(),"ꆈꌠꁱꂷ");
+      assert.equal(await prep.locator("#yi-page-translation li").count(),7);
+      assert.ok(await page.evaluate(async () => {
+        await document.fonts.load('24px "Yi Reader Name"',"ꆈꌠꁱꂷ");
+        return [...document.fonts].some(font => font.family === "Yi Reader Name" && font.status === "loaded");
+      }));
       assert.deepEqual(await prep.locator(".yi-glyph[lang=ii]").allTextContents(), ["ꀀ", "ꀁ", "ꀂ"]);
       assert.equal(await prep.locator('[data-yi-status="untranslated"]').count(), 11);
       assert.ok(await page.evaluate(async () => {
@@ -1441,7 +1447,7 @@ async function verifyYiPreparation(browser, base) {
     await withoutScripts.getByRole("link", { name: /Yi .*彝文（准备中）/ }).click();
     const prep = withoutScripts.locator(".yi-preparation");
     await prep.getByRole("heading", { name: /Yi reader preparation.*彝文阅读准备/ }).waitFor();
-    const queue = prep.locator("details").first();
+    const queue = prep.locator(".yi-preparation-queue:not(#yi-page-translation)").first();
     await queue.locator("summary").press("Enter");
     assert.equal(await queue.evaluate(element => element.open), true);
     assert.equal(await queue.getByText("阅读导航", { exact: true }).count(), 1);

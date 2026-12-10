@@ -9,3 +9,17 @@
     font-family: "Yi Heritage Samples", "Noto Sans Yi", "Microsoft Yi Baiti", sans-serif;
     font-size: 1.5em;
 }
+
+@font-face {
+    font-family: "Yi Reader Name";
+    src: url("../fonts/yi-reader-name.woff") format("woff");
+    font-display: swap;
+    unicode-range: U+A071, U+A0B7, U+A188, U+A320;
+}
+
+.yi-reader-name {
+    display: block;
+    font-family: "Yi Reader Name", "Noto Sans Yi", "Microsoft Yi Baiti", sans-serif;
+    font-size: 1.3em;
+    line-height: 1.4;
+}
