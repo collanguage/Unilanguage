@@ -1396,6 +1396,42 @@ async function verifySpaceLanguageNavigation(browser, base) {
     console.log("PASS: one Space Language navigation entry, five original destinations, keyboard, three languages with reload, 320/390/1280px, and no-script discussion fallback.");
 }
 
+async function verifyYunnanYiGuide(browser, base) {
+  const headings = {
+    en:"Standardized Yunnan Yi", "zh-Hans":"云南规范彝文", "zh-Hant":"雲南規範彝文",
+    fr:"Écriture yi normalisée du Yunnan", bilingual:/Standardized Yunnan Yi.*云南规范彝文/,
+  };
+  for (const [mode, name] of Object.entries(headings)) {
+    const page = await browser.newPage({viewport:{width:390,height:844}});
+    try {
+      await page.goto(base + "/yi-preparation.html?ui="+mode+"&theme=black");
+      await page.locator('html[data-reader-language="'+mode+'"]').waitFor({state:"attached"});
+      await page.locator('.yi-preparation a[href*="yunnan-yi"]').press("Enter");
+      await page.getByRole("heading",{name,level:1,exact:true}).waitFor();
+      assert.equal(new URL(page.url()).searchParams.get("theme"),"black");
+      const guide = page.locator("article.yi-preparation");
+      for (const id of ["history","repertoire","encoding","design","sources"]) {
+        assert.equal(await guide.locator("#yunnan-yi-"+id).count(),1);
+      }
+      assert.match(await guide.innerText(),/2[ ,]?536/);
+      assert.equal(await guide.locator('[lang="ii"]').count(),0);
+      for (const width of [320,390,1280]) {
+        await page.setViewportSize({width,height:844});
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      }
+    } finally { await page.close(); }
+  }
+  const fallback = await browser.newPage({javaScriptEnabled:false});
+  try {
+    await fallback.goto(base+"/space-language.html#heritage-yi-yunnan");
+    await fallback.locator('#heritage-yi-yunnan a[href="yunnan-yi.html"]').press("Enter");
+    await fallback.getByText(/1987 年，云南省政府批准试行/).waitFor();
+    await fallback.locator('a[href*="yizuren.com/book/sxdt/46353"]').waitFor();
+    await fallback.locator('a[href="yi-preparation.html"]').last().waitFor();
+  } finally { await fallback.close(); }
+  console.log("PASS: Yunnan Yi sources and distinct reading route in five modes, keyboard, three widths and no-script fallback.");
+}
+
 async function verifyYiPreparation(browser, base) {
   for (const [mode, width] of [["bilingual", 320], ["en", 1280], ["zh-Hans", 390], ["zh-Hant", 390], ["fr", 320]]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
@@ -1723,6 +1759,10 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    if (process.env.YUNNAN_ONLY === "1") {
+      await verifyYunnanYiGuide(browser, base);
+      return;
+    }
     if (process.env.YI_ONLY === "1") {
       await verifyYiPreparation(browser, base);
       return;
@@ -2586,6 +2626,7 @@ async function run() {
     await verifyFrenchReader(browser, base);
     await verifyReaderAppearance(browser, base);
     await verifyHomeIntroduction(browser, base);
+    await verifyYunnanYiGuide(browser, base);
     await verifyYiPreparation(browser, base);
     await verifyYiHeritage(browser, base);
     await verifyHistoricalHeritage(browser, base);

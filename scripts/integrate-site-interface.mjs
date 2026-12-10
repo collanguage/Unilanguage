@@ -1,3 +1,4 @@
+import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
 import { renderYiPreparation, yiPreparationLink, yiPreparationTitle } from "./reader-yi-preparation.mjs";
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
@@ -473,6 +474,12 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       .replace("<title>Art Associations | Unilanguage</title>",
         `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${en}</title>`);
   }
+  if (name === "yunnan-yi.html") {
+    const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
+    const [en,zh,fr] = yunnanYiTitle.map(title => escapeHtml(title + " | Unilanguage"));
+    html = html.replace("<!-- yunnan yi reader -->", () => renderYunnanYi(copy))
+      .replace("<title>云南规范彝文 | Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${zh}</title>`);
+  }
   if (name === "yi-preparation.html") {
     const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- yi preparation -->", () => renderYiPreparation(
@@ -571,7 +578,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
@@ -693,6 +700,11 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       const heading = new RegExp(`(<section [^>]*id="${section}"[^>]*>\\s*<h2[^>]*>[\\s\\S]*?<\\/h2>)`);
       output = output.replace(heading, full => full + communityLink(category));
     }
+  }
+  if (name === "space-language.html") {
+    output = output.replace(/(<section id="heritage-yi-yunnan">\s*<h4>[\s\S]*?<\/h4>)/,
+      heading => heading + '<p><a href="yunnan-yi.html">' + bilingual(
+        "Read the standardized Yunnan Yi guide", "阅读云南规范彝文专栏", escapeHtml, "Lire le guide du yi normalisé du Yunnan") + '</a></p>');
   }
   const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
   return output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse);
