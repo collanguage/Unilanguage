@@ -1436,20 +1436,32 @@ async function verifyYiPreparation(browser, base) {
   for (const [mode, width] of [["bilingual", 320], ["en", 1280], ["zh-Hans", 390], ["zh-Hant", 390], ["fr", 320]]) {
     const page = await browser.newPage({ viewport: { width, height: 844 } });
     try {
-      await page.goto(base + "/?ui=" + mode);
+      await page.goto(base + "/?ui=" + mode + "&theme=black");
       await page.locator('html[data-reader-language="' + mode + '"]').waitFor({ state: "attached" });
       const preferences = page.locator(".reader-navigation-preferences");
       assert.equal(await preferences.locator("button[data-reader-language]").count(), 5);
       const link = preferences.locator(".reader-yi-preparation-link a");
-      if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文（准备中）");
+      if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文");
+      await link.press("Enter");
+      await page.waitForURL("**/yi.html?ui="+mode+"&theme=black");
+      assert.equal(await link.getAttribute("aria-current"),"page");
+      const hub = page.locator(".yi-hub-cards");
+      assert.equal(await hub.getByRole("link").count(),2);
+      assert.equal(await hub.locator('article:has(a[href*="yunnan-yi"]) [lang="ii"]').count(),0);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (mode === "zh-Hans") {
+        await hub.getByRole("link",{name:"云南彝文",exact:true}).press("Enter");
+        await page.waitForURL("**/yunnan-yi.html?ui=zh-Hans&theme=black");
+        await page.goBack();
+        await hub.getByRole("link",{name:"四川彝文",exact:true}).waitFor();
+      }
       const font = page.waitForResponse(response => response.url() === base + "/fonts/yi-heritage-samples.woff2" && response.ok());
-      await link.focus();
-      await page.keyboard.press("Enter");
-      await page.waitForURL("**/yi-preparation.html?ui=" + mode);
+      await hub.locator('a[href*="yi-preparation.html"]').press("Enter");
+      await page.waitForURL("**/yi-preparation.html?ui=" + mode + "&theme=black");
       await font;
       const prep = page.locator(".yi-preparation");
       await prep.getByRole("heading", { level: 1 }).waitFor();
-      assert.equal(await link.getAttribute("aria-current"), "page");
+      assert.equal(await link.getAttribute("aria-current"), null);
       assert.equal(await prep.locator("h1 .yi-reader-name[lang=ii]").textContent(),"ꆈꌠꁱꂷ");
       assert.equal(await prep.locator("#yi-page-translation li").count(),7);
       assert.ok(await page.evaluate(async () => {
@@ -1480,7 +1492,9 @@ async function verifyYiPreparation(browser, base) {
   const withoutScripts = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   try {
     await withoutScripts.goto(base);
-    await withoutScripts.getByRole("link", { name: /Yi .*彝文（准备中）/ }).click();
+    await withoutScripts.locator(".reader-yi-preparation-link a").press("Enter");
+    await withoutScripts.locator('.yi-hub-cards a[href="yunnan-yi.html"]').waitFor();
+    await withoutScripts.locator('.yi-hub-cards a[href="yi-preparation.html"]').press("Enter");
     const prep = withoutScripts.locator(".yi-preparation");
     await prep.getByRole("heading", { name: /Yi reader preparation.*彝文阅读准备/ }).waitFor();
     const queue = prep.locator(".yi-preparation-queue:not(#yi-page-translation)").first();
