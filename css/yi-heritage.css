@@ -1,4 +1,15 @@
 @font-face {
+    font-family: "Yi Interface Names";
+    src: url("../fonts/yi-interface-noto.ttf") format("truetype");
+    font-display: swap;
+    unicode-range: U+A000-A48F;
+}
+.yi-locale-name {
+    font-family: "Yi Interface Names", "Microsoft Yi Baiti", sans-serif;
+    font-size: 1.4em;
+}
+
+@font-face {
     font-family: "Yi Heritage Samples";
     src: url("../fonts/yi-heritage-samples.woff2") format("woff2");
     font-display: swap;
@@ -23,3 +34,5 @@
     font-size: 1.3em;
     line-height: 1.4;
 }
+
+

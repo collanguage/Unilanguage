@@ -11,6 +11,7 @@ const groups = [
   ["recommendation", ["Art recommendation form", "艺术推荐表单", "Formulaire de recommandation artistique"]],
 ];
 const pending = ["Untranslated · native-speaker review pending", "待翻译 · 待母语者审校", "À traduire · révision par une personne de langue maternelle en attente"];
+const localeTitles = {en:["English", "英语", "Anglais"], zh:["Chinese", "汉语", "Chinois"], fr:["French", "法语", "Français"]};
 
 export function renderYiPreparation(copy, escapeHtml) {
   const {attestedName} = register;
@@ -51,6 +52,13 @@ export function renderYiPreparation(copy, escapeHtml) {
       "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。译文公开前须经母语者审校。",
       "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Une personne de langue maternelle doit réviser toute traduction avant sa publication."
     )}</p>
+    <section id="yi-locale-names" aria-labelledby="yi-locale-names-title">
+      <h2 id="yi-locale-names-title">${copy("Source-checked language names", "已核对来源的语言名称", "Noms de langues vérifiés dans la source")}</h2>
+      <p>${copy("These three Yi names are recorded in Unicode CLDR locale data. They identify languages; they do not enable a complete Yi interface or provide translations for other headings.", "以下三个彝文名称已与 Unicode CLDR 本地化数据核对。它们表示语言名称，不代表完整彝文界面已经开放，也不用于推导其他栏目译文。", "Ces trois noms yi sont attestés dans les données Unicode CLDR. Ils désignent des langues et n’activent pas une interface complète en yi ni la traduction des autres rubriques.")}</p>
+      <ul>${register.localeNames.items.map(item => `<li data-yi-locale="${escapeHtml(item.code)}">${copy(...localeTitles[item.code])}：<span class="yi-locale-name" lang="ii" data-reader-original-copy>${escapeHtml(item.text)}</span> <code>${escapeHtml(item.code)}</code></li>`).join("")}</ul>
+      <p><a href="${escapeHtml(register.localeNames.source)}">${copy("Unicode CLDR: Sichuan Yi language names (ii.xml)", "Unicode CLDR：四川彝语语言名称（ii.xml）", "Unicode CLDR : noms de langues en yi du Sichuan (ii.xml)")}</a></p>
+      <p>${copy("The Language Book Explorer, Search and comparison, Learning guides and other interface translations remain pending native-speaker review.", "语言书浏览器、检索与比较、学习导览及其他界面译文仍待翻译与母语者审校。", "Les traductions de l’explorateur du livre des langues, de la recherche et comparaison, des guides d’apprentissage et des autres éléments restent en attente de traduction et de révision par une personne de langue maternelle.")}</p>
+    </section>
     <section aria-labelledby="yi-script-title">
       <h2 id="yi-script-title">${copy("Language and writing", "语言与文字", "Langue et écriture")}</h2>
       <p>${copy(
@@ -110,3 +118,5 @@ export function renderYiPreparation(copy, escapeHtml) {
     </section>
   </section>`;
 }
+
+
