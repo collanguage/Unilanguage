@@ -1,6 +1,16 @@
 {
   "language": "ii",
   "writingStandard": "Standard Liangshan Yi (Nuosu)",
+  "localeNames": {
+    "source": "https://raw.githubusercontent.com/unicode-org/cldr/main/common/main/ii.xml",
+    "checkedDate": "2026-12-11",
+    "status": "source-verified",
+    "items": [
+      {"code":"en","text":"ꑱꇩꉙ","path":"localeDisplayNames/languages/language[@type='en']"},
+      {"code":"zh","text":"ꍏꇩꉙ","path":"localeDisplayNames/languages/language[@type='zh']"},
+      {"code":"fr","text":"ꃔꇩꉙ","path":"localeDisplayNames/languages/language[@type='fr']"}
+    ]
+  },
   "attestedName": {
     "text": "ꆈꌠꁱꂷ",
     "source": "https://en.wikipedia.org/wiki/Yi_script",
@@ -21,3 +31,5 @@
     {"key":"recommendation.send","page":"recommend-art.html","source":{"en":"Send for private review","zh-Hans":"发送供私下整理"},"translation":null,"status":"untranslated","nativeReview":"pending"}
   ]
 }
+
+
