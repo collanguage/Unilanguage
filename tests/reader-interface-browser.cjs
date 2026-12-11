@@ -56,6 +56,58 @@ async function chooseReaderLanguage(page, mode) {
     await page.locator('html[data-reader-language="' + mode + '"]').waitFor();
 }
 
+async function verifyLanguageLayout(browser, base) {
+    const page = await browser.newPage();
+    try {
+        for (const width of [320, 390, 1280]) {
+            await page.setViewportSize({width, height: 844});
+            await page.goto(base + "/?ui=zh-Hans&theme=warm");
+            const chinese = page.locator("[data-reader-chinese]");
+            const variants = page.locator(".reader-chinese-variants");
+            const yi = page.locator(".reader-yi-preparation-link a:visible");
+            assert.ok(await chinese.evaluate(button => button.nextElementSibling.matches(".reader-chinese-variants")));
+            assert.equal(await variants.getByRole("button", {pressed: true}).innerText(), "简体");
+            await chinese.focus();
+            await page.keyboard.press("Tab");
+            assert.equal(await page.evaluate(() => document.activeElement.textContent), "简体");
+            await page.keyboard.press("Tab");
+            assert.equal(await page.evaluate(() => document.activeElement.textContent), "繁體");
+            await page.keyboard.press("Enter");
+            await page.locator('html[lang="zh-Hant"]').waitFor();
+            await page.keyboard.press("Tab");
+            assert.equal(await page.evaluate(() => document.activeElement.textContent), "Français");
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            if (process.env.LANGUAGE_LAYOUT_SCREENSHOTS) {
+                await page.evaluate(() => {
+                    document.activeElement.blur();
+                    scrollTo({top: 0, behavior: "instant"});
+                });
+                await page.screenshot({path: process.env.LANGUAGE_LAYOUT_SCREENSHOTS + "/home-language-" + width + ".png"});
+            }
+            await yi.press("Enter");
+            await page.waitForURL("**/yi-preparation.html?ui=zh-Hant&theme=warm");
+            const regions = page.locator(".reader-yi-regions:visible");
+            assert.ok(await yi.evaluate(link => link.parentElement.nextElementSibling.matches(".reader-yi-regions")));
+            assert.equal(await regions.locator('[aria-current="page"]').innerText(), "四川");
+            assert.equal(await variants.getByRole("button", {pressed: true}).innerText(), "繁體");
+            await yi.focus();
+            await page.keyboard.press("Tab");
+            assert.equal(await page.evaluate(() => document.activeElement.innerText), "四川");
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            if (process.env.LANGUAGE_LAYOUT_SCREENSHOTS) {
+                await page.evaluate(() => {
+                    document.activeElement.blur();
+                    scrollTo({top: 0, behavior: "instant"});
+                });
+                await page.screenshot({path: process.env.LANGUAGE_LAYOUT_SCREENSHOTS + "/yi-language-" + width + ".png"});
+            }
+        }
+    } finally {
+        await page.close();
+    }
+    console.log("PASS: Chinese and Yi suboptions follow their own entries at 320/390/1280 px, including homepage, reader and keyboard order.");
+}
+
 async function verifyChineseChoice(browser, base) {
     const page = await browser.newPage();
     page.setDefaultTimeout(5000);
@@ -221,7 +273,7 @@ async function verifyTraditionalChinese(browser, base) {
             for (const width of [320, 390, 1440, 1750]) {
                 await page.setViewportSize({ width, height: 844 });
                 assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-                assert.equal(await nav.locator(".reader-language > button").count(), 4);
+                assert.equal(await nav.locator(".reader-language button:not(.reader-chinese-variants button)").count(), 4);
             }
         }
         assert.ok(requests.every(url => url.startsWith(base + "/")));
@@ -779,7 +831,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                         "/book.html", "/space-language.html", "/app/", "/collanguage.html"]);
                     assert.ok(await vocabulary.isVisible());
                     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-                    const controls = await navigation.locator(".reader-language > button, .reader-submission-menu summary, .reader-appearance select")
+                    const controls = await navigation.locator(".reader-language button:not(.reader-chinese-variants button), .reader-submission-menu summary, .reader-appearance select")
                         .evaluateAll(nodes => nodes.map(node => {
                             const style = getComputedStyle(node);
                             return { background: style.backgroundColor, border: style.borderTopWidth, radius: style.borderRadius,
@@ -808,7 +860,7 @@ async function verifyVocabularyNavigationOrder(browser, base) {
                     const preferences = await navigation.locator(".reader-navigation-preferences").boundingBox();
                     if (width >= 801) {
                         assert.ok(preferences.x >= reading.x + reading.width && preferences.y === reading.y);
-                        const buttons = await navigation.locator(".reader-language > button").evaluateAll(items =>
+                        const buttons = await navigation.locator(".reader-language button:not(.reader-chinese-variants button)").evaluateAll(items =>
                             items.map(item => ({ x: item.offsetLeft, y: item.getBoundingClientRect().top })));
                         assert.ok(buttons.every((button, i) => button.x === buttons[0].x && (!i || button.y > buttons[i - 1].y)));
                         const appearance = await navigation.locator(".reader-appearance").boundingBox();
@@ -952,7 +1004,7 @@ async function verifyMobileNavigation(browser, base) {
                 assert.equal(await toggle.getAttribute("aria-controls"), "reader-navigation-links");
                 assert.equal(await toggle.getAttribute("aria-expanded"), "false");
                 assert.equal(await links.filter({visible:true}).count(), 0);
-                assert.equal(await picker.locator(":scope > button").count(), 4);
+                assert.equal(await picker.locator(":scope > button, :scope > .reader-language-option > button").count(), 4);
                 const title = await page.locator("main h1").boundingBox();
                 assert.ok(title && title.y < 844, "Collanguage title starts in the first viewport");
                 await toggle.focus();
@@ -1285,7 +1337,7 @@ async function verifyReaderAppearance(browser, base) {
                     ratio(style(".reader-navigation a").color, canvas),
                     ratio(picker.color, canvas),
                     ratio(card.color, card.backgroundColor),
-                    ratio(style(".reader-language > [aria-pressed=true]").color, canvas),
+                    ratio(style(".reader-language button:not(.reader-chinese-variants button)[aria-pressed=true]").color, canvas),
                     ratio(style(".reader-submission-menu summary").color, canvas),
 
                 ];
@@ -1549,7 +1601,7 @@ async function verifyYiPreparation(browser, base) {
       await page.goto(base + "/?ui=" + mode + "&theme=black");
       await page.locator('html[data-reader-language="' + mode + '"]').waitFor({ state: "attached" });
       const preferences = page.locator(".reader-navigation-preferences");
-      assert.equal(await preferences.locator(".reader-language > button").count(), 4);
+      assert.equal(await preferences.locator(".reader-language button:not(.reader-chinese-variants button)").count(), 4);
       const link = preferences.locator(".reader-yi-preparation-link a");
       if (mode === "zh-Hans") assert.equal((await link.innerText()).trim(), "彝文");
       await link.press("Enter");
@@ -1922,6 +1974,7 @@ async function run() {
   let browser;
   try {
     browser = await chromium.launch({ executablePath: process.env.CHROMIUM || "/usr/bin/chromium" });
+    await verifyLanguageLayout(browser, base);
     await verifyChineseChoice(browser, base);
     if (process.env.CHINESE_CHOICE_ONLY === "1") return;
     if (process.env.YUNNAN_ONLY === "1") {
