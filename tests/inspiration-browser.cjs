@@ -354,7 +354,6 @@ async function check() {
     await another.locator("[data-report] button[type=submit]").press("Enter");
     await another.getByText("举报已送交私下检查。",{exact:true}).waitFor();
     assert.ok(!(await another.locator("[data-feed]").innerText()).includes("虚构举报"));
-    await another.close();
 
     await page.goto(origin+"/research-contribute.html?ui=zh-Hans&theme=black");
     await page.goBack();
@@ -368,12 +367,27 @@ async function check() {
     await page.locator("[data-manage] button").press("Enter");
     await page.locator("[data-withdraw]").waitFor();
     assert.ok(await draft.locator('[name="alias"]').evaluate(input=>input.readOnly));
+    // The previously withdrawn work link still has a retained duplicate fingerprint.
+    await draft.locator('[name="kind"]').selectOption("music");
+    await draft.locator('[name="link"]').fill("https://example.com/music#again");
+    await relation.fill("尝试用节奏传达航天交流信号。");
+    await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
+    await preview.locator("h3").first().waitFor();
+    await preview.locator('[name="confirmed"]').press("Space");
+    await submit.press("Enter");
+    await page.getByText(/文字或作品链接与保留记录重复/).waitFor();
+    assert.equal(await preview.isVisible(),false);
+    assert.equal(await draft.locator('[name="alias"]').evaluate(input=>input.readOnly),true);
+    await draft.locator('[name="kind"]').selectOption("text");
     await draft.locator('[name="title"]').fill("修改后的浏览器演示");
     await draft.getByRole("button",{name:"预览",exact:true}).press("Enter");
     await preview.getByRole("heading",{name:"修改后的浏览器演示",exact:true}).waitFor();
     await preview.locator('[name="confirmed"]').press("Space");
     await submit.press("Enter");
     await page.locator("[data-feed]").getByRole("heading",{name:"修改后的浏览器演示",exact:true}).waitFor();
+    await another.reload();
+    await another.locator("[data-feed]").getByRole("heading",{name:"修改后的浏览器演示",exact:true}).waitFor();
+    await another.close();
     await page.locator("[data-manage] input").fill(code);
     await page.locator("[data-manage] button").press("Enter");
     await page.locator("[data-withdraw]").waitFor();
