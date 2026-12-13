@@ -33,11 +33,42 @@
   ],
   "counts": {
     "body-migrated": 18,
-    "author-excerpt": 1,
     "directory-replaced": 1,
-    "empty-public-body": 10
+    "empty-public-body": 10,
+    "reviewed-excerpts": 1
   },
   "media_saved": 131,
   "media_bytes": 96165581,
-  "wordpress_restore_ready": false
+  "wordpress_restore_ready": false,
+  "article_24211_review": {
+    "paragraphs": 1513,
+    "omitted_ranges": 25,
+    "retained_source_characters": 174584,
+    "original_characters": 181498,
+    "additional_source_characters": 133311
+  },
+  "media_rights_review": {
+    "total": 131,
+    "confirmed_for_republication": 0,
+    "unconfirmed": 131,
+    "categories": {
+      "unattributed": 96,
+      "camera-name-candidate": 9,
+      "third-party-platform-mark": 2,
+      "generation-platform-candidate": 6,
+      "stock-library": 2,
+      "numbered-stock-candidate": 11,
+      "site-branding-candidate": 5
+    },
+    "checked": "2026-12-13"
+  },
+  "external_article_images": {
+    "occurrences": 69,
+    "unique": 64,
+    "inventory": "article-24211-images.json",
+    "embedded_in_reader": 0,
+    "backup_saved": 19,
+    "backup_unavailable": 45,
+    "rights_confirmed": 0
+  }
 }

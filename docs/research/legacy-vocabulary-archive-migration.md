@@ -12,7 +12,7 @@ The twelve-note concise reader links to all 2,573 unique glossary identities in 
 
 ## Historical articles, pages and media
 
-`legacy-library.html` links to 19 articles and 11 pages, each retaining its original ID. Eighteen articles retain full normalized text; one mixed-source article (24211) retains its opening author excerpt while its later book/lyrics/dictionary quotations await separate paragraph review. Long articles are split into bounded static reading pages with previous/next links. One old glossary directory points to the complete new archive index; ten pages have empty public API bodies and explain that their public HTML is backed up. No contact/policy text is presented as current site policy.
+`legacy-library.html` links to 19 articles and 11 pages, each retaining its original ID. Eighteen articles retain full normalized text; one mixed-source article (24211) now retains reviewed author passages throughout the article, with 25 quotation/translation passages explicitly omitted. All 1,513 source paragraphs were separated; 174,584 source characters are retained, including 133,311 newly recovered characters. See `legacy-tail-media-review.md`. Long articles are split into bounded static reading pages with previous/next links. One old glossary directory points to the complete new archive index; ten pages have empty public API bodies and explain that their public HTML is backed up. No contact/policy text is presented as current site policy.
 
 All 131 original media files were downloaded and SHA-256 verified locally (96,165,581 bytes). Four Chinese-name URLs required percent encoding; none remained unavailable. The public media inventory records ID, title, media type, byte count, hash and backup-only status. Images are not re-published until authorship/reuse scope is established. This avoids assuming that old-site ownership grants rights to every painting, logo or photograph.
 
@@ -22,14 +22,14 @@ The local public-plus-media ZIP is 106,985,832 bytes, SHA-256 `1acddf9eadf05a4be
 
 The complete index searches original titles and forms. Accent-normalized A–Z groups link to all 2,573 stable identities across 68 pages of at most 50 cards. Inline original/excerpt, art and research disclosures remain separate. No archive reader button relies on the old domain. All original text is HTML-escaped; third-party scripts/embeds are not executed. No new dependencies or paid services.
 
-- Full Linux suite: 427 passed, zero failures or skips.
+- Full Linux suite: 429 passed, zero failures or skips.
 - Package validation and publication build passed.
 - Independent backup reconciliation: 2,573 title/hash identities, 2,428 exact full-body/excerpt checks, 30 article/page hashes and text spans, 131 media hashes.
-- 203 reader pages: 6,686 local links/fragments checked, zero missing targets.
+- 224 reader pages: 7,135 local links/fragments checked, zero missing targets.
 - Browser: five reading modes; requested 320/390/768/1440 widths without horizontal overflow; cross-page language/appearance persistence, index search to an author-excerpt card, inline disclosure, Chinese mobile previews.
 
 ## Remaining boundary
 
-Do not close the old site yet. The later portion of article 24211 still needs paragraph-level source decisions; media display rights and ten API-empty page bodies remain unresolved. The public snapshot lacks the WordPress database, users, plugins and server configuration, so it is not a complete restoration backup. A separate site-wide old-domain citation audit is needed before retirement.
+Do not close the old site yet. Article 24211 now has paragraph-level migration decisions, with 25 unconfirmed quotations/translations retained only in the local backup. Media display rights and ten API-empty page bodies remain unresolved. The article also contains 64 distinct external image URLs (69 occurrences), separate from the 131 WordPress uploads: 19 images additionally backed up, 45 unavailable in this check. None has confirmed reuse permission. The public snapshot lacks the WordPress database, users, plugins and server configuration, so it is not a complete restoration backup. A separate site-wide old-domain citation audit is needed before retirement.
 
 Draft PR #45 only. No old-site edits, main merge, deployment, AI activation, new paid service or fee-setting changes. Commit and PR title retain `[skip netlify]`.
