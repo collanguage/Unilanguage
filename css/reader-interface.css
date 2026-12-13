@@ -1,3 +1,24 @@
+.legacy-vocabulary { max-width: 940px; margin-inline: auto; padding-block: 1rem; }
+.legacy-vocabulary h1 { font-size: clamp(1.65rem, 4vw, 2.3rem); margin-block: .5rem; }
+.legacy-vocabulary h2 { font-size: 1.4rem; scroll-margin-top: 1rem; }
+.legacy-vocabulary h3 { font-size: 1.45rem; margin: 0; }
+.legacy-vocabulary p { margin-block: .5rem; }
+.legacy-vocabulary header { margin-bottom: 1rem; }
+.legacy-search { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.legacy-search label { width: 100%; }
+.legacy-search input { flex: 1; min-width: 0; padding: .6rem; }
+.legacy-search button { min-height: 44px; padding: .4rem .8rem; }
+.legacy-alphabet { display: flex; flex-wrap: wrap; gap: .3rem; padding-block: .5rem; border-block: 1px solid var(--reader-border); }
+.legacy-alphabet a, .legacy-alphabet span { min-width: 36px; min-height: 44px; display: inline-flex; justify-content: center; align-items: center; }
+.legacy-alphabet span { opacity: .5; }
+.legacy-alphabet [hidden], .legacy-vocabulary [hidden] { display: none; }
+.legacy-card { padding: 1rem 0; border-bottom: 1px solid var(--reader-border); overflow-wrap: anywhere; }
+.legacy-card .legacy-credit { font-size: .9rem; }
+.legacy-card details { padding-block: .25rem; }
+.legacy-card details:not([open]) { display: inline-block; margin-inline-end: .7rem; }
+.legacy-card details[open] { display: block; }
+.legacy-card summary { cursor: pointer; padding-block: .4rem; min-height: 24px; }
+.legacy-card .legacy-original-text { line-height: 1.8; }
 .reader-navigation {
   display: grid;
   align-items: start;
