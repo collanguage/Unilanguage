@@ -1,6 +1,6 @@
 import {renderLibraryIndex, renderLibraryPage} from './reader-legacy-library.mjs';
 import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
-import { renderArchiveIndex, renderArchivePage } from "./reader-legacy-archive.mjs";
+import { renderArchiveIndex, renderArchivePage, localizeLegacySourceLinks, legacyCitationDestinations } from "./reader-legacy-archive.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
 import { renderYiPreparation, yiPreparationTitle } from "./reader-yi-preparation.mjs";
@@ -369,7 +369,7 @@ export function integrateReaderRoutes(source, publishedFiles) {
 
 export function integrateCitationDestinations(source) {
   // The same map and notes cover static pages and links rendered from frozen data.
-  for (const [name, values] of Object.entries({ citationDestinations, citationNotices })) {
+  for (const [name, values] of Object.entries({ citationDestinations: {...citationDestinations, ...legacyCitationDestinations}, citationNotices })) {
     const marker = 'const ' + name + ' = {};';
     if (!source.includes(marker)) throw new Error("Reader citation marker changed: " + name);
     source = source.replace(marker, () => 'const ' + name + ' = ' + JSON.stringify(values) + ';');
@@ -739,7 +739,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
         "Read the standardized Yunnan Yi guide", "阅读云南规范彝文专栏", escapeHtml, "Lire le guide du yi normalisé du Yunnan") + '</a></p>');
   }
   const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
-  return output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse);
+  return localizeLegacySourceLinks(name, output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse));
 }
 
 

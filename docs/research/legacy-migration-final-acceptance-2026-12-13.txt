@@ -1,0 +1,39 @@
+Legacy migration final acceptance — 2026-12-13
+
+Production baseline: main 421f22eba17dc67e2bde47211b57e4c7ecfd32e7 (PR #47).
+This follow-up is a draft maintenance change; no merge, deployment or old-site changes.
+
+Content reconciliation
+- 2,573 glossary identities: 2,428 contain original text or marked author excerpts (30 excerpts); 142 original bodies were empty; 3 third-party texts remain withheld.
+- All original title/source hashes reconciled against the saved public source; all 2,428 migrated body/excerpt spans match their source.
+- 19 posts remain discoverable in the article directory. The 11 historical page identities and routes remain archived, but their index and the media inventory were intentionally removed from reader navigation in PR #47.
+- Article 24211 retains 175,170 source characters. Its 25 omitted quotation/translation intervals remain explained. No rights or evidence status is upgraded.
+
+Old-domain dependencies fixed in this draft
+- 42 rendered source anchors on 11 research pages pointed to languagesbook.com.
+- A further review of dynamically rendered frozen references found 19 distinct old source URLs in total, including those 11 static sources.
+- Each URL maps to exactly one saved public glossary ID and the same original HTML SHA-256. Static anchors and dynamic citation routing now use the corresponding bounded local archive page and fragment.
+- Frozen research JSON, source titles, original URL provenance and evidence labels remain unchanged. Unknown URLs are not guessed or redirected to a similar-looking word.
+- The first dynamic rewrite preserves the current UI language, appearance and target fragment without requiring browser storage.
+- Text mentions and original URLs retained in provenance are not runtime dependencies.
+
+Validation
+- Final Linux test suite: 435 passed, no failures or skips.
+- Publication build and editorial gates passed.
+- Complete generated site: 314 HTML pages; 15,689 local references checked; no missing file or fragment.
+- No remaining active old-domain HTML resource/action/anchor references in the candidate. No unmapped old source URL among the 19 frozen reference URLs.
+- recommend-art -> inspiration#share-art is an intentional JavaScript command route; the live page opens its art composer. Nothing was submitted.
+- Online baseline: all 224 archive page URLs returned HTTP 200 in read-only HEAD checks.
+- Browser: live 2,573-record index and 19-post directory; local A–Z, query filtering, original disclosure, research-to-local-source navigation and French/theme-preserving target verified.
+
+Backup verification and limits
+- Four existing ZIP backups passed SHA-256 and ZIP CRC checks.
+- All 131 saved WordPress media files and 19 additional external image backups passed their individual SHA-256 checks.
+- The public snapshot is not a complete WordPress restoration backup. It does not establish possession of the database, users, comments, plugins, theme configuration or server settings.
+- None of the 131 uploaded images or 64 external image references has confirmed republication permission. Of the external images, 19 were saved and 45 were unavailable in the previous capture; records remain retained.
+- Private hosting state, visitor management credentials and environment secrets are not included in the static reader backup.
+
+Retirement decision
+Do not close the old site in this task. The candidate source-link fixes must first be approved and deployed, then checked live. A full WordPress export/database-and-files backup and a second off-computer copy should be secured before retirement. Any material not cleared for republication stays withheld with its explanation.
+
+No AI enabled, no new paid service, no recharge or billing changes. Temporary UI checks did not publish visitor content.
