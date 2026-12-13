@@ -52,7 +52,7 @@ function articleReview(a,t,e){
 }
 export function renderLibraryIndex(t,e){
   const entries = libraryArticles.filter(a=>a.type==='article').map(a=>'<li><a href="'+destination(a)+'"><span data-reader-original-copy>'+e(a.title)+'</span></a><p>'+status(a,t)+'</p></li>').join('');
-  return '<article class="legacy-vocabulary legacy-library"><header><p><a href="legacy-vocabulary.html">'+t('Concise reading','简洁阅读','Lecture concise')+'</a></p><h1>'+t('Historical articles','旧站文章','Articles historiques')+'</h1><p>'+t('19 historical articles are available on this site. Original wording and author credit are retained.','本站保留 19 篇旧站文章，保留原文与作者署名。','Ce site conserve 19 articles historiques, avec leur texte original et leur attribution.')+'</p><p>'+t('Historical contact details, policies and research claims are not current site instructions. Unconfirmed quotations and image permissions remain excluded from republication.','历史联系方式、声明及研究主张不代表本站当前规则。未确认的引文与图片转载许可继续保留限制，不补写或擅自转载。','Les anciens contacts, politiques et affirmations ne constituent pas les règles actuelles du site. Les citations et images aux droits non confirmés restent exclues de la republication.')+'</p></header><h2>'+t('Articles','文章','Articles')+'</h2><ul class="legacy-library-list">'+entries+'</ul></article>';
+  return '<article class="legacy-vocabulary legacy-library"><p><a href="legacy-vocabulary.html">'+t('Concise reading','简洁阅读','Lecture concise')+'</a></p><h1>'+t('Articles','文章','Articles')+'</h1><ul class="legacy-library-list">'+entries+'</ul></article>';
 }
 function recoveredPage(a,t,e){
  if(!a.rendered_source)return '';

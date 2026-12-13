@@ -15,5 +15,5 @@ test('media review never upgrades unknown rights and distinguishes external back
  assert.equal(r.length,64);assert.equal(r.filter(e=>e.backup_status==='saved').length,19);assert.equal(r.filter(e=>e.backup_status==='unavailable').length,45);
  assert.ok(r.every(e=>['unconfirmed','permission-required'].includes(e.rights_status)&&e.migration_status==='reference-only-no-embed'));
  assert.equal(x.external_article_images.occurrences,69);assert.equal(x.media_rights_review.confirmed_for_republication,0);
- const h=renderLibraryIndex((en,zh)=>zh,String);assert.match(h,/未确认的引文与图片转载许可/);assert.ok(!h.includes('id="external-images"'));assert.equal(/<img\b|<iframe\b/.test(h),false);
+ const h=renderLibraryIndex((en,zh)=>zh,String);assert.ok(!h.includes('后台备份'));assert.ok(!h.includes('id="external-images"'));assert.equal(/<img\b|<iframe\b/.test(h),false);
 });
