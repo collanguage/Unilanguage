@@ -247,9 +247,9 @@ export function applyReaderCollections(name, html, views) {
   if (name === "dictionary.html") return html.replace('<div class="cards" id="dictionaryGrid"', opener => views.dictionaryIndex() + opener);
   if (name === "collanguage.html") return html.replace('<article data-collanguage-collection></article>',
     () => '<article data-collanguage-collection><p><a href="legacy-vocabulary.html">' +
-      '<span data-reader-text data-reader-has-fr><span lang="en">Early vocabulary · concise reading (12 samples)</span><span class="reader-separator"> · </span>' +
-      '<span lang="zh-Hans">早期词汇 · 简洁阅读（12 条样稿）</span>' +
-      '<span lang="fr" data-reader-fr-copy>Vocabulaire ancien · lecture concise (12 extraits)</span></span>' +
+      '<span data-reader-text data-reader-has-fr><span lang="en">Concise reading</span><span class="reader-separator"> · </span>' +
+      '<span lang="zh-Hans">简洁阅读</span>' +
+      '<span lang="fr" data-reader-fr-copy>Lecture concise</span></span>' +
       '</a></p>' + views.collection + '</article>');
   if (name === "space-discussion.html") return html.replace('<article data-space-discussion></article>',
     () => '<article data-space-discussion>' + views.discussion + '</article>');
