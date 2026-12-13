@@ -261,7 +261,16 @@
     "rights_status": "unconfirmed",
     "migration_status": "reference-only-no-embed",
     "backup_status": "unavailable",
-    "backup_failure_kind": "http-404"
+    "backup_failure_kind": "http-404",
+    "creator": "Jill Battaglia",
+    "work_title": "The Moon and Stars",
+    "source_page": "https://displate.com/displate/38072",
+    "permission_note": "作品页的图像标识与原链接相同，作者已核对；未发现授予本站转载的依据。",
+    "identity_evidence": {
+      "page_sha256": "b0925db8bcc8d4e1612a19de34d34dffd4002e215ab818c6a537c73b3edd0bec",
+      "image_identifier": "f8faca9bf488e3be538e19385450145f",
+      "checked": "2026-12-13"
+    }
   },
   {
     "id": "article-24211-image-27",
@@ -503,12 +512,24 @@
     "id": "article-24211-image-53",
     "source_url": "https://c1.staticflickr.com/3/2856/33162053293_7d685d9b5f_k.jpg",
     "host": "c1.staticflickr.com",
-    "rights_status": "unconfirmed",
+    "rights_status": "permission-required",
     "migration_status": "reference-only-no-embed",
     "backup_status": "saved",
     "backup_failure_kind": "",
     "backup_sha256": "0e6d3eb3e0a0e641aead51c3feaab178bce6b684ce18d783f084f817fdc41cb2",
-    "backup_bytes": 378663
+    "backup_bytes": 378663,
+    "creator": "Jean-François N.",
+    "work_title": "Oies des neiges",
+    "source_page": "https://www.flickr.com/photos/jfnature/33162053293/",
+    "permission_note": "原图页面明确标注 All rights reserved；未取得转载许可。",
+    "permission_evidence": [
+      {
+        "url": "https://www.flickr.com/photos/jfnature/33162053293/",
+        "checked": "2026-12-13",
+        "page_sha256": "e858eba155c2a6822016d01b1dfa8ad93c203a0d50b6097ee539bb31391f6616",
+        "label": "All rights reserved"
+      }
+    ]
   },
   {
     "id": "article-24211-image-54",

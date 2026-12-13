@@ -59,3 +59,7 @@ File-specific candidate pages and the referenced Flickr/Displate image pages wer
 429 Linux tests passed; 10 affected tests passed; publication build passed. Independent source reconciliation still checks 2,573 glossary identities, 2,428 full/excerpt bodies, all 30 article/page hashes/spans and 131 media hashes. Across 224 reader pages, 7,135 local links/fragments passed. Browser checks covered five modes (including completed asynchronous Traditional Chinese conversion), phone/tablet/desktop width presets, inline omission disclosure, article-to-media navigation and Chinese phone screenshots.
 
 All 142 empty glossary bodies retain their original explanations. No old-site edits/shutdown, main merge, deployment, AI activation, new dependency or new paid service. Keep the PR draft and `[skip netlify]`. Image permission evidence, unavailable external originals, API-empty historical pages and full WordPress restore coverage remain unresolved.
+
+## Rendered-page and source follow-up
+
+See `legacy-rendered-page-recovery.md` for the subsequent ten-page recovery, 586 restored German original-poem characters and source-specific Flickr/Displate findings. Current retained article text is 175,170 source characters, and current checks are 431 tests / 7,196 local links. The earlier counts and unavailable-page observations above describe the preceding audit, not the final current state.

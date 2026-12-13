@@ -17,7 +17,7 @@ test('105 long-note reviews cover exact source spans and preserve 142 empty-body
 test('historic library preserves 30 identities, exact article pagination and 131 media checksums',async()=>{
  const {libraryArticles:a,libraryPages:p,libraryMedia:m,renderLibraryIndex,renderLibraryPage}=await import('../scripts/reader-legacy-library.mjs');
  const e=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');const t=(en,zh)=>zh;
- assert.equal(a.length,30);assert.equal(a.filter(x=>x.type==='article').length,19);assert.equal(a.filter(x=>x.status==='empty-public-body').length,10);
+ assert.equal(a.length,30);assert.equal(a.filter(x=>x.type==='article').length,19);assert.equal(a.filter(x=>x.status==='empty-public-body').length,0);
  for(const x of a){assert.equal(p.filter(y=>y.article.id===x.id).map(y=>y.body).join(''),x.text);assert.match(x.source_html_sha256,/^[a-f0-9]{64}$/);}
  assert.equal(m.length,131);assert.equal(new Set(m.map(x=>x.id)).size,131);
  for(const x of m){assert.equal(x.status,'saved');assert.match(x.sha256,/^[a-f0-9]{64}$/);assert.ok(x.bytes>0);}
