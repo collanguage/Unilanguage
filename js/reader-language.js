@@ -99,7 +99,11 @@
     } catch {
       return href;
     }
-    if (Object.hasOwn(citationDestinations, target.href)) return citationDestinations[target.href];
+    if (Object.hasOwn(citationDestinations, target.href)) {
+      const replacement = citationDestinations[target.href];
+      try { target = new URL(replacement, location.href); } catch { return replacement; }
+      if (target.origin !== location.origin) return replacement;
+    }
     if (!language || target.origin !== location.origin) return href;
     const readerPage = readerRoutes?.has(target.pathname) ?? target.pathname.endsWith(".html");
     if (!readerPage) return href;

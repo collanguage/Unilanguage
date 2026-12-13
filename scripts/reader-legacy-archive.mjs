@@ -18,6 +18,26 @@ export const archivePages = archiveGroups.flatMap(g => Array.from({length:Math.c
   letter:g.letter, number:i+1, entries:g.entries.slice(i*50,(i+1)*50)
 })));
 const destinations = new Map(archivePages.flatMap(page => page.entries.map(e => [e.id,page.name + '#legacy-entry-' + e.id])));
+const sourceLinks = read('source-link-mapping.json');
+const sourceKey = value => {
+  const url = new URL(value);
+  return url.hostname.replace(/^www\./, '').toLowerCase() + decodeURIComponent(url.pathname).normalize('NFC').replace(/\/$/, '');
+};
+const localSources = new Map(sourceLinks.map(source => {
+  const record = archiveRecords.find(record => record.id === source.record_id);
+  if (!record || record.source_html_sha256 !== source.source_html_sha256) throw Error('Legacy source identity mismatch: ' + source.record_id);
+  return [sourceKey(source.source_url), destinations.get(source.record_id)];
+}));
+export const legacyCitationDestinations = Object.fromEntries(sourceLinks.map(source => [new URL(source.source_url).href, '/' + destinations.get(source.record_id)]));
+export function localizeLegacySourceLinks(name, html) {
+  const base = '../'.repeat(name.split('/').length - 1);
+  return html.replace(/(<a\b[^>]*?\bhref=)(["'])(https?:\/\/[^"'\s]+)\2/gi, (match, before, quote, href) => {
+    let target;
+    try { target = localSources.get(sourceKey(href.replaceAll('&amp;', '&'))); } catch { return match; }
+    if (!target) return match;
+    return before + quote + base + target + quote + ' data-legacy-original-url=' + quote + href + quote;
+  });
+}
 export function renderArchivePage(name, text, escape) {
   const page = archivePages.find(p => p.name === name);
   if (!page) throw Error('Unknown archive page: ' + name);
