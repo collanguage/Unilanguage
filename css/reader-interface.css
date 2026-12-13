@@ -19,6 +19,9 @@
 .legacy-card details[open] { display: block; }
 .legacy-card summary { cursor: pointer; padding-block: .4rem; min-height: 24px; }
 .legacy-card .legacy-original-text { line-height: 1.8; }
+.legacy-archive-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: .5rem 1.5rem; }
+.legacy-archive-index li { overflow-wrap: anywhere; padding-block: .25rem; }
+.legacy-page-navigation { padding-block: 1rem; }
 .reader-navigation {
   display: grid;
   align-items: start;
@@ -1041,3 +1044,11 @@ main[data-reader-layout] pre {
 .reader-language-option .reader-yi-preparation-link {
   margin: 0;
 }
+
+/* Historic originals remain readable, bounded, and independent of old-site assets. */
+.legacy-library-list {padding-inline-start:1.3rem;}
+.legacy-library-list > li {padding-block:.65rem; overflow-wrap:anywhere;}
+.legacy-library-list p {margin-block:.25rem;}
+.legacy-article-body {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; margin-block:2rem;}
+.legacy-checksum {display:block; overflow-wrap:anywhere;}
+.legacy-original-text {white-space:pre-wrap;}

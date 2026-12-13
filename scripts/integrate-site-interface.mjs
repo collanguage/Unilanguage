@@ -1,4 +1,6 @@
+import {renderLibraryIndex, renderLibraryPage} from './reader-legacy-library.mjs';
 import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
+import { renderArchiveIndex, renderArchivePage } from "./reader-legacy-archive.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
 import { renderYiPreparation, yiPreparationTitle } from "./reader-yi-preparation.mjs";
@@ -483,9 +485,20 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       .replace("<title>云南规范彝文 | Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${zh}</title>`);
   }
   if (name === "legacy-vocabulary.html") {
-    html = html.replace("<!-- legacy vocabulary -->", () => renderLegacyVocabulary(
+    html = html.replace("<!-- legacy vocabulary -->", () => renderArchiveIndex(
       (en, zh, fr) => bilingual(en, zh, escapeHtml, fr), escapeHtml
     )).replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary | Unilanguage" data-reader-zh="早期词汇 · 简洁阅读 | Unilanguage" data-reader-fr="Vocabulaire ancien | Unilanguage">Early vocabulary | Unilanguage</title>');
+  }
+  if (name === "legacy-vocabulary-index.html" || name.startsWith("legacy-notes-")) {
+    const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
+    html = html.replace("<!-- legacy archive -->", () => name === "legacy-vocabulary-index.html" ?
+      renderArchiveIndex(copy, escapeHtml) : renderArchivePage(name, copy, escapeHtml))
+      .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary archive | Unilanguage" data-reader-zh="早期词汇留档 | Unilanguage" data-reader-fr="Archives du vocabulaire ancien | Unilanguage">Early vocabulary archive | Unilanguage</title>');
+  }
+  if (name === "legacy-library.html" || name.startsWith("legacy-article-")) {
+    const copy = (en,zh,fr) => bilingual(en,zh,escapeHtml,fr);
+    html = html.replace("<!-- legacy library -->", () => name === "legacy-library.html" ? renderLibraryIndex(copy,escapeHtml) : renderLibraryPage(name,copy,escapeHtml))
+      .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Historical library | Unilanguage" data-reader-zh="旧站文章与页面 | Unilanguage" data-reader-fr="Bibliothèque historique | Unilanguage">Historical library | Unilanguage</title>');
   }
   if (name === "yi-preparation.html") {
     const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));
@@ -597,7 +610,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["legacy-vocabulary.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
