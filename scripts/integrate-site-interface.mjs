@@ -485,7 +485,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       .replace("<title>云南规范彝文 | Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${zh}</title>`);
   }
   if (name === "legacy-vocabulary.html") {
-    html = html.replace("<!-- legacy vocabulary -->", () => renderLegacyVocabulary(
+    html = html.replace("<!-- legacy vocabulary -->", () => renderArchiveIndex(
       (en, zh, fr) => bilingual(en, zh, escapeHtml, fr), escapeHtml
     )).replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary | Unilanguage" data-reader-zh="早期词汇 · 简洁阅读 | Unilanguage" data-reader-fr="Vocabulaire ancien | Unilanguage">Early vocabulary | Unilanguage</title>');
   }
