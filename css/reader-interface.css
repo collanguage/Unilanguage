@@ -19,6 +19,9 @@
 .legacy-card details[open] { display: block; }
 .legacy-card summary { cursor: pointer; padding-block: .4rem; min-height: 24px; }
 .legacy-card .legacy-original-text { line-height: 1.8; }
+.legacy-archive-index { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,360px),1fr)); gap: .5rem 1.5rem; }
+.legacy-archive-index li { overflow-wrap: anywhere; padding-block: .25rem; }
+.legacy-page-navigation { padding-block: 1rem; }
 .reader-navigation {
   display: grid;
   align-items: start;

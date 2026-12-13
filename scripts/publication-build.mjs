@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
 import {preparePublicationOutput} from './prepare-publication-output.mjs';
 import {publicationFileAllowed} from './publication-file-policy.mjs';
+import {archivePages} from './reader-legacy-archive.mjs';
 import {integrateSiteInterface, integrateMapperMessages, integrateSearchNavigation, integrateCitationDestinations, integrateReaderRoutes, integrateCandidateResultLabels, integrateReviewDecisions, integrateCandidateReview, integrateSpecialDictionaryCard, integrateDiachronicReader} from './integrate-site-interface.mjs';
 // Both validators are hard publication gates. Do not generate a new freeze here.
 for(const script of ['validate-schema.mjs','validate-language-book-v1.mjs','validate-production-candidates.mjs','validate-observation-registry.mjs','validate-queue-scheduler.mjs','validate-community-research.mjs'])execFileSync(process.execPath,[`scripts/${script}`],{stdio:'inherit'});
@@ -53,9 +54,11 @@ for(const name of publishedFiles){
  else if(name==='js/abhor-reader-layers.js')fs.writeFileSync(dest,integrateSpecialDictionaryCard(fs.readFileSync(name,'utf8'),'abhor'));
  else if(name==='js/diachronic-mapping.js')fs.writeFileSync(dest,integrateDiachronicReader(fs.readFileSync(name,'utf8')));
  else if(name==='js/search.js')fs.writeFileSync(dest,integrateSearchNavigation(fs.readFileSync(name,'utf8')));
- else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles));
+ else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles.concat(archivePages.map(p=>p.name))));
  else fs.copyFileSync(name,dest);
 }
+const archiveTemplate=fs.readFileSync('legacy-vocabulary-index.html','utf8');
+for(const page of archivePages) fs.writeFileSync(path.join(out,page.name),integrateSiteInterface(page.name,archiveTemplate,readerStylesheet));
 fs.writeFileSync(path.join(out, readerStylesheet), readerStyle);
 fs.copyFileSync(openccBundle, path.join(out, 'js/reader-opencc.js'));
 fs.copyFileSync(path.join(openccPackage, 'LICENSE'), path.join(out, 'js/reader-opencc.MIT.txt'));
