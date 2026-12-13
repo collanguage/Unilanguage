@@ -1,3 +1,4 @@
+import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
 import { renderYiPreparation, yiPreparationTitle } from "./reader-yi-preparation.mjs";
@@ -481,6 +482,11 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     html = html.replace("<!-- yunnan yi reader -->", () => renderYunnanYi(copy))
       .replace("<title>云南规范彝文 | Unilanguage</title>", `<title data-reader-en="${en}" data-reader-zh="${zh}" data-reader-fr="${fr}">${zh}</title>`);
   }
+  if (name === "legacy-vocabulary.html") {
+    html = html.replace("<!-- legacy vocabulary -->", () => renderLegacyVocabulary(
+      (en, zh, fr) => bilingual(en, zh, escapeHtml, fr), escapeHtml
+    )).replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary | Unilanguage" data-reader-zh="早期词汇 · 简洁阅读 | Unilanguage" data-reader-fr="Vocabulaire ancien | Unilanguage">Early vocabulary | Unilanguage</title>');
+  }
   if (name === "yi-preparation.html") {
     const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- yi preparation -->", () => renderYiPreparation(
@@ -591,7 +597,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = ["space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = ["legacy-vocabulary.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));

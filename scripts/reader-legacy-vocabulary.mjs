@@ -1,0 +1,35 @@
+import { readFileSync } from "node:fs";
+
+export const legacyVocabulary = JSON.parse(readFileSync(new URL("../data/legacy-vocabulary.v1.json", import.meta.url), "utf8"));
+
+export function renderLegacyVocabulary(text, escape) {
+  const entries = legacyVocabulary.entries;
+  const letters = [...new Set(entries.map(e => e.word[0].toUpperCase()))];
+  const copy = (en, zh, fr) => text(en, zh, fr);
+  const p = (en, zh, fr) => '<p>' + copy(en, zh, fr) + '</p>';
+  const label = copy("Author’s early notes · unverified", "作者早期探索 · 未经验证", "Notes anciennes de l’auteur · non vérifiées");
+  return '<article class="legacy-vocabulary" data-legacy-vocabulary>' +
+    '<header><p><a href="collanguage.html">' + copy("Jinkai Liu’s Vocabulary", "劉金凱词汇", "Vocabulaire de Jinkai Liu") + '</a></p>' +
+    '<h1>' + copy("Early vocabulary · concise reading", "早期词汇 · 简洁阅读", "Vocabulaire ancien · lecture concise") + '</h1>' +
+    p("Twelve samples from languagesbook.com. Read the short author notes first; open the originals, art associations and research scope when needed.", "选自 languagesbook.com 的 12 条旧稿。先看短句，原文、艺术联想和研究说明按需展开。", "Douze extraits de languagesbook.com. Les notes courtes sont suivies des originaux, des associations artistiques et des limites de recherche à déplier.") +
+    p("Original wording is preserved, with whitespace normalized. These are author proposals, not verified dictionary definitions or established etymologies.", "保留旧稿用字，排版空白已整理。这些是作者探索，不等于规范词典释义或已证实的词源。", "Le texte d’origine est conservé, avec espaces normalisés. Il s’agit de propositions de l’auteur, pas de définitions vérifiées ni d’étymologies établies.") + '</header>' +
+    '<form class="legacy-search" role="search"><label for="legacy-query">' + copy("Find a word or an original phrase", "查找词汇或原文片段", "Chercher un mot ou une phrase d’origine") + '</label><input id="legacy-query" type="search" autocomplete="off" aria-controls="legacy-groups"><button type="reset">' + copy("Clear", "清除", "Effacer") + '</button></form>' +
+    '<p data-legacy-empty hidden role="status">' + copy("No matching notes. Clear the search to browse all twelve.", "没有匹配的旧稿。清除搜索可浏览全部 12 条。", "Aucune note correspondante. Effacez la recherche pour voir les douze entrées.") + '</p>' +
+    '<nav class="legacy-alphabet" aria-label="A–Z">' + [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map(l => letters.includes(l) ? '<a href="#legacy-' + l + '" data-legacy-letter="' + l + '">' + l + '</a>' : '<span aria-disabled="true">' + l + '</span>').join('') + '</nav>' +
+    '<div id="legacy-groups">' + letters.map(letter => '<section class="legacy-group" data-legacy-group="' + letter + '"><h2 id="legacy-' + letter + '" tabindex="-1">' + letter + '</h2>' +
+      entries.filter(e => e.word[0].toUpperCase() === letter).map(e => {
+        const id = 'legacy-entry-' + e.id;
+        return '<article class="legacy-card" id="' + id + '" data-legacy-search="' + escape([e.word, e.original_title, e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()) + '">' +
+          '<h3 lang="' + (e.word === 'soleil' ? 'fr' : 'en') + '">' + escape(e.word === 'aegean sea' ? 'Aegean Sea' : e.word) + '</h3>' +
+          '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>' + escape(e.original_title) + '</p>' +
+          '<p class="legacy-credit"><span lang="zh-Hant" data-reader-original-copy>劉金凱</span> · ' + label + '</p>' +
+          '<details><summary>' + copy("Original author note", "展开旧稿原文", "Note originale de l’auteur") + '</summary><p class="legacy-original-text" lang="zh-Hans" data-reader-original-copy>' + escape(e.original_text) + '</p><p><a href="' + escape(e.source_url) + '">' + copy("Read the original on languagesbook.com", "查看旧站原页", "Lire l’original sur languagesbook.com") + '</a></p></details>' +
+          '<details><summary>' + copy("Art associations", "艺术联想", "Associations artistiques") + '</summary>' +
+          (e.art_note ? '<p lang="zh-Hans" data-reader-original-copy>' + escape(e.art_note) + '</p>' : p("No particular music or artwork was specified in this original note.", "这条旧稿尚未指定具体音乐或画作。", "Cette note ne désigne aucune musique ni œuvre particulière.")) +
+          e.art_links.map(url => '<p><a href="' + escape(url) + '">' + copy("Music link from the original note", "原稿音乐链接", "Lien musical de la note originale") + '</a></p>').join('') +
+          (e.art_links.length ? p("The linked version and availability have not been reverified. Art associations do not establish linguistic relationships.", "链接版本及可访问性尚未重新核验。艺术联想不构成语言关系的证据。", "La version et la disponibilité du lien restent à vérifier. Une association artistique n’établit pas de parenté linguistique.") : '') + '</details>' +
+          '<details><summary>' + copy("Research evidence and limits", "研究证据与边界", "Preuves et limites de recherche") + '</summary>' +
+          p("The original association is retained as an author note. Its pronunciation, definitions and historical claims have not been independently checked in this sample. Similar sounds alone do not demonstrate common origin.", "这里保留的是作者旧稿联想，本样稿尚未独立核实其中的读音、释义及历史断言。声音相似本身不能证明同源。", "L’association originale est une note de l’auteur. Prononciation, définitions et affirmations historiques n’ont pas été vérifiées indépendamment ici. Une ressemblance sonore ne prouve pas une origine commune.") +
+          (e.research_page ? '<p><a href="' + escape(e.research_page) + '">' + copy("Open the separate Language Book entry and its evidence", "另看语言书词条及其证据", "Voir l’entrée distincte du Livre des langues et ses sources") + '</a></p>' : p("No separate research entry is linked in this sample.", "本样稿未链接独立研究词条。", "Aucune entrée de recherche distincte n’est liée ici.")) + '</details></article>';
+      }).join('') + '</section>').join('') + '</div></article>';
+}
