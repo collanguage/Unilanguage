@@ -498,7 +498,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   if (name === "legacy-library.html" || name.startsWith("legacy-article-")) {
     const copy = (en,zh,fr) => bilingual(en,zh,escapeHtml,fr);
     html = html.replace("<!-- legacy library -->", () => name === "legacy-library.html" ? renderLibraryIndex(copy,escapeHtml) : renderLibraryPage(name,copy,escapeHtml))
-      .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Historical library | Unilanguage" data-reader-zh="旧站文章与页面 | Unilanguage" data-reader-fr="Bibliothèque historique | Unilanguage">Historical library | Unilanguage</title>');
+      .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Historical library | Unilanguage" data-reader-zh="旧站文章 | Unilanguage" data-reader-fr="Bibliothèque historique | Unilanguage">Historical library | Unilanguage</title>');
   }
   if (name === "yi-preparation.html") {
     const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));

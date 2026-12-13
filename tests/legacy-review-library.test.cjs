@@ -21,7 +21,7 @@ test('historic library preserves 30 identities, exact article pagination and 131
  for(const x of a){assert.equal(p.filter(y=>y.article.id===x.id).map(y=>y.body).join(''),x.text);assert.match(x.source_html_sha256,/^[a-f0-9]{64}$/);}
  assert.equal(m.length,131);assert.equal(new Set(m.map(x=>x.id)).size,131);
  for(const x of m){assert.equal(x.status,'saved');assert.match(x.sha256,/^[a-f0-9]{64}$/);assert.ok(x.bytes>0);}
- const html=renderLibraryIndex(t,e);assert.match(html,/131／131/);assert.match(html,/WordPress/);assert.equal(html.includes('<img'),false);
+ const html=renderLibraryIndex(t,e);assert.match(html,/19 篇旧站文章/);assert.ok(!html.includes('id="media"'));assert.ok(!html.includes('展开 131 份文件清单'));assert.equal(html.includes('<img'),false);
  for(const x of p){const h=renderLibraryPage(x.name,t,e);assert.match(h,/劉金凱/);assert.equal(/href="https?:\/\/(?:www\.)?languagesbook.com/.test(h),false);}
  assert.ok(p.every(x=>Array.from(x.body).length<=6500));
 });
