@@ -9,12 +9,25 @@
     "part-04.json",
     "part-05.json"
   ],
-  "body_migrated": 2326,
-  "pending_total": 247,
+  "body_migrated": 2428,
+  "pending_total": 145,
   "pending_reasons": {
-    "long-mixed-source-text": 91,
-    "quotation-or-rights-review": 28,
-    "empty-original-body": 142
+    "empty-original-body": 142,
+    "quotation-source-review": 3
   },
-  "old_site_shutdown_ready": false
+  "old_site_shutdown_ready": false,
+  "reviews": [
+    "review-00.json",
+    "review-01.json",
+    "review-02.json",
+    "review-03.json",
+    "review-04.json"
+  ],
+  "reviewed_long_records": 105,
+  "review_decisions": {
+    "quotation-held": 3,
+    "author-excerpt": 30,
+    "author-original": 71,
+    "classical-quotation": 1
+  }
 }

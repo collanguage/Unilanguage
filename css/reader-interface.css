@@ -1044,3 +1044,11 @@ main[data-reader-layout] pre {
 .reader-language-option .reader-yi-preparation-link {
   margin: 0;
 }
+
+/* Historic originals remain readable, bounded, and independent of old-site assets. */
+.legacy-library-list {padding-inline-start:1.3rem;}
+.legacy-library-list > li {padding-block:.65rem; overflow-wrap:anywhere;}
+.legacy-library-list p {margin-block:.25rem;}
+.legacy-article-body {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; margin-block:2rem;}
+.legacy-checksum {display:block; overflow-wrap:anywhere;}
+.legacy-original-text {white-space:pre-wrap;}

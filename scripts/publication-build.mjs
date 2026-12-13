@@ -1,3 +1,4 @@
+import {libraryPages} from './reader-legacy-library.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -54,11 +55,13 @@ for(const name of publishedFiles){
  else if(name==='js/abhor-reader-layers.js')fs.writeFileSync(dest,integrateSpecialDictionaryCard(fs.readFileSync(name,'utf8'),'abhor'));
  else if(name==='js/diachronic-mapping.js')fs.writeFileSync(dest,integrateDiachronicReader(fs.readFileSync(name,'utf8')));
  else if(name==='js/search.js')fs.writeFileSync(dest,integrateSearchNavigation(fs.readFileSync(name,'utf8')));
- else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles.concat(archivePages.map(p=>p.name))));
+ else if(name==='js/reader-language.js')fs.writeFileSync(dest,integrateReaderRoutes(integrateCitationDestinations(fs.readFileSync(name,'utf8')),publishedFiles.concat(archivePages.map(p=>p.name),libraryPages.map(p=>p.name))));
  else fs.copyFileSync(name,dest);
 }
 const archiveTemplate=fs.readFileSync('legacy-vocabulary-index.html','utf8');
 for(const page of archivePages) fs.writeFileSync(path.join(out,page.name),integrateSiteInterface(page.name,archiveTemplate,readerStylesheet));
+const libraryTemplate=fs.readFileSync('legacy-library.html','utf8');
+for(const page of libraryPages) fs.writeFileSync(path.join(out,page.name),integrateSiteInterface(page.name,libraryTemplate,readerStylesheet));
 fs.writeFileSync(path.join(out, readerStylesheet), readerStyle);
 fs.copyFileSync(openccBundle, path.join(out, 'js/reader-opencc.js'));
 fs.copyFileSync(path.join(openccPackage, 'LICENSE'), path.join(out, 'js/reader-opencc.MIT.txt'));

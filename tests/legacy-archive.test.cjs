@@ -25,7 +25,7 @@ test('archive index links all records to bounded static pages and preserves orig
   const source=fs.readFileSync('legacy-vocabulary-index.html','utf8');
   const index=render('legacy-vocabulary-index.html',source);
   assert.equal((index.match(/<li data-legacy-search=/g)||[]).length,2573);
-  assert.match(index,/2,326/);assert.match(index,/247/);
+  assert.match(index,/2,428/);assert.match(index,/142/);assert.match(index,/legacy-library.html/);
   const targets=new Set(p.flatMap(page=>page.entries.map(e=>page.name+'#legacy-entry-'+e.id)));
   assert.equal(targets.size,2573);
   for(const match of index.matchAll(/href="(legacy-notes-[^"]+)"/g))assert.ok(targets.has(match[1]));

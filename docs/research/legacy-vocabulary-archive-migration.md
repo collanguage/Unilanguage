@@ -1,29 +1,35 @@
-# Complete vocabulary archive migration
+# Complete vocabulary archive and historical library migration
 
-The twelve-note concise reader now links to a complete archive index. The index covers all 2,573 unique glossary record IDs in the public languagesbook.com snapshot collected on 2026-12-12. It does not replace or promote the separate reviewed Language Book dataset.
+The twelve-note concise reader links to all 2,573 unique glossary identities in the public languagesbook.com snapshot dated 2026-12-12 (America/Toronto). Archived originals remain separate from reviewed Language Book entries.
 
-## Content accounting
+## Reconciled text and citations
 
-- 2,326 records retain their original title and body wording, with HTML converted to escaped text and whitespace normalized.
-- 247 records have a title/identity card and an explicit pending notice instead of an invented or indiscriminately copied body.
-- Pending reasons overlap: 142 empty plain-text originals; 91 long mixed-source texts; 28 texts with quotation/lyrics/republication markers. These mechanical flags identify review work, not a finding that an author lacks rights.
-- All 2,573 original HTML hashes and source modification dates remain in the archive data. The full public snapshot and its ZIP stay outside the published checkout. Pending bodies remain in that local backup, not in the public data.
-- Word forms and original wording remain unchanged in translated interface modes. Credit remains 劉金凱; archive notes remain marked unverified.
+- 2,428 records contain text: 2,326 previously migrated originals plus 71 restored author originals, 30 explicitly labeled author excerpts and one separately credited classical quotation.
+- All 105 nonempty records previously held by length/quotation flags have a recorded migration decision. Length and the word “lyrics” alone are not reasons to suppress the author’s own poems.
+- Three explicitly third-party reprints remain withheld; 142 records retain an “original body empty” explanation without invented text. These 145 records keep their source identities and titles.
+- Five review JSON files record the decision, omitted material, exact normalized-text source spans and original HTML SHA-256 for each reviewed record. The independent reconciliation reconstructs every migrated full text/excerpt from the public backup. See `legacy-105-source-review.md` for the 105-item decision table.
+- Source/quotation separation is not academic verification of pronunciation, etymology, medical/scientific assertions or external-link availability. Art associations remain separate from research evidence. Original multilingual wording remains unchanged in translated interfaces.
 
-Different old records with the same headword remain separate identities. No formal entries, evidence tracks, provenance claims or publication states are overwritten. The source hash and title/body comparisons provide a reconciliation against the backup without inventing a gloss for empty records.
+## Historical articles, pages and media
 
-## Reader structure
+`legacy-library.html` links to 19 articles and 11 pages, each retaining its original ID. Eighteen articles retain full normalized text; one mixed-source article (24211) retains its opening author excerpt while its later book/lyrics/dictionary quotations await separate paragraph review. Long articles are split into bounded static reading pages with previous/next links. One old glossary directory points to the complete new archive index; ten pages have empty public API bodies and explain that their public HTML is backed up. No contact/policy text is presented as current site policy.
 
-`legacy-vocabulary.html` retains the twelve sample cards and links to `legacy-vocabulary-index.html`. The complete index searches original titles and word forms. Accent-normalized A–Z groups include a separate nonalphabetic group. Every record links to its own stable ID in one of 68 generated pages, each with at most 50 cards. Each page searches its own original notes; previous/next and all-records links work without JavaScript.
+All 131 original media files were downloaded and SHA-256 verified locally (96,165,581 bytes). Four Chinese-name URLs required percent encoding; none remained unavailable. The public media inventory records ID, title, media type, byte count, hash and backup-only status. Images are not re-published until authorship/reuse scope is established. This avoids assuming that old-site ownership grants rights to every painting, logo or photograph.
 
-The existing inline source-text disclosure is the new-site original archive. The old “Read the original on languagesbook.com / 查看旧站原页” button has been removed. Archive reader links no longer depend on the old domain. Original music links remain external links with an unverified-availability notice; audio, paintings, old images and third-party scripts are not copied or embedded.
+The local public-plus-media ZIP is 106,985,832 bytes, SHA-256 `1acddf9eadf05a4bedea8b062825e86235aa7f9602eb0e6da6f9129dd64e6c53`. It contains the public objects, saved public HTML and all 131 original media files with manifests. ZIP integrity was checked. It is outside the checkout and is not uploaded to the public repository.
 
-## Validation and release boundary
+## Reader and validation
 
-Full Linux suite: 425 passed, zero failures/skips. Package validation and publication build passed. New tests account for every identity and bounded page, prevent old-site reader links and preserve pending boundaries. Independent backup reconciliation checks all source hashes and titles, plus all 2,326 migrated bodies. Local links and fragments across the generated archive pages are audited.
+The complete index searches original titles and forms. Accent-normalized A–Z groups link to all 2,573 stable identities across 68 pages of at most 50 cards. Inline original/excerpt, art and research disclosures remain separate. No archive reader button relies on the old domain. All original text is HTML-escaped; third-party scripts/embeds are not executed. No new dependencies or paid services.
 
-Browser checks cover five reading modes, title search, no-results/reset, a record-to-page jump and inline above original, Chinese mobile/desktop previews and 320/390/768/1440 viewport presets without horizontal overflow.
+- Full Linux suite: 427 passed, zero failures or skips.
+- Package validation and publication build passed.
+- Independent backup reconciliation: 2,573 title/hash identities, 2,428 exact full-body/excerpt checks, 30 article/page hashes and text spans, 131 media hashes.
+- 203 reader pages: 6,686 local links/fragments checked, zero missing targets.
+- Browser: five reading modes; requested 320/390/768/1440 widths without horizontal overflow; cross-page language/appearance persistence, index search to an author-excerpt card, inline disclosure, Chinese mobile previews.
 
-This is a draft PR only. No merge, deployment, old-site edit, AI call, new dependency, storage service or added paid feature. Keep `[skip netlify]` on the commit/title.
+## Remaining boundary
 
-**Old-site shutdown is not ready.** The pending bodies, 19 posts, 11 pages and 131 media metadata records still need separate retention/reconciliation. The glossary archive is not a full WordPress restoration backup. Existing historical citations elsewhere in the site also require a separate shutdown-link audit before retiring the old domain.
+Do not close the old site yet. The later portion of article 24211 still needs paragraph-level source decisions; media display rights and ten API-empty page bodies remain unresolved. The public snapshot lacks the WordPress database, users, plugins and server configuration, so it is not a complete restoration backup. A separate site-wide old-domain citation audit is needed before retirement.
+
+Draft PR #45 only. No old-site edits, main merge, deployment, AI activation, new paid service or fee-setting changes. Commit and PR title retain `[skip netlify]`.

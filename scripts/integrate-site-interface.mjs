@@ -1,3 +1,4 @@
+import {renderLibraryIndex, renderLibraryPage} from './reader-legacy-library.mjs';
 import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
 import { renderArchiveIndex, renderArchivePage } from "./reader-legacy-archive.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
@@ -494,6 +495,11 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       renderArchiveIndex(copy, escapeHtml) : renderArchivePage(name, copy, escapeHtml))
       .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary archive | Unilanguage" data-reader-zh="早期词汇留档 | Unilanguage" data-reader-fr="Archives du vocabulaire ancien | Unilanguage">Early vocabulary archive | Unilanguage</title>');
   }
+  if (name === "legacy-library.html" || name.startsWith("legacy-article-")) {
+    const copy = (en,zh,fr) => bilingual(en,zh,escapeHtml,fr);
+    html = html.replace("<!-- legacy library -->", () => name === "legacy-library.html" ? renderLibraryIndex(copy,escapeHtml) : renderLibraryPage(name,copy,escapeHtml))
+      .replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Historical library | Unilanguage" data-reader-zh="旧站文章与页面 | Unilanguage" data-reader-fr="Bibliothèque historique | Unilanguage">Historical library | Unilanguage</title>');
+  }
   if (name === "yi-preparation.html") {
     const [en, zh, fr] = yiPreparationTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- yi preparation -->", () => renderYiPreparation(
@@ -604,7 +610,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
