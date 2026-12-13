@@ -487,7 +487,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   if (name === "legacy-vocabulary.html") {
     html = html.replace("<!-- legacy vocabulary -->", () => renderArchiveIndex(
       (en, zh, fr) => bilingual(en, zh, escapeHtml, fr), escapeHtml
-    )).replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Early vocabulary | Unilanguage" data-reader-zh="早期词汇 · 简洁阅读 | Unilanguage" data-reader-fr="Vocabulaire ancien | Unilanguage">Early vocabulary | Unilanguage</title>');
+    )).replace(/<title>[^<]*<\/title>/, '<title data-reader-en="Concise reading | Unilanguage" data-reader-zh="简洁阅读 | Unilanguage" data-reader-fr="Lecture concise | Unilanguage">Concise reading | Unilanguage</title>');
   }
   if (name === "legacy-vocabulary-index.html" || name.startsWith("legacy-notes-")) {
     const copy = (en, zh, fr) => bilingual(en, zh, escapeHtml, fr);
