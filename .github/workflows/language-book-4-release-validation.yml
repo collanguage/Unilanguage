@@ -12,6 +12,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: 369a195550330e82900469c0a352caa19c18800e
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
