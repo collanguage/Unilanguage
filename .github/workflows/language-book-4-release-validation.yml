@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 369a195550330e82900469c0a352caa19c18800e
+          ref: ccf24db9a86afab742e42306cdce61dd2db08534
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -26,4 +26,17 @@ jobs:
           test -f dist/language-book-4-analysis.html
           grep -q '349' dist/legacy-language-book-4.html
           grep -q 'language-book-4-analysis.html' dist/book.html
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist')
+          legacy=(root/'legacy-vocabulary.html').read_text()
+          concise=(root/'legacy-language-book-4.html').read_text()
+          analysis=(root/'language-book-4-analysis.html').read_text()
+          assert legacy.count('<li data-legacy-search=') == 2573
+          assert 'legacy-language-book-4.html' in legacy
+          assert concise.count('data-legacy-search=') == 349
+          assert analysis.count('data-legacy-search=') == 349
+          assert '不主张历史同源' in analysis
+          print('Release counts and evidence boundary verified: 2573 + 349 groups')
+          PY
           git rev-parse HEAD
