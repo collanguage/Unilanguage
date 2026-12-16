@@ -1,4 +1,5 @@
 import {libraryPages} from './reader-legacy-library.mjs';
+import {integrateLanguageBook4} from './reader-language-book-4.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
@@ -15,6 +16,7 @@ execFileSync(process.execPath,['scripts/build-second-pipeline.mjs','--check'],{s
 execFileSync(process.execPath,['--test','--test-name-pattern=Final lexical gate|Final lexical REJECTS|Final lexical reader','tests/final-lexical.test.cjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/build-final-lexical.mjs','--check'],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','tests/publication-output.test.cjs'],{stdio:'inherit'});
+execFileSync(process.execPath,['--test','tests/language-book-4.test.cjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['--test','--test-name-pattern=Final structural gate|Final structural REJECTS|Final structural reader','tests/final-structural.test.cjs'],{stdio:'inherit'});
 execFileSync(process.execPath,['scripts/build-final-structural.mjs','--check'],{stdio:'inherit'});
 // Publish only tracked files; ignored private research and dependencies never ship.
@@ -43,7 +45,7 @@ for(const name of publishedFiles){
  const dest=path.join(out,name);
  fs.mkdirSync(path.dirname(dest),{recursive:true});
  if(name.endsWith('.html')) {
-  const html = integrateSiteInterface(name,fs.readFileSync(name,'utf8'),readerStylesheet);
+  const html = integrateSiteInterface(name,integrateLanguageBook4(name,fs.readFileSync(name,'utf8')),readerStylesheet);
   fs.writeFileSync(dest,name === 'inspiration.html' && inspirationEnabled ?
    html.replace('data-inspiration-disabled','data-inspiration-enabled') : html);
  }
