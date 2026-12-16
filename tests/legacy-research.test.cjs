@@ -8,10 +8,17 @@ test('legacy research preserves exact archive text, local identities and draft b
  assert.equal(formal.entries.length,42);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  const html=renderLegacyResearch((en,zh)=>zh,esc);
- assert.equal(legacyResearch.entries.length,3);
+ assert.equal(legacyResearch.entries.length,6);
  for(const entry of legacyResearch.entries){
   const original=archiveRecords.find(r=>r.id===entry.legacy_id);
   assert.ok(original && !original.pending.length);
+  assert.equal(original.author,'劉金凱');
+  assert.equal(entry.original_author,original.author);
+  assert.equal(entry.archive_snapshot.source_html_sha256,original.source_html_sha256);
+  assert.equal(entry.archive_snapshot.source_modified,original.source_modified);
+  assert.ok(html.includes(esc(original.original_title)));
+  assert.ok(html.includes('id="research-'+entry.word+'-meaning"'));
+  assert.ok(html.includes('id="research-'+entry.word+'-history"'));
   assert.ok(!formal.entries.some(e=>e.slug===entry.word));
   assert.ok(html.includes(esc(original.original_text)));
   assert.ok(html.includes('#legacy-entry-'+entry.legacy_id));
@@ -22,13 +29,37 @@ test('legacy research preserves exact archive text, local identities and draft b
  }
  assert.ok(html.includes('尚未纳入正式'));
  assert.ok(html.includes('劉金凱'));
- assert.equal((html.match(/<h4>/g)||[]).length,30);
+ assert.equal((html.match(/<h4>/g)||[]).length,legacyResearch.entries.length*10);
 });
 test('research is reachable in the language book and from archive cards',async()=>{
  const {integrateSiteInterface}=await import('../scripts/integrate-site-interface.mjs');
  const {renderLegacyVocabulary}=await import('../scripts/reader-legacy-vocabulary.mjs');
+ const {archiveRecords}=await import('../scripts/reader-legacy-archive.mjs');
+ const {legacyResearch}=await import('../scripts/reader-legacy-research.mjs');
  const html=integrateSiteInterface('book.html',fs.readFileSync('book.html','utf8'));
  assert.ok(html.includes('id="legacy-research"'));
- const cards=renderLegacyVocabulary((en,zh)=>zh,s=>s);
- for(const w of ['abide','advice','aglow'])assert.ok(cards.includes('book.html#legacy-research-'+w));
+ const ids=new Set(legacyResearch.entries.map(e=>e.legacy_id));
+ const cards=renderLegacyVocabulary((en,zh)=>zh,s=>s,archiveRecords.filter(r=>ids.has(r.id)),true);
+ for(const w of ['abide','advice','after','again','agile','aglow'])assert.ok(cards.includes('book.html#legacy-research-'+w));
+});
+
+test('batch reconciliation covers every archive identity once and retains empty bodies',async()=>{
+ const {archiveRecords,archivePages}=await import('../scripts/reader-legacy-archive.mjs');
+ const {legacyResearch}=await import('../scripts/reader-legacy-research.mjs');
+ const rec=require('../data/batches/legacy-research-reconciliation.v1.json');
+ const lists=Object.values(rec).filter(Array.isArray);
+ const deferred=lists.find(xs=>xs.length>2000);
+ const ids=[...rec.records.map(r=>r.archive_id),...deferred];
+ assert.equal(ids.length,2573);
+ assert.equal(new Set(ids).size,2573);
+ assert.equal(archiveRecords.filter(r=>r.pending.includes('empty-original-body')).length,142);
+ assert.equal(rec.counts.empty_originals,142);
+ assert.equal(rec.counts.remaining_unmatched,2522);
+ for(const e of legacyResearch.entries){
+  const r=rec.records.find(r=>r.archive_id===e.legacy_id);
+  const page=archivePages.find(p=>p.entries.some(x=>x.id===e.legacy_id));
+  assert.equal(r.research_draft,e.word);
+  assert.equal(r.archive_path,page.name+'#legacy-entry-'+e.legacy_id);
+ }
+ assert.ok(deferred.includes('36635')); // afraid remains an empty original, not invented prose
 });

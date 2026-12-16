@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "date": "2026-12-13",
+  "date": "2026-12-16",
   "entries": [
     {
       "word": "abide",
@@ -58,7 +58,12 @@
         "Independent mainland Chinese dictionary verification of the proposed Chinese comparison",
         "Regular sound correspondence and blinded comparison",
         "Human editorial acceptance before formal dataset inclusion"
-      ]
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "41c0b6cdde689def892e9914e4de932c91ac87a1b978be6c26462bfcb747e91b",
+        "source_modified": "2025-03-10T20:02:14"
+      }
     },
     {
       "word": "advice",
@@ -124,7 +129,208 @@
         "Independent mainland Chinese dictionary verification of the proposed Chinese comparison",
         "Regular sound correspondence and blinded comparison",
         "Human editorial acceptance before formal dataset inclusion"
-      ]
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "f25510b864310dc6006233e554397abc206f7bf8f5cfe00713062cbf44d26ef2",
+        "source_modified": "2025-03-12T00:33:12"
+      }
+    },
+    {
+      "word": "after",
+      "legacy_id": "1174",
+      "status": "Research draft",
+      "part_of_speech": "adverb / preposition / conjunction · /ˈæftər/",
+      "meaning": {
+        "en": "later than an event; behind something; subsequently",
+        "zh-Hans": "在某事之后；在后面；随后",
+        "fr": "après un événement ; derrière ; ensuite"
+      },
+      "history": {
+        "en": "After continues Old English æfter, with spatial and temporal uses. This English history does not establish descent from 背 or 下.",
+        "zh-Hans": "after 承接古英语 æfter，具有空间和时间用法；这条英语词史不能证明它源于“背”或“下”。",
+        "fr": "After continue le vieil anglais æfter, avec des emplois spatiaux et temporels ; aucun lien historique avec 背 ou 下 n’est établi."
+      },
+      "correction": {
+        "en": "The old note compares an English relation word with 背, a proposed Chinese noun. Context matters: after can mark time, position or a following clause. A vowel resemblance does not validate the comparison.",
+        "zh-Hans": "旧稿把英语关系词与拟议汉语名词“背”比较。须按语境区分时间、位置和连接从句等用法；元音相似不足以验证对应。",
+        "fr": "La note rapproche un mot relationnel anglais de 背 ; distinguer les usages temporels, spatiaux et conjonctifs. Une voyelle semblable ne suffit pas."
+      },
+      "art": {
+        "en": "The original poem imagines people twenty years later. Preserve that literary image without treating it as linguistic evidence.",
+        "zh-Hans": "原稿诗歌想象二十年以后的人；保留这一文学意象，不将它当成语言学证据。",
+        "fr": "Le poème original imagine des personnes vingt ans plus tard ; cette image littéraire ne constitue pas une preuve linguistique."
+      },
+      "example": {
+        "en": "The crew will review the signal after the exercise.",
+        "zh-Hans": "乘员将在练习结束后复核信号。",
+        "fr": "L’équipage réexaminera le signal après l’exercice."
+      },
+      "evidence": {
+        "Historical": "Source-backed English history only",
+        "Phonetic-Semantic": "Candidate · Low · Chinese pronunciation and history pending",
+        "Cognitive": "Interpretive · not historical evidence",
+        "Speculative": "Unestablished · no common-origin claim"
+      },
+      "sources": [
+        {
+          "id": "meaning",
+          "title": "Merriam-Webster.com Dictionary: after",
+          "url": "https://www.merriam-webster.com/dictionary/after",
+          "scope": "English meaning, part of speech and pronunciation only; not Chinese history",
+          "accessed": "2026-12-16"
+        },
+        {
+          "id": "history",
+          "title": "Online Etymology Dictionary: after",
+          "url": "https://www.etymonline.com/word/after",
+          "scope": "English word history only; no support for a Chinese common origin",
+          "accessed": "2026-12-16"
+        }
+      ],
+      "pending": [
+        "Independent mainland Chinese dictionary verification",
+        "Regular sound correspondence and controlled comparison",
+        "Editorial acceptance before formal dataset inclusion"
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "0274cf09b6f8bd037974785d75ba0b9e6291f2532f93e92a9627142291ee0614",
+        "source_modified": "2025-01-31T19:50:28"
+      }
+    },
+    {
+      "word": "again",
+      "legacy_id": "11236",
+      "status": "Research draft",
+      "part_of_speech": "adverb · /əˈɡen/",
+      "meaning": {
+        "en": "one more time; back to an earlier state or place",
+        "zh-Hans": "再一次；回到先前的状态或位置",
+        "fr": "encore une fois ; de retour à un état ou lieu antérieur"
+      },
+      "history": {
+        "en": "Again continues Old English ongean, associated with direction and return. The spelling gain within again is not evidence that the modern verb gain forms this word.",
+        "zh-Hans": "again 承接古英语 ongean，与方向、返回有关；其中出现 gain 的拼写，并不能证明这个词由现代动词 gain 构成。",
+        "fr": "Again continue le vieil anglais ongean, lié à la direction et au retour ; les lettres gain ne prouvent pas une formation avec le verbe moderne gain."
+      },
+      "correction": {
+        "en": "Keep again (repetition) distinct from gain (acquisition). The old Chinese 干/还 associations remain proposed mnemonics; neither an etymology nor a general g/k/h sound law has been demonstrated.",
+        "zh-Hans": "须区分 again 的重复义与 gain 的获得义。旧稿“干／还”的关联保留为拟议记忆联想；尚未证明同源，也未验证普遍的 g/k/h 对应规律。",
+        "fr": "Distinguer la répétition avec again de l’acquisition avec gain. Les associations 干/还 restent mnémotechniques, sans origine commune ni loi sonore démontrée."
+      },
+      "art": {
+        "en": "Repeating a musical motif may illustrate recurrence. No particular recording is recommended or embedded.",
+        "zh-Hans": "重复的音乐动机可以表现“再一次”；本条未指定或嵌入具体录音。",
+        "fr": "La reprise d’un motif musical peut évoquer la répétition ; aucun enregistrement particulier n’est intégré."
+      },
+      "example": {
+        "en": "Please send the signal again.",
+        "zh-Hans": "请再发送一次信号。",
+        "fr": "Veuillez envoyer le signal encore une fois."
+      },
+      "evidence": {
+        "Historical": "Source-backed English history only",
+        "Phonetic-Semantic": "Candidate · Low · Chinese pronunciation and history pending",
+        "Cognitive": "Interpretive · not historical evidence",
+        "Speculative": "Unestablished · no common-origin claim"
+      },
+      "sources": [
+        {
+          "id": "meaning",
+          "title": "Merriam-Webster.com Dictionary: again",
+          "url": "https://www.merriam-webster.com/dictionary/again",
+          "scope": "English meaning, part of speech and pronunciation only; not Chinese history",
+          "accessed": "2026-12-16"
+        },
+        {
+          "id": "history",
+          "title": "Online Etymology Dictionary: again",
+          "url": "https://www.etymonline.com/word/again",
+          "scope": "English word history only; no support for a Chinese common origin",
+          "accessed": "2026-12-16"
+        },
+        {
+          "id": "contrast",
+          "title": "Merriam-Webster.com Dictionary: gain",
+          "url": "https://www.merriam-webster.com/dictionary/gain",
+          "scope": "Meaning contrast with again; not evidence of a morphological relationship",
+          "accessed": "2026-12-16"
+        }
+      ],
+      "pending": [
+        "Independent mainland Chinese dictionary verification",
+        "Regular sound correspondence and controlled comparison",
+        "Editorial acceptance before formal dataset inclusion"
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "f8307e15818019cf501f9dfd08333e7c399f807483585a089260ca216b861fea",
+        "source_modified": "2025-03-12T14:45:42"
+      }
+    },
+    {
+      "word": "agile",
+      "legacy_id": "11240",
+      "status": "Research draft",
+      "part_of_speech": "adjective · /ˈædʒəl/ or /ˈædʒaɪl/",
+      "meaning": {
+        "en": "able to move readily; quick and adaptable in thought",
+        "zh-Hans": "动作敏捷的；思维敏捷、灵活的",
+        "fr": "qui se déplace avec aisance ; vif et adaptable d’esprit"
+      },
+      "history": {
+        "en": "Merriam-Webster traces agile through Middle French and Latin agilis, related to agere. That borrowing history does not establish a historical link with 巧.",
+        "zh-Hans": "Merriam-Webster 将 agile 追溯至中古法语和拉丁语 agilis，并联系 agere；这条借词史不能证明与“巧”存在历史联系。",
+        "fr": "Merriam-Webster rattache agile au moyen français et au latin agilis, lié à agere ; cela ne démontre aucun lien historique avec 巧."
+      },
+      "correction": {
+        "en": "The original pronunciation is one variant; the dictionary records more than one. Comparing only gile with 巧 discards part of the English word. The proposed l-to-ao/ou correspondence and the calligraphy account still need independent verification.",
+        "zh-Hans": "原稿音标对应一种读法，辞书另列读法；只取 gile 与“巧”比较会舍去部分词形。拟议的 l 与 ao/ou 对应及书法叙述仍须独立核验。",
+        "fr": "La prononciation ancienne n’est qu’une variante. Comparer seulement gile à 巧 écarte une partie du mot. La correspondance l/ao-ou et le récit calligraphique restent à vérifier."
+      },
+      "art": {
+        "en": "The author’s bridge between language and music is retained as literary context. No calligraphic image or third-party artwork is reproduced.",
+        "zh-Hans": "保留作者关于语言与音乐之桥的文学设想；本次不复制书法图片或第三方画作。",
+        "fr": "Le pont imaginé par l’auteur entre langue et musique reste un contexte littéraire ; aucune image calligraphique ni œuvre tierce n’est reproduite."
+      },
+      "example": {
+        "en": "An agile crew can adapt to a changed signal plan.",
+        "zh-Hans": "灵活应变的乘员能够适应调整后的信号方案。",
+        "fr": "Un équipage agile peut s’adapter à un plan de signalisation modifié."
+      },
+      "evidence": {
+        "Historical": "Source-backed English history only",
+        "Phonetic-Semantic": "Candidate · Low · Chinese pronunciation and history pending",
+        "Cognitive": "Interpretive · not historical evidence",
+        "Speculative": "Unestablished · no common-origin claim"
+      },
+      "sources": [
+        {
+          "id": "meaning",
+          "title": "Merriam-Webster.com Dictionary: agile",
+          "url": "https://www.merriam-webster.com/dictionary/agile",
+          "scope": "English meaning, part of speech and pronunciation only; not Chinese history",
+          "accessed": "2026-12-16"
+        },
+        {
+          "id": "history",
+          "title": "Merriam-Webster.com Dictionary: agile — Word History",
+          "url": "https://www.merriam-webster.com/dictionary/agile#word-history",
+          "scope": "English word history only; no support for a Chinese common origin",
+          "accessed": "2026-12-16"
+        }
+      ],
+      "pending": [
+        "Independent mainland Chinese dictionary verification",
+        "Regular sound correspondence and controlled comparison",
+        "Editorial acceptance before formal dataset inclusion"
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "abdd01e2c26fb263796e91d0caee78bfecbc7fc1824d20679f87cd2d04d90163",
+        "source_modified": "2025-03-12T20:32:00"
+      }
     },
     {
       "word": "aglow",
@@ -182,7 +388,12 @@
         "Independent mainland Chinese dictionary verification of the proposed Chinese comparison",
         "Regular sound correspondence and blinded comparison",
         "Human editorial acceptance before formal dataset inclusion"
-      ]
+      ],
+      "original_author": "劉金凱",
+      "archive_snapshot": {
+        "source_html_sha256": "b4d3b054df42a1c307b0189980017daf388cd71ee32ccdad133ecd8103baaa5f",
+        "source_modified": "2025-03-12T20:22:22"
+      }
     }
   ]
 }
