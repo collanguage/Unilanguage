@@ -8,7 +8,7 @@ test('legacy research preserves exact archive text, local identities and draft b
  assert.equal(formal.entries.length,42);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  const html=renderLegacyResearch((en,zh)=>zh,esc);
- assert.equal(legacyResearch.entries.length,9);
+ assert.equal(legacyResearch.entries.length,12);
  for(const entry of legacyResearch.entries){
   const original=archiveRecords.find(r=>r.id===entry.legacy_id);
   assert.ok(original && !original.pending.length);
@@ -40,7 +40,7 @@ test('research is reachable in the language book and from archive cards',async()
  assert.ok(html.includes('id="legacy-research"'));
  const ids=new Set(legacyResearch.entries.map(e=>e.legacy_id));
  const cards=renderLegacyVocabulary((en,zh)=>zh,s=>s,archiveRecords.filter(r=>ids.has(r.id)),true);
- for(const w of ['abide','advice','affectionate','affluent','after','again','aggregate','agile','aglow'])assert.ok(cards.includes('book.html#legacy-research-'+w));
+ for(const w of ['abide','advice','affectionate','affluent','after','again','aggregate','agile','agitate','aglow','agony','agree'])assert.ok(cards.includes('book.html#legacy-research-'+w));
 });
 
 test('batch reconciliation covers every archive identity once and retains empty bodies',async()=>{
@@ -54,7 +54,7 @@ test('batch reconciliation covers every archive identity once and retains empty 
  assert.equal(new Set(ids).size,2573);
  assert.equal(archiveRecords.filter(r=>r.pending.includes('empty-original-body')).length,142);
  assert.equal(rec.counts.empty_originals,142);
- assert.equal(rec.counts.remaining_unmatched,2519);
+ assert.equal(rec.counts.remaining_unmatched,2516);
  for(const e of legacyResearch.entries){
   const r=rec.records.find(r=>r.archive_id===e.legacy_id);
   const page=archivePages.find(p=>p.entries.some(x=>x.id===e.legacy_id));
