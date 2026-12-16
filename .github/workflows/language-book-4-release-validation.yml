@@ -1,0 +1,28 @@
+name: Language Book 4 release validation
+on:
+  push:
+    branches: [codex/lb4-release-validation-50]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 369a195550330e82900469c0a352caa19c18800e
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: npm test
+      - run: npm run build
+      - run: |
+          test -f dist/legacy-language-book-4.html
+          test -f dist/language-book-4-analysis.html
+          grep -q '349' dist/legacy-language-book-4.html
+          grep -q 'language-book-4-analysis.html' dist/book.html
+          git rev-parse HEAD
