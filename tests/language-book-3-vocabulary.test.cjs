@@ -24,12 +24,12 @@ test('Book 3 vocabulary only: distinct headwords, trilingual search, no research
 test('Book 3 links only from concise reading and retains other volumes',()=>{
     for(const file of ['legacy-vocabulary.html','legacy-vocabulary-index.html','sitemap.xml']){
         const html=fs.readFileSync(file,'utf8');
-        for(const name of ['legacy-language-book-3.html','legacy-language-book-2.html','legacy-language-book-4.html']) assert.ok(html.includes(name),file+' '+name);
+        for(const name of ['legacy-language-book-1.html','legacy-language-book-3.html','legacy-language-book-2.html','legacy-language-book-4.html']) assert.ok(html.includes(name),file+' '+name);
         assert.ok(!html.includes('language-book-3-analysis.html'));
     }
     const build=fs.readFileSync('scripts/publication-build.mjs','utf8');
     assert.ok(build.includes('tests/language-book-3-vocabulary.test.cjs'));
-    assert.ok(build.includes('integrateLanguageBook3Vocabulary(name,integrateLanguageBook2(name,integrateLanguageBook4(name,'));
+    assert.ok(build.includes('integrateLanguageBook3Vocabulary(name,integrateLanguageBook1(name,integrateLanguageBook2(name,integrateLanguageBook4(name,'));
     assert.ok(!fs.existsSync('language-book-3-analysis.html'));
     assert.ok(!fs.existsSync('data/language-book-3-notes.tsv'));
 });
