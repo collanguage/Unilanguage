@@ -8,7 +8,7 @@ test('legacy research preserves exact archive text, local identities and draft b
  assert.equal(formal.entries.length,42);
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
  const html=renderLegacyResearch((en,zh)=>zh,esc);
- assert.equal(legacyResearch.entries.length,15);
+ assert.equal(legacyResearch.entries.length,18);
  for(const entry of legacyResearch.entries){
   const original=archiveRecords.find(r=>r.id===entry.legacy_id);
   assert.ok(original && !original.pending.length);
@@ -40,7 +40,7 @@ test('research is reachable in the language book and from archive cards',async()
  assert.ok(html.includes('id="legacy-research"'));
  const ids=new Set(legacyResearch.entries.map(e=>e.legacy_id));
  const cards=renderLegacyVocabulary((en,zh)=>zh,s=>s,archiveRecords.filter(r=>ids.has(r.id)),true);
- for(const w of ['abide','advice','affectionate','affluent','after','again','aggregate','agile','agitate','aglow','agony','agree','aid','air','alive'])assert.ok(cards.includes('book.html#legacy-research-'+w));
+ for(const w of ['abide','advice','affectionate','affluent','after','again','aggregate','agile','agitate','aglow','agony','agree','aid','air','alive','always','animal','answer'])assert.ok(cards.includes('book.html#legacy-research-'+w));
 });
 
 test('batch reconciliation covers every archive identity once and retains empty bodies',async()=>{
@@ -54,7 +54,7 @@ test('batch reconciliation covers every archive identity once and retains empty 
  assert.equal(new Set(ids).size,2573);
  assert.equal(archiveRecords.filter(r=>r.pending.includes('empty-original-body')).length,142);
  assert.equal(rec.counts.empty_originals,142);
- assert.equal(rec.counts.remaining_unmatched,2513);
+ assert.equal(rec.counts.remaining_unmatched,2510);
  for(const e of legacyResearch.entries){
   const r=rec.records.find(r=>r.archive_id===e.legacy_id);
   const page=archivePages.find(p=>p.entries.some(x=>x.id===e.legacy_id));
@@ -62,4 +62,21 @@ test('batch reconciliation covers every archive identity once and retains empty 
   assert.equal(r.archive_path,page.name+'#legacy-entry-'+e.legacy_id);
  }
  assert.ok(deferred.includes('36635')); // afraid remains an empty original, not invented prose
+});
+
+test('Book 4 overlaps cross-link originals without treating an alias as independent evidence',async()=>{
+ const {languageBook4Notes,renderLanguageBook4}=await import('../scripts/reader-language-book-4.mjs');
+ const {legacyResearch,renderLegacyResearch}=await import('../scripts/reader-legacy-research.mjs');
+ const {findLegacyResearchOverlap:find}=await import('../scripts/legacy-research-overlap.mjs');
+ const audit=require('../data/batches/legacy-research-book4-overlap.v1.json');
+ assert.equal(languageBook4Notes.length,349);
+ const observed=legacyResearch.entries.flatMap(e=>find(e.word,languageBook4Notes).map(r=>({word:e.word,archive_id:e.legacy_id,group_id:r.id,head:r.head})));
+ assert.deepEqual(audit.matches,observed);
+ assert.deepEqual(observed,[{word:'aid',archive_id:'11249',group_id:'lb4-aide',head:'aide'}]);
+ assert.equal(find('AI',languageBook4Notes).some(r=>r.id==='lb4-aide'),false);
+ const html=renderLegacyResearch((en,zh)=>zh,s=>s);
+ assert.ok(html.includes('language-book-4-analysis.html#lb4-aide'));
+ assert.ok(html.includes('同一关联，不作独立证据'));
+ assert.ok(renderLanguageBook4('language-book-4-analysis.html').includes('book.html#legacy-research-aid'));
+ for(const word of ['always','animal','answer'])assert.equal(find(word,languageBook4Notes).length,0);
 });

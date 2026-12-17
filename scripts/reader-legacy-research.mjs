@@ -1,5 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {archiveRecords, archivePages} from './reader-legacy-archive.mjs';
+import {languageBook4Notes} from './reader-language-book-4.mjs';
+import {findLegacyResearchOverlap} from './legacy-research-overlap.mjs';
 export const legacyResearch = JSON.parse(readFileSync(new URL('../data/legacy-research.v1.json',import.meta.url),'utf8'));
 export function renderLegacyResearch(copy, escape) {
   const t = value => copy(value.en,value['zh-Hans'],value.fr);
@@ -10,7 +12,8 @@ export function renderLegacyResearch(copy, escape) {
     const page=archivePages.find(p=>p.entries.some(r=>r.id===e.legacy_id));
     const source = id => ' <a href="#research-'+e.word+'-'+id+'">['+id+']</a>';
     const section=(title,body)=>'<h4>'+label(...title)+'</h4>'+body;
-    return '<article id="legacy-research-'+e.word+'"><h3 lang="en">'+escape(e.word)+'</h3><p><span lang="zh-Hant" data-reader-original-copy>劉金凱</span> · '+label('Original note; research draft, not peer reviewed','原稿署名；研究草稿，未经同行审校','Note originale ; projet de recherche sans évaluation par les pairs')+'</p><p>'+escape(e.part_of_speech)+'</p><p>'+t(e.meaning)+source('meaning')+'</p><details><summary>'+label('Read research and original','展开原文与研究','Lire la note et la recherche')+'</summary>'+
+    const related = findLegacyResearchOverlap(e.word,languageBook4Notes).map(r=>'<p><a href="language-book-4-analysis.html#'+escape(r.id)+'">'+label('Related Book 4 summary: ','相关《语言书4》摘要：','Résumé associé du Livre 4 : ')+escape(r.head)+'</a> · '+label('Same association; not independent evidence','同一关联，不作独立证据','Même association, pas une preuve indépendante')+'</p>').join('');
+    return '<article id="legacy-research-'+e.word+'"><h3 lang="en">'+escape(e.word)+'</h3><p><span lang="zh-Hant" data-reader-original-copy>劉金凱</span> · '+label('Original note; research draft, not peer reviewed','原稿署名；研究草稿，未经同行审校','Note originale ; projet de recherche sans évaluation par les pairs')+'</p><p>'+escape(e.part_of_speech)+'</p><p>'+t(e.meaning)+source('meaning')+'</p>'+related+'<details><summary>'+label('Read research and original','展开原文与研究','Lire la note et la recherche')+'</summary>'+
       section(['1. Original and literary context','1. 原文与文学情境','1. Note originale et contexte'], '<p lang="zh-Hans" data-reader-original-copy>'+escape(original.original_title)+'</p><p lang="zh-Hans" data-reader-original-copy>'+escape(original.original_text)+'</p><p><a href="'+page.name+'#legacy-entry-'+e.legacy_id+'">'+label('Local original archive','本站原文留档','Archive originale locale')+'</a></p>')+
       section(['2. Basic meaning','2. 基本词义','2. Sens de base'],'<p>'+t(e.meaning)+source('meaning')+'</p>')+
       section(['3. Multilingual comparison','3. 多语言比较','3. Comparaison multilingue'],'<p>'+label('Chinese and French glosses here are editorial translations of the checked English sense, not historical attestations or verified Chinese dictionary quotations.','这里的中文与法语释义是对已核英语词义的编辑译文，不是历史书证，也不是已核实的汉语辞书引文。','Les gloses chinoises et françaises sont des traductions éditoriales du sens anglais, pas des attestations historiques.')+'</p>')+
