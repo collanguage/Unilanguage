@@ -18,7 +18,7 @@ The file ends in mode 0600. Use a private parent directory. A process lock provi
 
 The square accepts plain text about language in space and HTTP(S) links to music or visual art. Work links require a short explanation connecting the work to vocabulary, symbols, sound or cross-language communication in space. A blank pseudonym appears as a localized anonymous visitor label. The art recommendation page links directly to the same public composer. Its existing private review form remains separate, as do formal research submissions.
 
-Links are parsed and normalized server-side. Credentials in URLs, literal IP addresses, local names and non-default ports are rejected. No server fetch, redirect check, content verification or embedded media is used. Opening the externally hosted work is a reader action. Links can change after publication. Matching normalized links, ignoring fragments, are treated as duplicates within the retained store.
+Links are parsed and normalized server-side. Credentials in URLs, literal IP addresses, local names and non-default ports are rejected. No server fetch, redirect check, content verification or embedded media is used. Opening the externally hosted work is a reader action. Links can change after publication. Matching normalized links, ignoring fragments, are treated as duplicates within the retained store. Withdrawn records retain their duplicate fingerprint. An edit excludes its own record from the comparison; it may still collide with a different retained record. For work shares, editing the title, description or connection does not change the link fingerprint.
 
 ## Community topics
 

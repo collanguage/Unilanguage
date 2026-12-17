@@ -235,7 +235,7 @@
     try {
       result = await request({action:"publish",...draftApproval,confirmed:true});
     } catch (error) {
-      if (error.message === "confirm") invalidate();
+      if (["confirm","content-duplicate"].includes(error.message)) invalidate();
       throw error;
     }
     resetDraft();

@@ -49,7 +49,7 @@ test("Inspiration publication is opt-in, private and bound to the exact preview"
   assert.ok(!persisted.includes(result.credential));
   assert.equal(fs.statSync(file).mode & 0o777,0o600);
   assert.deepEqual(run({action:"list"}),{items:[result.item]});
-  assert.throws(() => run(result.input), /duplicate/);
+  assert.throws(() => run(result.input), {code:"entry-exists"});
   const untitled = publish({...draft,title:"",body:"Short text alone"});
   assert.equal(untitled.item.title,"");
   assert.throws(() => run({...result.input,keyHash:"a".repeat(64)}), /confirm/);
@@ -145,6 +145,26 @@ test("Inspiration editing rejects tampering and stale versions and withdrawal pu
   assert.equal(run({action:"list"}).items.some(item => item.id === owner.id),false);
   assert.equal(store.load().entries.find(item => item.id === owner.id).body,"");
   assert.throws(() => run({action:"manage",...owner}), /credential/);
+});
+
+test("Editing distinguishes retained-content collisions from reports and accepts a unique revision", async t => {
+  const {run,preview,publish} = await fixture(t);
+  const historical = publish({...draft,title:"Earlier matching draft"},"other");
+  run({action:"withdraw",id:historical.item.id,credential:historical.credential,version:1},"other");
+  const current = publish();
+  const report = {action:"report",id:current.item.id,reason:"Synthetic report"};
+  run(report,"same-source");
+  assert.throws(() => run(report,"same-source"),{code:"report-duplicate"});
+  const owner = {id:current.item.id,credential:current.credential,version:1};
+  const edit = {...draft,...owner,title:"Earlier matching draft"};
+  const proof = preview(edit,"same-source");
+  assert.throws(() => run({...edit,action:"publish",proof,confirmed:true},"same-source"),{code:"content-duplicate"});
+  assert.equal(run({action:"manage",...owner}).item.version,1);
+  const unique = {...edit,title:"Unique revision"};
+  const result = run({...unique,action:"publish",proof:preview(unique,"same-source"),confirmed:true},"same-source");
+  assert.equal(result.item.id,current.item.id);
+  assert.equal(result.item.version,2);
+  assert.equal(run({action:"list"}).items[0].title,"Unique revision");
 });
 
 test("Inspiration reports stay private, repeated reports fail and moderation is explicit", async t => {
