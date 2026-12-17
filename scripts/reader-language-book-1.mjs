@@ -17,23 +17,6 @@ const category={
  C:['Creative/cultural association · provisional D','创造/文化关联 · 暂拟 D'],
  T:['Transformation proposal · provisional D','转换提案 · 暂拟 D']
 };
-const headings={
-  'semantic-family-mapping':['Set-to-set semantic mapping','集合对集合语义映射'],
-  'consonantal-skeleton':['Consonantal skeleton','辅音语义骨架'],
-  'observer-relative-semantics':['Observer-relative semantics','观察者相对语义'],
-  'semantic-polarity':['Semantic polarity','语义极性'],
-  'semantic-transformation':['Semantic transformation','语义转换'],
-  'literature-music':['Literature and music','文学音乐'],
-  'cultural-semantics':['Culture and philosophy','宗教文化'],
-  'sampling-information':['Science and information','科学信息'],
-  'engineering-vocabulary':['Engineering','工程科技'],
-  'learning-path':['Language teaching','语言教学'],
-  'multimedia-roadmap':['Multimedia','多媒体'],
-  'space-time-language':['Space-time language','航太时间语言'],
-  'space-script':['Space writing','航太文字'],
-  'bagua-encoding':['Symbol encoding','符号编码'],
-  'participatory-language':['Language co-creation','共通语言共创']
-};
 if(new Set(languageBook1Notes.map(r=>r.id)).size!==languageBook1Notes.length)throw Error('Duplicate LB1 groups');
 function matchLinks(matches,en,zh) {
   return matches.length ? '<p>'+copy(en,zh)+'：'+matches.map(m=>link(m.href,m.word,m.word)).join(' · ')+'</p>' : '';
@@ -60,11 +43,10 @@ export function renderLanguageBook1(name){
  };
  return '<article class="legacy-vocabulary" data-legacy-vocabulary><header><p>'+link('legacy-vocabulary.html','Concise archive','旧版简洁阅读')+' · '+link('book.html','Language Book Explorer','语言书浏览器')+' · '+link('language-book-4-analysis.html','Language Book 4','语言书4')+'</p>'+
  '<h1>'+copy(legacy?'Language Book 1 · Concise reading':'Language Book 1 · Research analysis',legacy?'语言书1 · 简洁阅读':'语言书1 · 研究分析')+'</h1>'+
- p(rows.length+' indexed research groups · '+volume.counts.eitherHead+' overlap a previous headword.','共 '+rows.length+' 组研究记录；其中 '+volume.counts.eitherHead+' 组与既有词头重合。')+
- p('Source: Jinkai Liu’s Language Book record 1 (2026-12-17). Editorial condensations, not a verbatim archive. Private reflections, third-party quotations of unclear origin, and medical or spiritual practice instructions are not published.','来源：刘金凯《语言书记录1》（2026-12-17）。编辑摘要非完整原文；私人感悟、来源不明转载及医学或修行操作内容不公开。')+
+ p(rows.length+' indexed vocabulary groups · '+volume.counts.eitherHead+' overlap a previous headword.','共 '+rows.length+' 组词汇记录；其中 '+volume.counts.eitherHead+' 组与既有词头重合。')+
+ p('Source: Jinkai Liu’s Language Book record 1 (2026-12-17). Vocabulary and lexical-group condensations only, not a verbatim archive. Standalone personal ideas, third-party quotations of unclear origin and medical or spiritual practice instructions are deferred.','来源：刘金凯《语言书记录1》（2026-12-17）。仅整理词汇与词群，非完整原文；独立个人思想、来源不明转载及医学或修行操作内容暂不公开。')+
  p('The entire supplement is unreviewed; no historical common origin is asserted. Exact matches are source cross-references, not proof of semantic identity. Frozen archives, formal records and experiments remain unchanged.','全卷尚未审核，不主张历史同源。完全词形重合仅为来源交叉引用，不证明语义相同；历史存档、正式词条及实验保持不变。')+
  '<p>'+link(other,legacy?'Open research analysis':'Open concise reading',legacy?'进入研究分析':'进入简洁阅读')+'</p></header>'+
- '<section><h2>'+copy('Research topics','研究专题')+'</h2><ul>'+Object.entries(headings).map(([id,labels])=>'<li>'+link(other===languageBook1Files[1]?other+'#lb1-'+id:'#lb1-'+id,...labels)+'</li>').join('')+'</ul></section>'+
  '<form class="legacy-search" role="search"><label for="legacy-query">'+copy('Search English, Chinese or French','搜索英语、中文或法语')+'</label><input type="search" id="legacy-query" autocomplete="off" aria-controls="legacy-groups"><button type="reset">'+copy('Clear','清除')+'</button></form>'+
  '<p data-legacy-empty hidden role="status">'+copy('No matching notes.','没有匹配的笔记。')+'</p>'+
  '<nav class="legacy-alphabet" aria-label="A–Z">'+[...alpha].map(l=>letters.includes(l)?'<a data-legacy-letter="'+l+'" href="#legacy-'+l+'">'+l+'</a>':'<span aria-disabled="true">'+l+'</span>').join('')+'</nav>'+
