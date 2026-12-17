@@ -1,0 +1,45 @@
+name: Unified Language Book release validation
+on:
+  push:
+    branches: [codex/unified-language-book-validation-56]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 69f54b09be7167cf6c0adceba69bf12a66af9e07
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: npm test
+      - run: npm run build
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist')
+          legacy=(root/'legacy-vocabulary.html').read_text()
+          book=(root/'book.html').read_text()
+          combined=(root/'legacy-language-book.html').read_text()
+          assert legacy.count('<li data-legacy-search=') == 2573
+          assert combined.count('data-legacy-search=') == 1086
+          assert combined.count('id="legacy-query"') == 1
+          for vol,n in [(1,241),(2,143),(3,353),(4,349)]:
+              concise=(root/f'legacy-language-book-{vol}.html').read_text()
+              assert concise.count('data-legacy-search=') == n
+              if vol!=3:
+                  analysis=(root/f'language-book-{vol}-analysis.html').read_text()
+                  assert analysis.count('data-legacy-search=') == n
+                  assert '不主张历史同源' in analysis
+          for landing in [legacy,book,(root/'legacy-vocabulary-index.html').read_text()]:
+              assert 'legacy-language-book.html' in landing
+          print('Combined reader: 1086 source records; historical archive: 2573; original volumes retained.')
+          PY
+          git rev-parse HEAD
