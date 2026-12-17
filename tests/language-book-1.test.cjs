@@ -5,10 +5,15 @@ test('LB1 supplemental groups preserve evidence boundaries and reciprocal anchor
  const {languageBook1Notes:rows,languageBook1Files:files,integrateLanguageBook1:integrate}=await import('../scripts/reader-language-book-1.mjs');
  const source=JSON.parse(fs.readFileSync('data/language-book-1-notes.json','utf8'));
  assert.equal(rows.length,source.counts.groups);
+ const deferred=["animal-call","bagua-encoding","consonantal-skeleton","cultural-semantics","language-philosophy","learning-path","literature-music","multimedia-roadmap","observer-relative-semantics","participatory-language","property-space","religious-number-symbolism","sampling-information","semantic-axiom","semantic-encoding","semantic-family-mapping","semantic-grammar","semantic-polarity","semantic-transformation","space-script","space-time-language","tibetan-transcription","weather-time-metaphor","word-creation"];
+ assert.ok(rows.every(r=>!deferred.includes(r.head)), 'vocabulary-only release must exclude deferred standalone proposals');
  assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
  assert.equal(rows.filter(r=>r.archiveHead||r.volume4Head).length,source.counts.eitherHead);
  const [legacy,analysis]=files.map(f=>integrate(f,fs.readFileSync(f,'utf8')));
- for(const page of [legacy,analysis])assert.equal((page.match(/data-legacy-search=/g)||[]).length,rows.length);
+ for(const page of [legacy,analysis]){
+  assert.equal((page.match(/data-legacy-search=/g)||[]).length,rows.length);
+  for(const head of deferred)assert.ok(!page.includes('id="lb1-'+head+'"'));
+ }
  for(const row of rows){
   assert.ok(row.en&&row.zh&&row.related&&row.analysisEn&&row.analysisZh);
   assert.ok(legacy.includes('id="'+row.id+'"'));
