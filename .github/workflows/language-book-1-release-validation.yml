@@ -1,0 +1,41 @@
+name: Language Book 1 release validation
+on:
+  push:
+    branches: [codex/lb1-release-validation-54]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: c52ca1d27836d1c2d3b5f87c0fe5c3243cc3d3a7
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: npm test
+      - run: npm run build
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist')
+          legacy=(root/'legacy-vocabulary.html').read_text()
+          book=(root/'book.html').read_text()
+          assert legacy.count('<li data-legacy-search=') == 2573
+          for vol,n in [(1,241),(2,143),(4,349)]:
+              concise=(root/f'legacy-language-book-{vol}.html').read_text()
+              analysis=(root/f'language-book-{vol}-analysis.html').read_text()
+              assert concise.count('data-legacy-search=') == n
+              assert analysis.count('data-legacy-search=') == n
+              assert '不主张历史同源' in analysis
+              assert f'legacy-language-book-{vol}.html' in legacy
+              assert f'language-book-{vol}-analysis.html' in book
+          print('Release counts and evidence boundary verified: 2573 + 349 + 143 + 241 groups')
+          PY
+          git rev-parse HEAD
