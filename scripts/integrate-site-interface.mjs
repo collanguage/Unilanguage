@@ -611,7 +611,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "legacy-language-book.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "author-ideas.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "legacy-language-book.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "author-ideas.html", "research-workbench.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
