@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6280c879375d9beeacf31e07959fece4e8a5fa7f
+          ref: 347c93040b004755bf4d0130b970491e0f99abd4
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -27,22 +27,24 @@ jobs:
           root=Path('dist')
           for name in ['legacy-language-book.html','legacy-vocabulary.html']:
               html=(root/name).read_text()
-              assert html.count('data-legacy-search=') == 3175
-              assert html.count('class="legacy-source"') == 3659
-              assert html.count('class="author-mapping"') == 3659
+              assert html.count('data-legacy-search=') == 3177
+              assert html.count('class="legacy-source"') == 3664
+              assert html.count('class="author-mapping"') == 3664
               assert 'boutis ↔ 被子' in html
               assert '好表格' in html
               assert '好行为' in html
               assert '壮光' in html
+              assert '饲司伺词伺刺激慈磁场' in html
+              assert '罐关官管观馆灌棺惯' in html
               assert html.count('id="legacy-query"') == 1
               assert 'legacy-vocabulary-index.html' in html
           assert (root/'legacy-vocabulary-index.html').read_text().count('<li data-legacy-search=') == 2573
-          for vol,n in [(1,241),(2,143),(3,353),(4,349)]:
+          for vol,n in [(1,241),(2,143),(3,358),(4,349)]:
               assert (root/f'legacy-language-book-{vol}.html').read_text().count('data-legacy-search=') == n
               if vol!=3:
                   analysis=(root/f'language-book-{vol}-analysis.html').read_text()
                   assert analysis.count('data-legacy-search=') == n
                   assert '不主张历史同源' in analysis
-          print('Complete reader: 3175 headword groups; 3659 source records; all archive and volume destinations retained.')
+          print('Complete reader: 3177 headword groups; 3664 source records; all archive and volume destinations retained.')
           PY
           git rev-parse HEAD
