@@ -1,3 +1,4 @@
+import {renderVocabularyCardCatalog,languageBadge,languageAttributes,languageFilter} from './reader-language-book-unified.mjs';
 import { dictionaryLetter, renderCardLetterNavigation } from "./reader-dictionary-edition.mjs";
 import { renderDiscussionIndex } from "./reader-discussion-index.mjs";
 import { readFileSync } from "node:fs";
@@ -162,7 +163,9 @@ export function readerCollections(bilingual, escapeHtml) {
     const tracks = Object.entries(entry.evidence).map(([name, track]) =>
       `<li><strong>${evidenceTerm(name)}</strong> · ${evidenceTerm(track.status)}
         ${prose(track.summary.en, track.summary["zh-Hans"])}</li>`).join("");
-    return `<article class="card word-card" data-author-entry="${escapeHtml(entry.id)}">
+    const ls = source.language === "English" ? ["en"] : source.language === "French" ? ["fr"] : [];
+    return `<article class="card word-card" data-author-entry="${escapeHtml(entry.id)}" data-legacy-search="${escapeHtml([source.word,target.word,gloss.en,gloss["zh-Hans"]].join(" ").normalize("NFKC").toLowerCase())}"${languageAttributes(ls)}>
+      <p>${languageBadge(ls)}</p>
       <h4>${escapeHtml(source.word)} ↔ ${escapeHtml(target.word)}</h4>
       <p class="label">${authorName} · ${state(entry)}</p>
       ${prose(gloss.en, gloss["zh-Hans"])}
@@ -171,7 +174,7 @@ export function readerCollections(bilingual, escapeHtml) {
     </article>`;
   };
   const authorCards = [...authorGroups].filter(([, group]) => group.length).map(([letter, group]) =>
-    `<section class="dictionary-card-group" aria-labelledby="collanguage-cards-${letter}">
+    `<section class="dictionary-card-group" data-formal-card-group aria-labelledby="collanguage-cards-${letter}">
       <h3 id="collanguage-cards-${letter}" tabindex="-1">${authorLabel(letter)}</h3>
       <div class="cards">${group.map(authorCard).join("")}</div></section>`).join("");
   const collection = '<header class="hero">' + heading(1, "Jinkai Liu’s Vocabulary", "劉金凱词汇") +
@@ -180,9 +183,9 @@ export function readerCollections(bilingual, escapeHtml) {
     prose("Jinkai Liu coined the name Collanguage for a proposed language system that has yet to launch.",
       "「通语（Collanguage）」是劉金凱为构想中的语言体系创制的名称，该体系尚未推出。",
       "Jinkai Liu a créé le nom Collanguage pour un projet de système linguistique qui n’a pas encore été lancé.") +
-    '</header><section class="section" id="author-entries">' + heading(2, "Authored Language Book entries", "作者词条") +
-    prose(authorEntries.length + " entries in the current Language Book.", "当前语言书收录 " + authorEntries.length + " 条作者词条。", "Fiches dans le Livre des langues actuel : " + authorEntries.length + ".") +
-    authorNavigation + authorCards + '</section>' +
+    '</header><form class="legacy-search" role="search">'+languageFilter()+'<label for="legacy-query">'+text('Search vocabulary','搜索词汇')+'</label><input type="search" id="legacy-query" autocomplete="off"><button type="reset">'+text('Clear','清除')+'</button></form><p class="small">'+text('Language labels are editorial navigation aids; shared spellings may have different meanings.','语种标签用于阅读分类，英法同形不代表同义；不确定词形保留待核。')+'</p><p>'+link('#all-vocabulary-cards','Browse all vocabulary cards A–Z ↓','浏览全部词汇卡片 A–Z ↓')+'</p><p data-legacy-empty hidden role="status">'+text('No matching vocabulary.','没有匹配的词汇。')+'</p><section class="section" id="author-entries">' + heading(2, "Full research cards", "完整研究卡片") +
+    prose(authorEntries.length + " original full research cards.", "保留原有 " + authorEntries.length + " 张完整研究卡片。", "Fiches dans le Livre des langues actuel : " + authorEntries.length + ".") +
+    authorNavigation + authorCards + '</section>' + renderVocabularyCardCatalog() +
     '<section class="section" id="author-candidates">' + heading(2, "Author-attributed candidates", "有明确作者归属的候选") +
     prose("There are no separately indexed production candidates with verified attribution to this author. Candidates with unconfirmed or other provenance appear in the Dictionary’s separate candidate index.", "独立生产候选中暂无经核实归于这位作者的条目。归属未确认或另有来源的候选可在词典的独立候选索引查看。") +
     '<ul>' + sectionLink("dictionary.html#candidate-index", "Browse production candidates", "浏览生产候选") +
@@ -246,7 +249,7 @@ export function applyReaderCollections(name, html, views) {
   }
   if (name === "dictionary.html") return html.replace('<div class="cards" id="dictionaryGrid"', opener => views.dictionaryIndex() + opener);
   if (name === "collanguage.html") return html.replace('<article data-collanguage-collection></article>',
-    () => '<article data-collanguage-collection><p><a href="legacy-vocabulary.html">' +
+    () => '<article data-collanguage-collection data-legacy-vocabulary><p><a href="legacy-vocabulary.html">' +
       '<span data-reader-text data-reader-has-fr><span lang="en">Concise reading</span><span class="reader-separator"> · </span>' +
       '<span lang="zh-Hans">简洁阅读</span>' +
       '<span lang="fr" data-reader-fr-copy>Lecture concise</span></span>' +

@@ -1057,3 +1057,16 @@ main[data-reader-layout] pre {
 .author-mapping { margin-block: .65rem; padding: .65rem .9rem; border-inline-start: 3px solid var(--reader-accent, #ffc578); background: var(--reader-panel, rgba(255,255,255,.045)); }
 .author-mapping h4 { margin: 0 0 .4rem; font-size: 1rem; }
 .author-mapping p { margin-block: .35rem; }
+
+/* Vocabulary language is distinct from the page's display language. */
+.vocabulary-language-badge { display: inline-block; border: 1px solid var(--reader-border); border-radius: .4rem; padding: .25rem .5rem; font-size: .9rem; font-weight: 600; }
+ .vocabulary-language-filter { display: flex; flex-wrap: wrap; gap: .5rem; width: 100%; min-width: 0; border: 0; padding: 0; margin: .5rem 0; }
+.vocabulary-language-filter legend { font-weight: 600; margin-bottom: .5rem; }
+.legacy-search .vocabulary-language-filter label { width: auto; display: inline-flex; gap: .35rem; align-items: center; min-height: 44px; padding: .3rem .7rem; border: 1px solid var(--reader-border); border-radius: .4rem; cursor: pointer; }
+.legacy-search .vocabulary-language-filter label:has(input:checked) { outline: 2px solid currentColor; }
+.legacy-search .vocabulary-language-filter input { flex: none; padding: 0; }
+#all-vocabulary-cards .dictionary-card-group { content-visibility: auto; contain-intrinsic-size: auto 800px; }
+[data-collanguage-collection][data-legacy-vocabulary] { max-width: none; }
+[data-collanguage-collection] [hidden] { display: none !important; }
+[data-vocabulary-card] { overflow-wrap: anywhere; }
+[data-vocabulary-card] h4 { margin-block: .25rem; }

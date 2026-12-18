@@ -79,3 +79,48 @@ test('Author Chinese correspondence is separate, visible and traceable to the pu
  const basic=archiveRecords.find(e=>e.word==='basic'&&e.original_title.includes('卑'));
  assert.ok(renderArchiveMapping(basic).includes('卑'));
 });
+
+test('Every unified headword has an independent archive card and the same language label in both modes',async()=>{
+ const {mergedGroups,languageCounts,headwordLanguages,renderVocabularyCardCatalog,renderUnifiedLanguageBook}=await import('../scripts/reader-language-book-unified.mjs');
+ const cards=renderVocabularyCardCatalog(), concise=renderUnifiedLanguageBook();
+ assert.equal((cards.match(/data-vocabulary-card=/g)||[]).length,3177);
+ assert.equal((cards.match(/data-vocab-languages=/g)||[]).length,3177);
+ assert.equal((concise.match(/data-vocab-languages=/g)||[]).length,3177);
+ assert.equal(languageCounts.en+languageCounts.fr-languageCounts.both+languageCounts.other,3177);
+ for(const g of mergedGroups){
+   const anchor='legacy-language-book.html#word-'+Buffer.from(g.key).toString('hex');
+   assert.ok(cards.includes('href="'+anchor+'"'),g.key);
+ }
+ for(const [h,ls] of [['sky',['en']],['aboutissement',['fr']],['but',['en','fr']],['pour',['en','fr']],['marchand',['fr']]])assert.deepEqual(headwordLanguages(h),ls);
+ assert.ok(cards.includes('作者汉语对应与词群线索'));
+ assert.ok(cards.includes('壮光'));
+ assert.ok(cards.includes('好表格')||concise.includes('好表格'));
+ assert.ok(concise.includes('data-vocab-filter'));
+});
+
+test('Language controls combine with text search and reset on both card and concise modes',()=>{
+ const vm=require('node:vm');
+ for(const formal of [false,true]){
+  const handlers={};
+  const cards=[['en','sky'],['fr','avenir'],['en fr','but'],['other','naacal']].map(([lang,search])=>({dataset:{vocabLanguages:lang,legacySearch:search},hidden:false}));
+  const group={dataset:{legacyGroup:'A'},querySelectorAll:()=>cards,hidden:false};
+  const link={hidden:false}, empty={hidden:true};
+  const formalGroup={querySelectorAll:()=>cards,querySelector:()=>null,hidden:false};
+  const input={value:'',addEventListener:(event,cb)=>handlers[event]=cb,focus(){}};
+  const radio={value:'all',checked:true};
+  const field={querySelector:()=>radio,addEventListener:(event,cb)=>handlers[event]=cb};
+  const form={addEventListener:(event,cb)=>handlers[event]=cb};
+  const root={querySelector:s=>s==='#legacy-query'?input:s==='[data-vocab-filter]'?field:s==='form'?form:s==='[data-legacy-empty]'?empty:link,
+   querySelectorAll:s=>s==='[data-legacy-search]'?cards:s==='[data-legacy-group]'?[group]:s==='[data-formal-card-group]'&&formal?[formalGroup]:[]};
+  vm.runInNewContext(fs.readFileSync('js/legacy-vocabulary.js','utf8'),{document:{querySelector:()=>root}});
+  for(const [value,shown] of [['en',[0,2]],['fr',[1,2]],['both',[2]],['other',[3]]]){
+   radio.value=value;handlers.change();
+   assert.deepEqual(cards.flatMap((c,i)=>c.hidden?[]:[i]),shown);
+  }
+  radio.value='fr';input.value='sky';handlers.input();
+  assert.ok(group.hidden&&link.hidden&&!empty.hidden);
+  if(formal)assert.ok(formalGroup.hidden);
+  radio.value='all';handlers.reset();
+  assert.ok(cards.every(c=>!c.hidden)&&!group.hidden&&!link.hidden&&empty.hidden);
+ }
+});
