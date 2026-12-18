@@ -15,7 +15,7 @@ export const headwordKey=s=>s.normalize('NFC').trim().replace(/\s+/gu,' ').toLow
 const sortKey=s=>plain(s).replace(/^[\s-]+/u,'');
 const letterFor=s=>/^[a-z]/.test(sortKey(s))?sortKey(s)[0].toUpperCase():'#';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const copy=(en,zh,fr)=>'<span data-reader-text><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="fr">'+esc(fr)+'</span></span>';
+const copy=(en,zh,fr)=>'<span data-reader-text'+(fr?' data-reader-has-fr':'')+'><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span>'+(fr?'<span lang="fr" data-reader-fr-copy>'+esc(fr)+'</span>':'')+'</span>';
 const link=(href,en,zh,fr)=>'<a href="'+esc(href)+'">'+copy(en,zh,fr)+'</a>';
 
 // Reuse the existing public concise cards; no private source, new claim or data migration.
@@ -37,7 +37,7 @@ export const unifiedRows=volumes.flatMap(([volume,rows,html])=>{
   const source=link('legacy-language-book-'+volume+'.html#'+row.id,'Source: Language Book '+volume,'来源：语言书'+volume,'Source : volume '+volume);
   const analysis=volume===3?'':'<details><summary>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</summary><p lang="en" data-reader-copy>'+esc(row.analysisEn)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(row.analysisZh)+'</p></details>';
   const status=volume===3?' · '+copy('Dictionary review pending','辞书核验待完成','Vérification lexicographique à faire'):'';
-  return {volume,id:row.id,head:row.head,letter,summary:[row.en,row.zh].filter(Boolean).join(' · '),proposal:volume===3?[...book3GroupsFor(row.head).map(g=>g.proposal),recoveredBook3[row.head]?.proposal].filter(Boolean).join('；'):[volume===1?book1Original[row.head]:row.note,volume===2&&row.head==='aboutissement'?'boutis ↔ 被子':'',row.related].filter(Boolean).join('；'),card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
+  return {volume,id:row.id,head:row.head,letter,summary:[row.en,row.zh,row.fr].filter(Boolean).join(' · '),summaryEn:row.en,summaryZh:row.zh,summaryFr:row.fr,proposal:volume===3?[...book3GroupsFor(row.head).map(g=>g.proposal),recoveredBook3[row.head]?.proposal].filter(Boolean).join('；'):[volume===1?book1Original[row.head]:row.note,volume===2&&row.head==='aboutissement'?'boutis ↔ 被子':'',row.related].filter(Boolean).join('；'),card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
  });
 }).sort((a,b)=>plain(a.head).localeCompare(plain(b.head),'en')||a.head.normalize('NFC').toLowerCase().localeCompare(b.head.normalize('NFC').toLowerCase(),'en')||a.volume-b.volume);
 if(new Set(unifiedRows.map(r=>r.id)).size!==unifiedRows.length) throw Error('Duplicate public source identity');
@@ -86,7 +86,7 @@ for(const g of mergedGroups){
 }
 export const languageBadge=ls=>'<span class="vocabulary-language-badge">'+(ls.length===2?copy('EN + FR · English / French','EN + FR · 英法同形','EN + FR · anglais / français'):ls[0]==='en'?copy('EN · English','EN · 英语','EN · anglais'):ls[0]==='fr'?copy('FR · French','FR · 法语','FR · français'):copy('Other / pending','其他／语种待核','Autre / à vérifier'))+'</span>';
 export const languageAttributes=ls=>' data-vocab-languages="'+(ls.join(' ')||'other')+'"';
-export const languageFilter=()=>'<fieldset class="vocabulary-language-filter" data-vocab-filter><legend>'+copy('Vocabulary language','词汇语种','Langue du vocabulaire')+'</legend>'+[['all','All / 全部'],['en','EN · English only / 英语单列'],['fr','FR · Français seul / 法语单列'],['both','EN + FR · 英法同形'],['other','Other / 其他或待核']].map(([value,label])=>'<label><input type="radio" name="vocab-language" value="'+value+'"'+(value==='all'?' checked':'')+'> '+esc(label)+'</label>').join('')+'</fieldset>';
+export const languageFilter=()=>'<fieldset class="vocabulary-language-filter" data-vocab-filter><legend>'+copy('Vocabulary language','词汇语种','Langue du vocabulaire')+'</legend>'+[['all','All','全部','Tout'],['en','English only','英语单列','Anglais seul'],['fr','French only','法语单列','Français seul'],['both','Shared EN/FR spellings','英法同形','Homographes EN/FR'],['other','Other / pending','其他或待核','Autres / à vérifier']].map(([value,en,zh,fr])=>'<label><input type="radio" name="vocab-language" value="'+value+'"'+(value==='all'?' checked':'')+'> '+copy(en,zh,fr)+'</label>').join('')+'</fieldset>';
 
 const groupAnchor=g=>'word-'+Buffer.from(g.key).toString('hex');
 const catalogLink=g=>'legacy-language-book.html#'+groupAnchor(g);
@@ -94,7 +94,7 @@ export function renderVocabularyCardCatalog(){
  const letters=[...alpha,'#'].filter(l=>mergedGroups.some(g=>g.letter===l));
  const card=g=>'<article class="card word-card" data-vocabulary-card="'+esc(g.key)+'" data-legacy-search="'+esc([g.head,...g.sources.flatMap(r=>[r.summary,r.proposal])].join(' ').normalize('NFKC').toLowerCase())+'"'+languageAttributes(headwordLanguages(g.key))+'><h4>'+esc(g.head)+'</h4><p>'+languageBadge(headwordLanguages(g.key))+'</p>'+
  '<p class="small">'+copy('Archive / research notes · not independently reviewed','原稿／研究笔记 · 未独立审核','Archives / notes · non vérifiées')+'</p>'+
- '<ul>'+[...new Set(g.sources.map(s=>s.summary).filter(Boolean))].map(t=>'<li data-reader-original-copy>'+esc(t)+'</li>').join('')+'</ul>'+
+ '<ul>'+[...new Map(g.sources.filter(s=>s.summary).map(s=>[s.summary,s])).values()].map(s=>s.summaryEn&&s.summaryZh?'<li>'+copy(s.summaryEn,s.summaryZh,s.summaryFr)+'</li>':'<li data-reader-original-copy>'+esc(s.summary)+'</li>').join('')+'</ul>'+
  (g.sources.some(s=>s.proposal)?'<details><summary>'+copy('Author correspondence / lexical cues','作者汉语对应与词群线索','Correspondances de l’auteur')+'</summary><ul>'+[...new Set(g.sources.map(s=>s.proposal).filter(Boolean))].map(t=>'<li data-reader-original-copy>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
  '<p>'+copy(g.sources.length+' source records',g.sources.length+' 条来源记录',g.sources.length+' notices sources')+' · '+link(catalogLink(g),'Read meanings, author mappings and evidence →','查看释义、作者对应与研究分析 →','Sens, correspondances et analyses →')+'</p></article>';
  return '<section class="section" id="all-vocabulary-cards"><h2>'+copy('Complete vocabulary card index','全部词汇卡片','Toutes les fiches de vocabulaire')+'</h2><p>'+copy(mergedGroups.length+' merged headword cards; original full research cards above keep their independent status.','共 '+mergedGroups.length+' 个合并词头卡片；上方完整研究卡片保留独立状态。',mergedGroups.length+' fiches regroupées ; fiches de recherche distinctes ci-dessus.')+'</p>'+

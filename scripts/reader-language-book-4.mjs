@@ -43,7 +43,7 @@ export const languageBook4Notes = readFileSync(new URL('../data/language-book-4-
 if (new Set(languageBook4Notes.map(row=>row.id)).size !== languageBook4Notes.length) throw Error('Duplicate Language Book 4 ID');
 
 const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const copy = (en, zh, fr) => '<span data-reader-text><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span>'+(fr?'<span class="reader-separator" aria-hidden="true"> · </span><span lang="fr">'+esc(fr)+'</span>':'')+'</span>';
+const copy=(en,zh,fr)=>'<span data-reader-text'+(fr?' data-reader-has-fr':'')+'><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span>'+(fr?'<span lang="fr" data-reader-fr-copy>'+esc(fr)+'</span>':'')+'</span>';
 const p = (en, zh) => '<p lang="en" data-reader-copy>'+esc(en)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(zh)+'</p>';
 const link = (path,en,zh,fr) => '<a href="'+esc(path)+'">'+copy(en,zh,fr)+'</a>';
 const sourceName = 'Jinkai Liu · 刘金凯';

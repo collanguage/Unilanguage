@@ -2,7 +2,7 @@ import {readFileSync} from 'node:fs';
 // A source-preserving layer, not an automatic declaration of cross-language equivalence.
 // Only existing public lexical records and specifically recovered author lexical proposals.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const copy=(en,zh,fr)=>'<span data-reader-text><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="fr">'+esc(fr)+'</span></span>';
+const copy=(en,zh,fr)=>'<span data-reader-text'+(fr?' data-reader-has-fr':'')+'><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span>'+(fr?'<span lang="fr" data-reader-fr-copy>'+esc(fr)+'</span>':'')+'</span>';
 const han=s=>/\p{Script=Han}/u.test(s||'');
 const original=s=>'<p class="legacy-short" data-reader-original-copy>'+esc(s)+'</p>';
 const heading=()=>'<h4>'+copy('Unilanguage Mapping · Jinkai Liu’s proposed Chinese correspondences','共通语言对应 · 刘金凯提出的汉语对应及联想','Correspondances Unilanguage · propositions de Jinkai Liu')+'</h4>';
