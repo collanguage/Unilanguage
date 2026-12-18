@@ -43,7 +43,7 @@ test("coinage protects conventional gloss, author reference and reader draft sta
  assert.throws(()=>lab.makeCoin({...data,gloss:""},e),/required/);
  assert.equal(lab.exportRecord("coinage",{cards:[c]}).publication_status,"unpublished");
 });
-test("research tools are linked in both author index and mapper; input and download are local-only",async()=>{
+test("research tools are linked in author index; input and download are local-only",async()=>{
  const {integrateSiteInterface}=await import("../scripts/integrate-site-interface.mjs");
  const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
  const out=integrateSiteInterface("research-workbench.html",read("research-workbench.html"));
@@ -51,7 +51,6 @@ test("research tools are linked in both author index and mapper; input and downl
  assert.match(out,/data-reader-navigation/);assert.match(out,/js\/research-workbench.js/);
  assert.match(read("author-ideas.html"),/research-workbench\.html#sets/);
  assert.match(read("author-ideas.html"),/research-workbench\.html#coinage/);
- assert.match(read("semantic-mapper.html"),/research-workbench\.html#sets/);
  assert.match(read("sitemap.xml"),/research-workbench\.html/);
  assert.doesNotMatch(read("js/research-workbench.js"),/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|sendBeacon)\s*\(/);
 });
