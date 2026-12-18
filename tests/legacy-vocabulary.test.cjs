@@ -48,8 +48,8 @@ test('filter searches original notes, hides empty groups and reset restores lett
   const input = {value:'', addEventListener:(name, cb) => {listeners[name]=cb;}, focus:()=>{}};
   const empty = {hidden:true};
   const form = {addEventListener:(name, cb) => {listeners[name]=cb;}};
-  const root = {querySelectorAll:selector => selector === '[data-legacy-search]' ? cards : groups,
-    querySelector:selector => selector === '#legacy-query' ? input : selector === 'form' ? form : selector === '[data-legacy-empty]' ? empty : links[selector.includes('S') ? 0 : 1]};
+  const root = {querySelectorAll:selector => selector === '[data-legacy-search]' ? cards : selector === '[data-legacy-group]' ? groups : [],
+    querySelector:selector => selector === '#legacy-query' ? input : selector === 'form' ? form : selector === '[data-legacy-empty]' ? empty : selector === '[data-vocab-filter]' ? null : links[selector.includes('S') ? 0 : 1]};
   vm.runInNewContext(fs.readFileSync('js/legacy-vocabulary.js', 'utf8'), {document:{querySelector:()=>root}});
   input.value='Violin'; listeners.input();
   assert.deepEqual(cards.map(c => c.hidden), [false,true]);
