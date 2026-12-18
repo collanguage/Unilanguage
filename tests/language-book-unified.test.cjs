@@ -43,3 +43,29 @@ test('One main entry on each archive landing, with old destinations retained',()
  }
  assert.ok(fs.readFileSync('sitemap.xml','utf8').includes('/legacy-language-book.html'));
 });
+
+test('Author Chinese correspondence is separate, visible and traceable to the public source',async()=>{
+ const {mergedGroups,historicalRows,unifiedRows}=await import('../scripts/reader-language-book-unified.mjs');
+ const {archiveRecords}=await import('../scripts/reader-legacy-archive.mjs');
+ const {archiveLexicalCues,recoveredBook3,renderArchiveMapping}=await import('../scripts/reader-author-mapping.mjs');
+ const {renderLanguageBook2}=await import('../scripts/reader-language-book-2.mjs');
+ const exact=renderLanguageBook2('language-book-2-analysis.html');
+ const card=exact.match(/<article class="legacy-card"[^>]*><h3 id="lb2-aboutissement"[\s\S]*?<\/article>/)[0];
+ assert.ok(card.includes('成果；末端；绗缝'));
+ assert.ok(card.includes('boutis ↔ 被子'));
+ assert.ok(card.includes('L’aboutissement成果，boutis被子，bout结尾'));
+ assert.ok(card.indexOf('boutis ↔ 被子')<card.indexOf('映射依据与限制'));
+ assert.ok(!card.includes('<details>'));
+ assert.equal(Object.keys(recoveredBook3).length,3);
+ for(const r of unifiedRows)assert.ok(r.card.includes('class="author-mapping"'),r.id);
+ for(const r of historicalRows)assert.ok(r.card.includes('class="author-mapping"'),r.id);
+ for(const e of archiveRecords) {
+   for(const cue of archiveLexicalCues(e))assert.ok(e.original_text.includes(cue));
+   if(e.decision==='quotation-held')assert.equal(archiveLexicalCues(e).length,0);
+ }
+ assert.ok(mergedGroups.find(g=>g.key==='perform').sources.some(s=>s.card.includes('好表格')));
+ assert.ok(mergedGroups.find(g=>g.key==='perfect').sources.some(s=>s.card.includes('好行为')));
+ assert.ok(mergedGroups.find(g=>g.key==='spectacular').sources.some(s=>s.card.includes('壮光')));
+ const basic=archiveRecords.find(e=>e.word==='basic'&&e.original_title.includes('卑'));
+ assert.ok(renderArchiveMapping(basic).includes('卑'));
+});
