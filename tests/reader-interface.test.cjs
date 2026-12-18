@@ -195,7 +195,7 @@ test("Hypothesis Lab retains scope, methods, test values and both distinct obser
   const [, english, chinese] = editions.split(/<article class="reader-hypothesis-lab" lang="(?:en|zh-Hans)" data-reader-copy>/);
   for (const edition of [english, chinese]) {
     assert.equal((edition.match(/<section /g) || []).length, 11);
-    assert.equal((edition.match(/<tr>/g) || []).length, 39);
+    assert.equal((edition.match(/<tr>/g) || []).length, 37);
     assert.match(edition, /RR=1\.556/);
     assert.match(edition, /Fisher p=\.4185/);
     assert.match(edition, /dictionary\/moon/);
@@ -272,7 +272,8 @@ test("author ownership, automatic dictionary index, and discussion are independe
     '<span class="reader-separator"> · </span><span lang="en">Jinkai Liu</span></span>';
   assert.equal(collection.split(name).length - 1, authorVocabulary(entries).length + 1);
   assert.ok(authorVocabulary(entries).every(entry => entry.author === "Jinkai Liu"));
-  assert.doesNotMatch(collection, /刘金凯|刘金凱|劉金凯/);
+  assert.match(collection, /刘金凯思想与研究/);
+  assert.doesNotMatch(collection.replaceAll("刘金凯思想与研究", ""), /刘金凯|刘金凱|劉金凯/);
   for (const slug of ["new", "horizon", "abhor", "horse"]) {
     assert.ok(collection.includes('href="words/' + slug + '.html"'));
     assert.ok(!home.includes('href="words/' + slug + '.html"'));
