@@ -757,6 +757,6 @@ test("Author ideas preserve source labels, separate AI analysis and expose every
  assert.match(result, /href="author-ideas.html" aria-current="page"/);
  for (const v of [1,2,3,4]) assert.match(result, new RegExp("href=\"legacy-language-book-"+v+"\\.html"));
  for (const [,id] of source.matchAll(/href="#([a-z-]+)"/g)) assert.ok(source.includes('id="'+id+'"'));
- assert.match(source, /perform.表演，好表格/);
+ assert.match(source, /perform表演，好表格/);
  assert.match(source, /demcrat，半治/);
 });
