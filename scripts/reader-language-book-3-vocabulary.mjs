@@ -11,7 +11,7 @@ const search = value => value.normalize('NFKC').toLocaleLowerCase();
 const slug = value => value.normalize('NFC').toLowerCase().replace(/\s+/g,'-')
     .replace(/[^a-z0-9-]/gu,c=>'-u'+c.codePointAt(0).toString(16)+'-');
 const esc = value => String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const copy = (en,zh,fr) => '<span data-reader-text><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="fr">'+esc(fr)+'</span></span>';
+const copy=(en,zh,fr)=>'<span data-reader-text'+(fr?' data-reader-has-fr':'')+'><span lang="en">'+esc(en)+'</span><span class="reader-separator" aria-hidden="true"> · </span><span lang="zh-Hans">'+esc(zh)+'</span>'+(fr?'<span lang="fr" data-reader-fr-copy>'+esc(fr)+'</span>':'')+'</span>';
 export const languageBook3Vocabulary = readFileSync(new URL('../data/language-book-3-vocabulary.tsv',import.meta.url),'utf8')
     .split(/\r?\n/).filter(l=>l && !l.startsWith('#')).map((line,n)=>{
         const fields=line.split('|');
@@ -32,7 +32,7 @@ export function renderLanguageBook3Vocabulary(){
     const card=r=>{
         const value=[r.head,r.en,r.fr,r.zh,bookMappingText(3,r)].join(' ');
         return '<article class="legacy-card" data-legacy-search="'+esc(search(value)+' '+plain(value))+'"><h3 id="'+esc(r.id)+'" tabindex="-1" data-reader-original-copy>'+esc(r.head)+'</h3>'+
-            '<p data-reader-original-copy><span lang="en">'+esc(r.en)+'</span> · <span lang="fr">'+esc(r.fr)+'</span> · <span lang="zh-Hans">'+esc(r.zh)+'</span></p>'+renderBookMapping(3,r)+'</article>';
+            '<p>'+copy(r.en,r.zh,r.fr)+'</p>'+renderBookMapping(3,r)+'</article>';
     };
     return '<article class="legacy-vocabulary" data-legacy-vocabulary><header><p><a href="legacy-vocabulary.html">'+copy('Concise reading','简洁阅读','Lecture concise')+'</a></p>'+
         '<h1>'+copy('Language Book 3 · Vocabulary','语言书3 · 词汇简洁阅读','Livre des langues 3 · Vocabulaire')+'</h1>'+
