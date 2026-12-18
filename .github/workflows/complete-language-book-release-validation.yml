@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 2922e161f9c6dbaed2f203222508191fe7039805
+          ref: e3052e641c1db616b752b34655930dcaf6f37e40
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -44,6 +44,8 @@ jobs:
           assert cards.count('data-vocab-languages=') == 3219
           assert 'data-vocab-filter' in cards
           assert '英语单列' in cards and '法语单列' in cards
+          assert 'data-reader-has-fr' in cards
+          assert '<span lang="zh-Hans">语言书 · A–Z 简洁阅读</span><span lang="fr" data-reader-fr-copy>' in (root/'legacy-vocabulary.html').read_text()
           assert 'boutis ↔ 被子' in cards
           assert '好表格' in cards
           assert '好行为' in cards
