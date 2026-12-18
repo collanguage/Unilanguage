@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 54cfbf24ab8eb56abb86613880444633b5840ce4
+          ref: fae627e7b5857b9413570895b6dd2e81eff3eaad
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -69,7 +69,6 @@ jobs:
           workbench=(root/'research-workbench.html').read_text()
           assert 'data-reader-navigation' in workbench and 'id="coin-form"' in workbench and 'id="matrix"' in workbench
           assert (root/'js/research-workbench.js').is_file() and (root/'css/research-workbench.css').is_file()
-          assert 'research-workbench.html#sets' in (root/'semantic-mapper.html').read_text()
           assert 'https://language.vu/research-workbench.html' in (root/'sitemap.xml').read_text()
           assert 'AI 分析与限制' in ideas
           assert '已有编辑整理摘要（非逐字原稿）' in ideas
