@@ -113,7 +113,7 @@ test('Language controls combine with text search and reset on both card and conc
   const root={querySelector:s=>s==='#legacy-query'?input:s==='[data-vocab-filter]'?field:s==='form'?form:s==='[data-legacy-empty]'?empty:link,
    querySelectorAll:s=>s==='[data-legacy-search]'?cards:s==='[data-legacy-group]'?[group]:s==='[data-formal-card-group]'&&formal?[formalGroup]:[]};
   vm.runInNewContext(fs.readFileSync('js/legacy-vocabulary.js','utf8'),{document:{querySelector:()=>root}});
-  for(const [value,shown] of [['en',[0,2]],['fr',[1,2]],['both',[2]],['other',[3]]]){
+  for(const [value,shown] of [['en',[0]],['fr',[1]],['both',[2]],['other',[3]],['all',[0,1,2,3]]]){
    radio.value=value;handlers.change();
    assert.deepEqual(cards.flatMap((c,i)=>c.hidden?[]:[i]),shown);
   }
