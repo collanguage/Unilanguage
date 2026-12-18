@@ -20,14 +20,18 @@ test('archive samples retain authorship, source identity and separate research l
 test('built reader contains compact groups, native disclosures, localized scope and protected originals', async () => {
   const { integrateSiteInterface } = await import('../scripts/integrate-site-interface.mjs');
   const output = integrateSiteInterface('legacy-vocabulary.html', fs.readFileSync('legacy-vocabulary.html', 'utf8'));
-  assert.equal((output.match(/<li data-legacy-search=/g) || []).length, 2573);
-  assert.match(output, /2,428/);
+  const archive = integrateSiteInterface('legacy-vocabulary-index.html', fs.readFileSync('legacy-vocabulary-index.html', 'utf8'));
+  assert.equal((archive.match(/<li data-legacy-search=/g) || []).length, 2573);
+  assert.match(archive, /2,428/);
+  assert.match(archive, /non vérifiées/);
+  assert.equal((output.match(/data-legacy-search=/g) || []).length, 3175);
+  assert.equal((output.match(/class="legacy-source"/g) || []).length, 3659);
   assert.match(output, /142/);
   assert.ok(!output.includes("12 条旧稿"));
   assert.match(output, /href="#legacy-S"/);
   assert.match(output, /id="legacy-S" tabindex="-1"/);
   assert.match(output, /未经验证/);
-  assert.match(output, /non vérifiées/);
+  assert.match(output, /non vérifiée/);
   assert.match(output, /data-reader-original-copy/);
   assert.match(output, /legacy-notes-s-/);
   assert.ok(!output.includes('<!-- legacy vocabulary -->'));
