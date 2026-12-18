@@ -272,7 +272,8 @@ test("author ownership, automatic dictionary index, and discussion are independe
     '<span class="reader-separator"> · </span><span lang="en">Jinkai Liu</span></span>';
   assert.equal(collection.split(name).length - 1, authorVocabulary(entries).length + 1);
   assert.ok(authorVocabulary(entries).every(entry => entry.author === "Jinkai Liu"));
-  assert.doesNotMatch(collection, /刘金凯|刘金凱|劉金凯/);
+  assert.match(collection, /刘金凯思想与研究/);
+  assert.doesNotMatch(collection.replaceAll("刘金凯思想与研究", ""), /刘金凯|刘金凱|劉金凯/);
   for (const slug of ["new", "horizon", "abhor", "horse"]) {
     assert.ok(collection.includes('href="words/' + slug + '.html"'));
     assert.ok(!home.includes('href="words/' + slug + '.html"'));
@@ -724,7 +725,8 @@ test("Space Language unifies reader navigation and retains the individual sectio
     assert.equal((nav.match(/href="(?:\.\.\/)?space-language\.html"/g) || []).length, 1);
     const destinations = [...nav.matchAll(/href="(?:\.\.\/)?([^"]+)"/g)].map(match => match[1]);
     assert.deepEqual(destinations.slice(-2), ["app/", "collanguage.html"]);
-    assert.equal(destinations.length, 8);
+    assert.equal(destinations.length, 9);
+    assert.equal(destinations.filter(link => link === "author-ideas.html").length, 1);
     assert.equal(destinations.filter(link => link === "dictionary.html").length, 1);
     assert.doesNotMatch(nav, /art-associations|inspiration/);
     const participation = page(route).match(/<div class="reader-participation-links">([\s\S]*?)<div class="reader-navigation-preferences">/)[1];
@@ -741,4 +743,20 @@ test("Space Language unifies reader navigation and retains the individual sectio
   assert.deepEqual([...contents.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]),
     ["#initiative", "#symbol-lab", "#community", "space-discussion.html", "#heritage"]);
   assert.match(page("space-discussion.html"), /目前尚未收录社区词汇建议/);
+});
+
+
+test("Author ideas preserve source labels, separate AI analysis and expose every research topic", async () => {
+ const { integrateSiteInterface } = await import("../scripts/integrate-site-interface.mjs");
+ const source = readFileSync(join(__dirname, "../author-ideas.html"), "utf8");
+ const result = integrateSiteInterface("author-ideas.html", source);
+ assert.equal((result.match(/data-idea-card/g)||[]).length, 12);
+ assert.equal((result.match(/data-reader-original-copy/g)||[]).length, 39);
+ assert.match(result, /已有编辑整理摘要（非逐字原稿）/);
+ assert.match(result, /AI 分析与限制/);
+ assert.match(result, /href="author-ideas.html" aria-current="page"/);
+ for (const v of [1,2,3,4]) assert.match(result, new RegExp("href=\"legacy-language-book-"+v+"\\.html"));
+ for (const [,id] of source.matchAll(/href="#([a-z-]+)"/g)) assert.ok(source.includes('id="'+id+'"'));
+ assert.match(source, /perform表演，好表格/);
+ assert.match(source, /demcrat，半治/);
 });

@@ -52,6 +52,7 @@ const destinations = [
   ["semantic-mapper.html", "Semantic Mapper", "语义映射器"],
   ["book.html#learning-title", "Learning", "学习导览"],
   ["space-language.html", "Space Language", "航天语言"],
+  ["author-ideas.html", "Jinkai Liu’s Ideas & Research", "刘金凯思想与研究", "Idées et recherche de Jinkai Liu"],
   ["app/", "App", "应用"],
   ["collanguage.html", "Jinkai Liu’s Vocabulary", "劉金凱词汇"],
 ];
@@ -610,7 +611,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const searchFallback = name === "search.html" ?
     '<noscript><p>' + bilingual("Search requires JavaScript. You can still browse the site’s pages.", "搜索需要 JavaScript。你仍可浏览站内页面。") +
     ' <a href="book.html#learning-title">' + bilingual("Learning guide", "学习导览") + '</a></p></noscript>' : "";
-  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "legacy-language-book.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html"].includes(name) || collectionTitle || edition || word ? "" :
+  const notes = name.startsWith("legacy-article-") || name === "legacy-library.html" || name.startsWith("legacy-notes-") || ["legacy-vocabulary-index.html", "legacy-vocabulary.html", "legacy-language-book.html", "space-language.html", "art-associations.html", "yi-preparation.html", "yunnan-yi.html", "author-ideas.html"].includes(name) || collectionTitle || edition || word ? "" :
     name === "recommend-art.html" ? "" :
     name === "book.html" ? '<p class="reader-original">' + bilingual(...bookScope) + '</p>' :
     overview + (["index.html", "search.html"].includes(name) ? searchFallback : originalMaterial(html));
