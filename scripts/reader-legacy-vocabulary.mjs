@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 
+const researchDrafts = JSON.parse(readFileSync(new URL('../data/legacy-research.v1.json', import.meta.url), 'utf8')).entries;
 export const legacyVocabulary = JSON.parse(readFileSync(new URL("../data/legacy-vocabulary.v1.json", import.meta.url), "utf8"));
 
 export function renderLegacyVocabulary(text, escape, entries = legacyVocabulary.entries, archivePage = false) {
@@ -26,6 +27,7 @@ export function renderLegacyVocabulary(text, escape, entries = legacyVocabulary.
         return (/^[A-Z]$/.test(first || '') ? first : '#') === letter;
       }).map(e => {
         const id = 'legacy-entry-' + e.id;
+        const draft = researchDrafts.find(r => r.legacy_id === e.id);
         return '<article class="legacy-card" id="' + id + '" data-legacy-search="' + escape([e.word, e.original_title, e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()) + '">' +
           '<h3 lang="' + (e.word === 'soleil' ? 'fr' : 'en') + '">' + escape(e.word === 'aegean sea' ? 'Aegean Sea' : e.word) + '</h3>' +
           '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>' + escape(e.original_title) + '</p>' +
@@ -45,6 +47,7 @@ export function renderLegacyVocabulary(text, escape, entries = legacyVocabulary.
           (e.art_links.length ? p("The linked version and availability have not been reverified. Art associations do not establish linguistic relationships.", "链接版本及可访问性尚未重新核验。艺术联想不构成语言关系的证据。", "La version et la disponibilité du lien restent à vérifier. Une association artistique n’établit pas de parenté linguistique.") : '') + '</details>' +
           '<details><summary>' + copy("Research evidence and limits", "研究证据与边界", "Preuves et limites de recherche") + '</summary>' +
           p("The original association is retained as an author note. Its pronunciation, definitions and historical claims have not been independently checked in this sample. Similar sounds alone do not demonstrate common origin.", "这里保留的是作者旧稿联想，本样稿尚未独立核实其中的读音、释义及历史断言。声音相似本身不能证明同源。", "L’association originale est une note de l’auteur. Prononciation, définitions et affirmations historiques n’ont pas été vérifiées indépendamment ici. Une ressemblance sonore ne prouve pas une origine commune.") +
+          (draft ? '<p><a href="book.html#legacy-research-' + escape(draft.word) + '">' + copy('Read the Language Book research draft', '阅读语言书研究草稿', 'Lire le projet de recherche du Livre des langues') + '</a></p>' : '') +
           (e.research_page ? '<p><a href="' + escape(e.research_page) + '">' + copy("Open the separate Language Book entry and its evidence", "另看语言书词条及其证据", "Voir l’entrée distincte du Livre des langues et ses sources") + '</a></p>' : p("No separate research entry is linked in this sample.", "本样稿未链接独立研究词条。", "Aucune entrée de recherche distincte n’est liée ici.")) + '</details></article>';
       }).join('') + '</section>').join('') + '</div></article>';
 }

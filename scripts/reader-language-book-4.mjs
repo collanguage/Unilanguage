@@ -1,4 +1,6 @@
 import {readFileSync} from 'node:fs';
+import {findLegacyResearchOverlap} from './legacy-research-overlap.mjs';
+const archivedDrafts=JSON.parse(readFileSync(new URL('../data/legacy-research.v1.json',import.meta.url),'utf8')).entries;
 
 // This supplementary source is deliberately independent of the frozen Language Book,
 // production candidate, experiment, and old-site archive datasets.
@@ -61,13 +63,14 @@ export function renderLanguageBook4(name) {
   const card = r => {
     const target = other + '#' + r.id;
     const match = search([r.head,r.related,r.en,r.zh,r.note,r.analysisEn,r.analysisZh].join(' ') + ' ' + plain(r.head) + ' ' + plain(r.related));
+    const archiveLinks=archivedDrafts.filter(e=>findLegacyResearchOverlap(e.word,[r]).length).map(e=>'<p>'+link('book.html#legacy-research-'+e.word,'Related archived original research: '+e.word,'相关旧站原文研究：'+e.word)+' · '+copy('Same association, not independent evidence','同一关联，不作独立证据')+'</p>').join('');
     const identity = '<h3 id="'+r.id+'" tabindex="-1">'+esc(r.head)+'</h3><p class="legacy-credit">'+esc(sourceName)+' · '+copy('Unreviewed research note','未审核研究笔记','Note non vérifiée')+'</p>';
     const titleLine = '<p>'+copy(r.en,r.zh)+'</p>';
     const related = '<p class="small">'+copy('Recorded related forms / search aliases','关联词形 / 检索别名','Formes associées')+'：<span data-reader-original-copy>'+esc(r.related)+'</span></p>';
     const note = '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>'+esc(r.note)+'</p>';
     const evid = r.refs.length ? '<p>'+copy('Specific French lexical point checked (2026-12-16)','特定法语词义/词源已核查（2026-12-16）')+' · '+r.refs.map(key=>'<a href="'+esc(sources[key][1])+'">'+esc(sources[key][0])+'</a>').join(' · ')+'</p>' : '<p class="small">'+copy('Dictionary/etymology review pending','辞书/词源待核','Sources à vérifier')+'</p>';
     const existing = r.existing ? '<p>'+link('words/'+r.existing+'.html','Related existing Language Book entry (separate evidence)','相关既有语言书词条（证据独立）','Entrée existante distincte')+'</p>' : '';
-    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+
+    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+archiveLinks+
       (legacy ? note+related+'<p>'+link(target,'Read separate analysis','查看独立语言书分析','Voir l’analyse')+'</p>' :
       '<p class="boundary">'+copy(...category[r.track])+' · '+copy('Candidate / draft; historical relation not claimed','候选/初稿；不主张历史同源')+'</p>'+related+
        '<h4>'+copy('Mapping justification / limitation','映射依据与限制','Justification et limites')+'</h4>'+p(r.analysisEn,r.analysisZh)+evid+

@@ -3,6 +3,7 @@ import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
 import { renderArchiveIndex, renderArchivePage, localizeLegacySourceLinks, legacyCitationDestinations } from "./reader-legacy-archive.mjs";
 import { renderYunnanYi, yunnanYiTitle } from "./reader-yunnan-yi.mjs";
 import { renderBookCommunity } from "./reader-book-community.mjs";
+import { renderLegacyResearch } from "./reader-legacy-research.mjs";
 import { renderYiPreparation, yiPreparationTitle } from "./reader-yi-preparation.mjs";
 import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associations.mjs";
 import { inspirationCategoryLink, inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
@@ -719,8 +720,10 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const communityLink = category => inspirationCategoryLink(category,
     (en, zh, fr) => bilingual(en, zh, escapeHtml, fr));
   if (name === "book.html") {
+    output = output.replace(/<\/h1>/i, end => end + '<p><a href="#legacy-research">' + bilingual('Research on migrated vocabulary', '旧稿词汇研究', escapeHtml, 'Recherche sur le vocabulaire migré') + '</a></p>');
     output = output.replace("</head>", '<script defer src="js/book-community.js"></script>\n</head>')
       .replace('<section class="panel book-section" aria-labelledby="learning-title">', learning =>
+        renderLegacyResearch((en,zh,fr) => bilingual(en,zh,escapeHtml,fr), escapeHtml) +
         renderBookCommunity((en,zh,fr) => bilingual(en,zh,escapeHtml,fr)) + learning);
   }
   if (["book.html", "art-associations.html"].includes(name)) {
