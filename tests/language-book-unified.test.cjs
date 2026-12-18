@@ -124,3 +124,20 @@ test('Language controls combine with text search and reset on both card and conc
   assert.ok(cards.every(c=>!c.hidden)&&!group.hidden&&!link.hidden&&empty.hidden);
  }
 });
+
+
+test('Reader localization marks French alternatives and preserves original headwords and author cues',async()=>{
+ const {renderUnifiedLanguageBook,renderVocabularyCardCatalog}=await import('../scripts/reader-language-book-unified.mjs');
+ const {renderLanguageBook3Vocabulary}=await import('../scripts/reader-language-book-3-vocabulary.mjs');
+ for(const page of [renderUnifiedLanguageBook(),renderVocabularyCardCatalog(),renderLanguageBook3Vocabulary()]){
+   assert.ok(page.includes('data-reader-has-fr'));
+   assert.ok(page.includes('<span lang="fr" data-reader-fr-copy>'));
+   assert.ok(!page.includes('<span lang="fr">'));
+   assert.ok(page.includes('data-reader-original-copy'));
+ }
+ const page=renderUnifiedLanguageBook();
+ assert.ok(page.includes('<span lang="zh-Hans">语言书 · A–Z 简洁阅读</span><span lang="fr" data-reader-fr-copy>'));
+ const cards=renderVocabularyCardCatalog();
+ assert.ok(cards.includes('boutis ↔ 被子'));
+ assert.ok(cards.includes('好表格'));
+});
