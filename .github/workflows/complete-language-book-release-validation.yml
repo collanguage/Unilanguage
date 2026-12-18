@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 4692c6e76e948c130227a67770ff40a8aac6ac25
+          ref: 6280c879375d9beeacf31e07959fece4e8a5fa7f
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -29,6 +29,11 @@ jobs:
               html=(root/name).read_text()
               assert html.count('data-legacy-search=') == 3175
               assert html.count('class="legacy-source"') == 3659
+              assert html.count('class="author-mapping"') == 3659
+              assert 'boutis ↔ 被子' in html
+              assert '好表格' in html
+              assert '好行为' in html
+              assert '壮光' in html
               assert html.count('id="legacy-query"') == 1
               assert 'legacy-vocabulary-index.html' in html
           assert (root/'legacy-vocabulary-index.html').read_text().count('<li data-legacy-search=') == 2573
