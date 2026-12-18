@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 6ffe5f516c01f8772f57c61af7773d6810619c3a
+          ref: 54cfbf24ab8eb56abb86613880444633b5840ce4
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -63,7 +63,14 @@ jobs:
                   assert '不主张历史同源' in analysis
           ideas=(root/'author-ideas.html').read_text()
           assert ideas.count('data-idea-card') == 12
-          assert ideas.count('data-reader-original-copy') == 39
+          assert ideas.count('data-reader-original-copy') == 59
+          assert ideas.count('data-research-supplement') == 20
+          assert 'research-workbench.html#sets' in ideas and 'research-workbench.html#coinage' in ideas
+          workbench=(root/'research-workbench.html').read_text()
+          assert 'data-reader-navigation' in workbench and 'id="coin-form"' in workbench and 'id="matrix"' in workbench
+          assert (root/'js/research-workbench.js').is_file() and (root/'css/research-workbench.css').is_file()
+          assert 'research-workbench.html#sets' in (root/'semantic-mapper.html').read_text()
+          assert 'https://language.vu/research-workbench.html' in (root/'sitemap.xml').read_text()
           assert 'AI 分析与限制' in ideas
           assert '已有编辑整理摘要（非逐字原稿）' in ideas
           assert 'href="author-ideas.html" aria-current="page"' in ideas
@@ -72,7 +79,7 @@ jobs:
           for name in ['index.html','book.html','collanguage.html']:
               assert 'href="author-ideas.html"' in (root/name).read_text()
           assert 'https://language.vu/author-ideas.html' in (root/'sitemap.xml').read_text()
-          print('Research index: 12 topics, 39 source records; author/AI separation verified.')
+          print('Research index: 12 topics, 59 source records and two local research tools; author/AI separation verified.')
           print('Complete reader: 3177 headword groups; 3664 source records; all archive and volume destinations retained.')
           PY
           git rev-parse HEAD
