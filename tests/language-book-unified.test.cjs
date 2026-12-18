@@ -97,3 +97,30 @@ test('Every unified headword has an independent archive card and the same langua
  assert.ok(cards.includes('好表格')||concise.includes('好表格'));
  assert.ok(concise.includes('data-vocab-filter'));
 });
+
+test('Language controls combine with text search and reset on both card and concise modes',()=>{
+ const vm=require('node:vm');
+ for(const formal of [false,true]){
+  const handlers={};
+  const cards=[['en','sky'],['fr','avenir'],['en fr','but'],['other','naacal']].map(([lang,search])=>({dataset:{vocabLanguages:lang,legacySearch:search},hidden:false}));
+  const group={dataset:{legacyGroup:'A'},querySelectorAll:()=>cards,hidden:false};
+  const link={hidden:false}, empty={hidden:true};
+  const formalGroup={querySelectorAll:()=>cards,querySelector:()=>null,hidden:false};
+  const input={value:'',addEventListener:(event,cb)=>handlers[event]=cb,focus(){}};
+  const radio={value:'all',checked:true};
+  const field={querySelector:()=>radio,addEventListener:(event,cb)=>handlers[event]=cb};
+  const form={addEventListener:(event,cb)=>handlers[event]=cb};
+  const root={querySelector:s=>s==='#legacy-query'?input:s==='[data-vocab-filter]'?field:s==='form'?form:s==='[data-legacy-empty]'?empty:link,
+   querySelectorAll:s=>s==='[data-legacy-search]'?cards:s==='[data-legacy-group]'?[group]:s==='[data-formal-card-group]'&&formal?[formalGroup]:[]};
+  vm.runInNewContext(fs.readFileSync('js/legacy-vocabulary.js','utf8'),{document:{querySelector:()=>root}});
+  for(const [value,shown] of [['en',[0,2]],['fr',[1,2]],['both',[2]],['other',[3]]]){
+   radio.value=value;handlers.change();
+   assert.deepEqual(cards.flatMap((c,i)=>c.hidden?[]:[i]),shown);
+  }
+  radio.value='fr';input.value='sky';handlers.input();
+  assert.ok(group.hidden&&link.hidden&&!empty.hidden);
+  if(formal)assert.ok(formalGroup.hidden);
+  radio.value='all';handlers.reset();
+  assert.ok(cards.every(c=>!c.hidden)&&!group.hidden&&!link.hidden&&empty.hidden);
+ }
+});
