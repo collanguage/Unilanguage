@@ -1052,3 +1052,8 @@ main[data-reader-layout] pre {
 .legacy-article-body {white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.9; margin-block:2rem;}
 .legacy-checksum {display:block; overflow-wrap:anywhere;}
 .legacy-original-text {white-space:pre-wrap;}
+
+/* Author-authored lexical proposals, distinct from standard glosses. */
+.author-mapping { margin-block: .65rem; padding: .65rem .9rem; border-inline-start: 3px solid var(--reader-accent, #ffc578); background: var(--reader-panel, rgba(255,255,255,.045)); }
+.author-mapping h4 { margin: 0 0 .4rem; font-size: 1rem; }
+.author-mapping p { margin-block: .35rem; }

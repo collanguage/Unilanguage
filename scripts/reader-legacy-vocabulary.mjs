@@ -1,3 +1,4 @@
+import {renderArchiveMapping} from './reader-author-mapping.mjs';
 import { readFileSync } from "node:fs";
 
 export const legacyVocabulary = JSON.parse(readFileSync(new URL("../data/legacy-vocabulary.v1.json", import.meta.url), "utf8"));
@@ -28,7 +29,7 @@ export function renderLegacyVocabulary(text, escape, entries = legacyVocabulary.
         const id = 'legacy-entry-' + e.id;
         return '<article class="legacy-card" id="' + id + '" data-legacy-search="' + escape([e.word, e.original_title, e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()) + '">' +
           '<h3 lang="' + (e.word === 'soleil' ? 'fr' : 'en') + '">' + escape(e.word === 'aegean sea' ? 'Aegean Sea' : e.word) + '</h3>' +
-          '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>' + escape(e.original_title) + '</p>' +
+          (archivePage ? renderArchiveMapping(e) : '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>' + escape(e.original_title) + '</p>') +
           '<p class="legacy-credit"><span lang="zh-Hant" data-reader-original-copy>劉金凱</span> · ' + (e.decision === 'quotation-held' ? copy("Old-site collected material · external reprint · unverified", "旧站收录 · 外部转载 · 未经验证", "Document recueilli sur l’ancien site · reprise externe · non vérifié") : label) + '</p>' +
           '<details><summary>' + copy("Original author note", "展开旧稿原文", "Note originale de l’auteur") + '</summary>' +
           (e.original_text ?

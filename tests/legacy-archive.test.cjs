@@ -45,6 +45,8 @@ test('sample cards no longer depend on a live old-site original link',async()=>{
   assert.ok(!html.includes('查看旧站原页'));
   assert.ok(!/href="https?:\/\/languagesbook.com/.test(html));
   assert.match(html,/legacy-library.html/);
-  assert.equal((html.match(/<li data-legacy-search=/g)||[]).length,2573);
+  assert.equal((html.match(/class="legacy-source"/g)||[]).length,3664);
+  assert.equal((html.match(/data-legacy-search=/g)||[]).length,3177);
+  assert.match(html,/legacy-vocabulary-index.html/);
   assert.match(fs.readFileSync('scripts/publication-build.mjs','utf8'),/for\(const page of archivePages\)/);
 });

@@ -1,3 +1,4 @@
+import {renderBookMapping,bookMappingText} from './reader-author-mapping.mjs';
 import {readFileSync} from 'node:fs';
 
 // This supplementary source is deliberately independent of the frozen Language Book,
@@ -60,18 +61,18 @@ export function renderLanguageBook4(name) {
     copy('Language Book 4 · Research analysis','语言书4 · 词汇与语义研究分析','Livre des langues 4 · Analyse des recherches');
   const card = r => {
     const target = other + '#' + r.id;
-    const match = search([r.head,r.related,r.en,r.zh,r.note,r.analysisEn,r.analysisZh].join(' ') + ' ' + plain(r.head) + ' ' + plain(r.related));
+    const match = search([r.head,r.related,r.en,r.zh,r.note,r.analysisEn,r.analysisZh,bookMappingText(4,r)].join(' ') + ' ' + plain(r.head) + ' ' + plain(r.related));
     const identity = '<h3 id="'+r.id+'" tabindex="-1">'+esc(r.head)+'</h3><p class="legacy-credit">'+esc(sourceName)+' · '+copy('Unreviewed research note','未审核研究笔记','Note non vérifiée')+'</p>';
     const titleLine = '<p>'+copy(r.en,r.zh)+'</p>';
     const related = '<p class="small">'+copy('Recorded related forms / search aliases','关联词形 / 检索别名','Formes associées')+'：<span data-reader-original-copy>'+esc(r.related)+'</span></p>';
-    const note = '<p class="legacy-short" lang="zh-Hans" data-reader-original-copy>'+esc(r.note)+'</p>';
+    const note = renderBookMapping(4,r);
     const evid = r.refs.length ? '<p>'+copy('Specific French lexical point checked (2026-12-16)','特定法语词义/词源已核查（2026-12-16）')+' · '+r.refs.map(key=>'<a href="'+esc(sources[key][1])+'">'+esc(sources[key][0])+'</a>').join(' · ')+'</p>' : '<p class="small">'+copy('Dictionary/etymology review pending','辞书/词源待核','Sources à vérifier')+'</p>';
     const existing = r.existing ? '<p>'+link('words/'+r.existing+'.html','Related existing Language Book entry (separate evidence)','相关既有语言书词条（证据独立）','Entrée existante distincte')+'</p>' : '';
-    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+
-      (legacy ? note+related+'<p>'+link(target,'Read separate analysis','查看独立语言书分析','Voir l’analyse')+'</p>' :
+    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+note+
+      (legacy ? related+'<p>'+link(target,'Read separate analysis','查看独立语言书分析','Voir l’analyse')+'</p>' :
       '<p class="boundary">'+copy(...category[r.track])+' · '+copy('Candidate / draft; historical relation not claimed','候选/初稿；不主张历史同源')+'</p>'+related+
        '<h4>'+copy('Mapping justification / limitation','映射依据与限制','Justification et limites')+'</h4>'+p(r.analysisEn,r.analysisZh)+evid+
-       '<details><summary>'+copy('Author’s condensed note (original language)','刘金凯原稿整理摘要（原语种）','Note condensée de l’auteur')+'</summary>'+note+'</details><p>'+link(target,'Back to concise reading','返回对应简洁阅读','Retour à la lecture concise')+'</p>'+existing)+'</article>';
+       '<p>'+link(target,'Back to concise reading','返回对应简洁阅读','Retour à la lecture concise')+'</p>'+existing)+'</article>';
   };
   return '<article class="legacy-vocabulary" data-legacy-vocabulary><header><p>'+link('legacy-vocabulary.html','Jinkai Liu’s vocabulary archive','刘金凯旧版简洁阅读','Archives de Jinkai Liu')+' · '+link('book.html','Language Book Explorer','语言书浏览器','Explorateur')+'</p><h1>'+title+'</h1><p>'+esc(sourceName)+' · '+copy(rows.length+' indexed research groups',rows.length+' 组研究记录')+'</p>'+
     p(...sourceBoundary)+p(...evidenceBoundary)+'<p>'+link(other,legacy?'Open the separate research analysis':'Open the concise author reading',legacy?'打开独立语言书分析':'打开刘金凯简洁阅读')+'</p>'+

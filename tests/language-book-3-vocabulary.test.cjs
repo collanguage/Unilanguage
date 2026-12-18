@@ -1,9 +1,9 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-test('Book 3 vocabulary only: distinct headwords, trilingual search, no research content',async()=>{
+test('Book 3 keeps conventional glosses and separately displays recovered lexical proposals',async()=>{
     const {languageBook3Vocabulary:rows,integrateLanguageBook3Vocabulary:integrate}=await import('../scripts/reader-language-book-3-vocabulary.mjs');
-    assert.equal(rows.length,353);
+    assert.equal(rows.length,358);
     assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
     const file='legacy-language-book-3.html';
     const content=integrate(file,fs.readFileSync(file,'utf8'));
@@ -14,7 +14,8 @@ test('Book 3 vocabulary only: distinct headwords, trilingual search, no research
         const [a,b]=pair.map(word=>rows.find(r=>r.head===word));
         assert.ok(a && b); assert.notEqual(a.id,b.id); assert.notEqual(a.zh,b.zh);
     }
-    for(const word of ['好表格','好行为','壮光','语言书3分析','language-book-3-analysis.html','Mapping Justification','creative-rendering-roadmap'])
+    for(const word of ['好表格','好行为','壮光','作者汉语对应原稿待恢复。']) assert.ok(content.includes(word),word);
+    for(const word of ['语言书3分析','language-book-3-analysis.html','Mapping Justification','creative-rendering-roadmap'])
         assert.ok(!content.includes(word),word);
     assert.ok(content.includes('独立辞书核验待完成'));
     assert.ok(content.includes('search') && content.includes('data-legacy-empty'));
