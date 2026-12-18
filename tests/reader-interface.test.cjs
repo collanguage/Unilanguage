@@ -751,7 +751,10 @@ test("Author ideas preserve source labels, separate AI analysis and expose every
  const source = readFileSync(join(__dirname, "../author-ideas.html"), "utf8");
  const result = integrateSiteInterface("author-ideas.html", source);
  assert.equal((result.match(/data-idea-card/g)||[]).length, 12);
- assert.equal((result.match(/data-reader-original-copy/g)||[]).length, 39);
+ assert.equal((result.match(/data-reader-original-copy/g)||[]).length, 59);
+ assert.equal((result.match(/data-research-supplement/g)||[]).length, 20);
+ assert.match(result, /research-workbench\.html#sets/);
+ assert.match(result, /research-workbench\.html#coinage/);
  assert.match(result, /已有编辑整理摘要（非逐字原稿）/);
  assert.match(result, /AI 分析与限制/);
  assert.match(result, /href="author-ideas.html" aria-current="page"/);
