@@ -1,0 +1,43 @@
+name: Complete Language Book release validation
+on:
+  push:
+    branches: [codex/complete-language-book-validation-57]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ba6aaae969c53238d5d608422fa590af3208eb89
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: npm test
+      - run: npm run build
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          root=Path('dist')
+          for name in ['legacy-language-book.html','legacy-vocabulary.html']:
+              html=(root/name).read_text()
+              assert html.count('data-legacy-search=') == 3175
+              assert html.count('class="legacy-source"') == 3659
+              assert html.count('id="legacy-query"') == 1
+              assert 'legacy-vocabulary-index.html' in html
+          assert (root/'legacy-vocabulary-index.html').read_text().count('<li data-legacy-search=') == 2573
+          for vol,n in [(1,241),(2,143),(3,353),(4,349)]:
+              assert (root/f'legacy-language-book-{vol}.html').read_text().count('data-legacy-search=') == n
+              if vol!=3:
+                  analysis=(root/f'language-book-{vol}-analysis.html').read_text()
+                  assert analysis.count('data-legacy-search=') == n
+                  assert '不主张历史同源' in analysis
+          print('Complete reader: 3175 headword groups; 3659 source records; all archive and volume destinations retained.')
+          PY
+          git rev-parse HEAD
