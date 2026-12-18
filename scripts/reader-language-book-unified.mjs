@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {renderArchiveMapping,archiveLexicalCues,book3GroupsFor} from './reader-author-mapping.mjs';
+import {renderArchiveMapping,archiveLexicalCues,book3GroupsFor,book1Original,recoveredBook3} from './reader-author-mapping.mjs';
 import {languageBook1Notes,renderLanguageBook1} from './reader-language-book-1.mjs';
 import {languageBook2Notes,renderLanguageBook2} from './reader-language-book-2.mjs';
 import {languageBook3Vocabulary,renderLanguageBook3Vocabulary} from './reader-language-book-3-vocabulary.mjs';
@@ -37,7 +37,7 @@ export const unifiedRows=volumes.flatMap(([volume,rows,html])=>{
   const source=link('legacy-language-book-'+volume+'.html#'+row.id,'Source: Language Book '+volume,'来源：语言书'+volume,'Source : volume '+volume);
   const analysis=volume===3?'':'<details><summary>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</summary><p lang="en" data-reader-copy>'+esc(row.analysisEn)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(row.analysisZh)+'</p></details>';
   const status=volume===3?' · '+copy('Dictionary review pending','辞书核验待完成','Vérification lexicographique à faire'):'';
-  return {volume,id:row.id,head:row.head,letter,summary:[row.en,row.zh].filter(Boolean).join(' · '),proposal:volume===3?book3GroupsFor(row.head).map(g=>g.proposal).join('；'):row.related||row.note||'',card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
+  return {volume,id:row.id,head:row.head,letter,summary:[row.en,row.zh].filter(Boolean).join(' · '),proposal:volume===3?[...book3GroupsFor(row.head).map(g=>g.proposal),recoveredBook3[row.head]?.proposal].filter(Boolean).join('；'):[volume===1?book1Original[row.head]:row.note,volume===2&&row.head==='aboutissement'?'boutis ↔ 被子':'',row.related].filter(Boolean).join('；'),card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
  });
 }).sort((a,b)=>plain(a.head).localeCompare(plain(b.head),'en')||a.head.normalize('NFC').toLowerCase().localeCompare(b.head.normalize('NFC').toLowerCase(),'en')||a.volume-b.volume);
 if(new Set(unifiedRows.map(r=>r.id)).size!==unifiedRows.length) throw Error('Duplicate public source identity');
