@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 test('Book 3 keeps conventional glosses and separately displays recovered lexical proposals',async()=>{
     const {languageBook3Vocabulary:rows,integrateLanguageBook3Vocabulary:integrate}=await import('../scripts/reader-language-book-3-vocabulary.mjs');
-    assert.equal(rows.length,353);
+    assert.equal(rows.length,358);
     assert.equal(new Set(rows.map(r=>r.id)).size,rows.length);
     const file='legacy-language-book-3.html';
     const content=integrate(file,fs.readFileSync(file,'utf8'));
