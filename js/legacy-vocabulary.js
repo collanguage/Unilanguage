@@ -9,7 +9,7 @@
     cards.forEach(card => {
       const ls = (card.dataset.vocabLanguages || '').split(' ');
       const selected = language?.querySelector('input:checked')?.value || 'all';
-      const matches = selected === 'all' || (selected === 'both' ? ls.includes('en') && ls.includes('fr') : ls.includes(selected));
+      const matches = selected === 'all' || (selected === 'both' ? ls.includes('en') && ls.includes('fr') : ls.length === 1 && ls[0] === selected);
       card.hidden = !matches || !card.dataset.legacySearch.includes(query);
     });
     root.querySelectorAll('[data-formal-card-group]').forEach(group => {
