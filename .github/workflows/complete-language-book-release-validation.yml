@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 0af5908d42e0571bba9475b5df4f863bd8149e30
+          ref: 5b69b452026aff94112f0882516a2f4c125896cb
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -43,6 +43,9 @@ jobs:
           assert cards.count('data-vocabulary-card=') == 3177
           assert cards.count('data-vocab-languages=') == 3219
           assert 'data-vocab-filter' in cards
+          assert 'boutis ↔ 被子' in cards
+          assert '好表格' in cards
+          assert '好行为' in cards
           assert 'js/legacy-vocabulary.js' in cards
           for name in ['legacy-language-book.html','legacy-vocabulary.html']:
               html=(root/name).read_text()
