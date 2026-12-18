@@ -1,8 +1,8 @@
-import {renderBookMapping,bookMappingText} from './reader-author-mapping.mjs';
+import {renderBookMapping,bookMappingText,book3MappingStats,book3AuthorGroups} from './reader-author-mapping.mjs';
 import {readFileSync} from 'node:fs';
 
-// Public lexical subset only; no research notes, hypotheses, personal observations,
-// creative renderings, or unpublished research evidence are imported into this page.
+// Public lexical material and author-supplied lexical correspondence excerpts only.
+// Private reflections, long third-party quotations and unrelated research are not included.
 const page = 'legacy-language-book-3.html';
 const marker = '<!-- language book 3 vocabulary -->';
 const alpha = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -23,6 +23,8 @@ export const languageBook3Vocabulary = readFileSync(new URL('../data/language-bo
     }).sort((a,b)=>plain(a.head).localeCompare(plain(b.head),'en') || a.head.localeCompare(b.head,'fr'));
 if(new Set(languageBook3Vocabulary.map(r=>r.id)).size!==languageBook3Vocabulary.length)
     throw Error('Duplicate Book 3 vocabulary headword');
+const heads=new Set(languageBook3Vocabulary.map(r=>r.head));
+for(const g of book3AuthorGroups)for(const head of g.heads)if(!heads.has(head))throw Error('Unindexed Book 3 author group '+g.id+': '+head);
 
 export function renderLanguageBook3Vocabulary(){
     const rows=languageBook3Vocabulary;
@@ -35,8 +37,9 @@ export function renderLanguageBook3Vocabulary(){
     return '<article class="legacy-vocabulary" data-legacy-vocabulary><header><p><a href="legacy-vocabulary.html">'+copy('Concise reading','简洁阅读','Lecture concise')+'</a></p>'+
         '<h1>'+copy('Language Book 3 · Vocabulary','语言书3 · 词汇简洁阅读','Livre des langues 3 · Vocabulaire')+'</h1>'+
         '<p>Jinkai Liu · 刘金凯 · '+copy(rows.length+' vocabulary items',rows.length+' 条词汇',rows.length+' éléments de vocabulaire')+'</p>'+
+        '<p>'+copy(book3MappingStats.groups+' original lexical groups plus two earlier discussion proposals',book3MappingStats.groups+' 组原稿词汇片段，另保留此前讨论的两个提案',book3MappingStats.groups+' groupes lexicaux et deux propositions antérieures')+'</p>'+
         '<p>'+copy('English · French · Chinese','英语 · 法语 · 中文','Anglais · français · chinois')+'</p>'+
-        '<p class="boundary">'+copy('Edited conventional glosses for learning; independent dictionary review is pending. Only specifically recovered lexical proposals are shown separately; other original proposals await recovery.','学习用常规词义整理，独立辞书核验待完成。仅另列已恢复的作者词汇提案；其余原稿对应待恢复。','Sens usuels édités pour l’apprentissage ; vérification lexicographique indépendante à faire. Seules les propositions lexicales retrouvées sont affichées séparément.')+'</p></header>'+
+        '<p class="boundary">'+copy('Edited conventional glosses for learning; independent dictionary review is pending. Recovered author lexical notes appear separately from ordinary meanings; individual evidence review remains pending.','学习用常规词义整理，独立辞书核验待完成。恢复的作者词汇笔记与常规释义分列，逐条证据仍待核。','Sens usuels édités pour l’apprentissage ; vérification lexicographique indépendante à faire. Les notes lexicales retrouvées sont distinctes des sens usuels ; preuves à vérifier.')+'</p></header>'+
         '<form class="legacy-search" role="search"><label for="legacy-query">'+copy('Search English, French or Chinese','搜索英语、法语或中文','Rechercher en anglais, français ou chinois')+'</label><input type="search" id="legacy-query" autocomplete="off" aria-controls="legacy-groups"><button type="reset">'+copy('Clear','清除','Effacer')+'</button></form>'+
         '<p data-legacy-empty hidden role="status">'+copy('No matching vocabulary.','没有匹配的词汇。','Aucun résultat.')+'</p>'+
         '<nav class="legacy-alphabet" aria-label="A–Z">'+[...alpha].map(l=>letters.includes(l)?'<a data-legacy-letter="'+l+'" href="#legacy-'+l+'">'+l+'</a>':'<span aria-disabled="true">'+l+'</span>').join('')+'</nav>'+
