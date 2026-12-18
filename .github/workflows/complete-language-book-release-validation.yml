@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: e3052e641c1db616b752b34655930dcaf6f37e40
+          ref: 3211fde8a0af4d82e5c265e6407221d0bc77485d
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -61,6 +61,18 @@ jobs:
                   analysis=(root/f'language-book-{vol}-analysis.html').read_text()
                   assert analysis.count('data-legacy-search=') == n
                   assert '不主张历史同源' in analysis
+          ideas=(root/'author-ideas.html').read_text()
+          assert ideas.count('data-idea-card') == 12
+          assert ideas.count('data-reader-original-copy') == 39
+          assert 'AI 分析与限制' in ideas
+          assert '已有编辑整理摘要（非逐字原稿）' in ideas
+          assert 'href="author-ideas.html" aria-current="page"' in ideas
+          for v in (1,2,3,4):
+              assert f'href="legacy-language-book-{v}.html"' in ideas
+          for name in ['index.html','book.html','collanguage.html']:
+              assert 'href="author-ideas.html"' in (root/name).read_text()
+          assert 'https://language.vu/author-ideas.html' in (root/'sitemap.xml').read_text()
+          print('Research index: 12 topics, 39 source records; author/AI separation verified.')
           print('Complete reader: 3177 headword groups; 3664 source records; all archive and volume destinations retained.')
           PY
           git rev-parse HEAD
