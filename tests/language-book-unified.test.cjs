@@ -79,3 +79,21 @@ test('Author Chinese correspondence is separate, visible and traceable to the pu
  const basic=archiveRecords.find(e=>e.word==='basic'&&e.original_title.includes('卑'));
  assert.ok(renderArchiveMapping(basic).includes('卑'));
 });
+
+test('Every unified headword has an independent archive card and the same language label in both modes',async()=>{
+ const {mergedGroups,languageCounts,headwordLanguages,renderVocabularyCardCatalog,renderUnifiedLanguageBook}=await import('../scripts/reader-language-book-unified.mjs');
+ const cards=renderVocabularyCardCatalog(), concise=renderUnifiedLanguageBook();
+ assert.equal((cards.match(/data-vocabulary-card=/g)||[]).length,3177);
+ assert.equal((cards.match(/data-vocab-languages=/g)||[]).length,3177);
+ assert.equal((concise.match(/data-vocab-languages=/g)||[]).length,3177);
+ assert.equal(languageCounts.en+languageCounts.fr-languageCounts.both+languageCounts.other,3177);
+ for(const g of mergedGroups){
+   const anchor='legacy-language-book.html#word-'+Buffer.from(g.key).toString('hex');
+   assert.ok(cards.includes('href="'+anchor+'"'),g.key);
+ }
+ for(const [h,ls] of [['sky',['en']],['aboutissement',['fr']],['but',['en','fr']],['pour',['en','fr']],['marchand',['fr']]])assert.deepEqual(headwordLanguages(h),ls);
+ assert.ok(cards.includes('作者汉语对应与词群线索'));
+ assert.ok(cards.includes('壮光'));
+ assert.ok(cards.includes('好表格')||concise.includes('好表格'));
+ assert.ok(concise.includes('data-vocab-filter'));
+});
