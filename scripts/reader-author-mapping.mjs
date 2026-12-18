@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs';
 // A source-preserving layer, not an automatic declaration of cross-language equivalence.
 // Only existing public lexical records and specifically recovered author lexical proposals.
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -13,6 +14,23 @@ export const recoveredBook3=Object.freeze({
  perfect:{proposal:'perfect → 好行为',source:'Language Book 3 discussion / 语言书3讨论，2026-12-17',en:'A creative rendering; distinguish it from the conventional adjective “complete / flawless”. No historical relation is asserted.',zh:'创造性转写，须与“完美的／完善的”常规词义区分，不主张历史同源。'},
  spectacular:{proposal:'spectaculair → 壮光（原稿拼写；规范词形 spectacular / spectaculaire）',source:'Language Book 3 notes / 语言书3原稿检索，2026-12-17',en:'The proposal evokes visual brilliance. It is a creative association, not an established translation or etymology.',zh:'该提案联想到视觉光彩，是创造性联想，并非已确立翻译或词源。'}
 });
+// Source ordered groups preserve one excerpt and one bilingual editorial assessment per group.
+// Multiple indexed headwords may reference the same group; no source duplication in the data file.
+export const book3AuthorGroups=readFileSync(new URL('../data/language-book-3-author-mappings.tsv',import.meta.url),'utf8')
+ .split(/\r?\n/).filter(l=>l&&!l.startsWith('#')).map((line,i)=>{
+  const parts=line.split('|');
+  if(parts.length!==5||parts.some(x=>!x.trim()))throw Error('Invalid Book 3 author group '+(i+1));
+  const [headwords,proposal,source,en,zh]=parts;
+  return {id:'lb3-author-'+String(i+1).padStart(3,'0'),heads:headwords.split(';'),proposal,source,en,zh};
+ });
+const book3Index=new Map();
+for(const group of book3AuthorGroups)for(const head of group.heads){
+ if(!book3Index.has(head))book3Index.set(head,[]);
+ book3Index.get(head).push(group);
+}
+export function book3GroupsFor(head){return book3Index.get(head)||[];}
+const book3Discussion=head=>recoveredBook3[head]&&head!=='spectacular'?recoveredBook3[head]:null;
+export const book3MappingStats={groups:book3AuthorGroups.length,sourceHeads:book3Index.size,discussion:2};
 // Exact snippets from the supplied Book 1 conversation, supplementing the older related-form condensation.
 export const book1Original=Object.freeze({
  abandon:'abandon，放弃。甭beng。ban与甭同音。最好写成，abandon，放弃。甭beng。ban，禁止，与甭beng相同辅音。',
@@ -45,14 +63,18 @@ export const book1Original=Object.freeze({
  'station':'station，xiong，类似新西兰毛利人古代打仗，喊声，想象意思'
 });
 export function bookMappingText(volume,r){
- if(volume===3) return recoveredBook3[r.head]?.proposal||'';
+ if(volume===3) return [...book3GroupsFor(r.head).flatMap(g=>[g.proposal,g.source,g.en,g.zh]),book3Discussion(r.head)?.proposal||''].join(' ');
  return [volume===1?book1Original[r.head]:'',volume===1?r.related:r.note,r.related].filter(Boolean).join(' ');
 }
 export function renderBookMapping(volume,r){
  if(volume===3){
-  const item=recoveredBook3[r.head];
-  if(!item)return box('<p class="small">'+copy('Original author correspondence not yet recovered.','作者汉语对应原稿待恢复。','Correspondance originale à retrouver.')+'</p>','');
-  return box(original(item.proposal)+'<p class="small">'+esc(item.source)+'</p><h5>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</h5><p lang="en" data-reader-copy>'+esc(item.en)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(item.zh)+'</p>');
+  const groups=book3GroupsFor(r.head), discussion=book3Discussion(r.head);
+  if(!groups.length&&!discussion)return box('<p class="small">'+copy('Original author correspondence not yet recovered.','作者汉语对应原稿待恢复。','Correspondance originale à retrouver.')+'</p>','');
+  const items=groups.map(g=>'<div class="author-mapping-note" data-author-group="'+esc(g.id)+'"><p class="small">'+copy('Author correspondence / lexical cue (editorial index)','作者对应与词群线索（编辑索引）','Correspondance / indice lexical (index éditorial)')+'</p>'+original(g.proposal)+
+   '<p class="small">'+copy('Original excerpt · Book 3','原稿片段 · 语言书3','Extrait original · volume 3')+' · '+esc(g.id)+'</p>'+original(g.source)+
+   '<h5>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</h5><p lang="en" data-reader-copy>'+esc(g.en)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(g.zh)+'</p></div>');
+  if(discussion)items.push(original(discussion.proposal)+'<p class="small">'+esc(discussion.source)+'</p><h5>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</h5><p lang="en" data-reader-copy>'+esc(discussion.en)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(discussion.zh)+'</p>');
+  return box(items.join('<hr>'));
  }
  if(volume===1)return box((book1Original[r.head]?'<p class="small">'+copy('Recovered original excerpt','已恢复原文片段','Extrait original retrouvé')+'</p>'+original(book1Original[r.head]):'')+
   '<p class="small">'+copy('Related forms and Chinese associations transcribed in the existing record (condensed; not a verbatim note)','既有记录中的关联词群及汉语联想（整理摘要，非逐字原稿）','Formes et associations relevées (résumé non littéral)')+'</p>'+original(r.related));
