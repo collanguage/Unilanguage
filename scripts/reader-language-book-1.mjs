@@ -1,3 +1,4 @@
+import {renderBookMapping,bookMappingText} from './reader-author-mapping.mjs';
 import {readFileSync} from 'node:fs';
 const volume=JSON.parse(readFileSync(new URL('../data/language-book-1-notes.json',import.meta.url),'utf8'));
 export const languageBook1Notes=volume.rows;
@@ -28,11 +29,11 @@ export function renderLanguageBook1(name){
  const rows=languageBook1Notes;
  const letters=[...alpha].filter(l=>rows.some(r=>firstLetter(r.head)===l));
  const card=r=>{
-  const match=[r.head,r.related,r.en,r.zh,r.analysisEn,r.analysisZh].join(' ').normalize('NFKC').toLocaleLowerCase();
+  const match=[r.head,r.related,r.en,r.zh,r.analysisEn,r.analysisZh,bookMappingText(1,r)].join(' ').normalize('NFKC').toLocaleLowerCase();
   const overlap=r.archiveHead||r.volume4Head||r.volume2Head;
   return '<article class="legacy-card" data-legacy-search="'+esc(match)+'"><h3 id="'+esc(r.id)+'" tabindex="-1">'+esc(r.head)+'</h3>'+
    '<p class="legacy-credit">Jinkai Liu · 刘金凯 · '+copy('Language Book 1 · Unreviewed','语言书1 · 未审核')+'</p>'+
-   '<p>'+copy(r.en,r.zh)+'</p><p class="small">'+copy('Recorded related forms / spelling aliases','原稿关联词形 / 拼写别名')+'：<span data-reader-original-copy>'+esc(r.related)+'</span></p>'+
+   '<p>'+copy(r.en,r.zh)+'</p>'+renderBookMapping(1,r)+'<p class="small">'+copy('Recorded related forms / spelling aliases','原稿关联词形 / 拼写别名')+'：<span data-reader-original-copy>'+esc(r.related)+'</span></p>'+
    '<p class="boundary">'+copy(overlap?'Supplement to a previous headword; not a new unique word':'No exact prior headword match; not a formal entry',overlap?'既有词头的补充记录；不重复计为新词':'无既有完全匹配词头；并非正式词条')+'</p>'+
    (legacy?'': '<p>'+copy(...category[r.track])+' · '+copy('Candidate / historical relation not claimed','候选 / 不主张历史同源')+'</p>'+
     '<h4>'+copy('Mapping justification and limitation','映射依据与限制')+'</h4>'+p(r.analysisEn,r.analysisZh)+
