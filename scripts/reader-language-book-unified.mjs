@@ -1,4 +1,5 @@
-import {renderArchiveMapping} from './reader-author-mapping.mjs';
+import {readFileSync} from 'node:fs';
+import {renderArchiveMapping,archiveLexicalCues,book3GroupsFor} from './reader-author-mapping.mjs';
 import {languageBook1Notes,renderLanguageBook1} from './reader-language-book-1.mjs';
 import {languageBook2Notes,renderLanguageBook2} from './reader-language-book-2.mjs';
 import {languageBook3Vocabulary,renderLanguageBook3Vocabulary} from './reader-language-book-3-vocabulary.mjs';
@@ -36,7 +37,7 @@ export const unifiedRows=volumes.flatMap(([volume,rows,html])=>{
   const source=link('legacy-language-book-'+volume+'.html#'+row.id,'Source: Language Book '+volume,'来源：语言书'+volume,'Source : volume '+volume);
   const analysis=volume===3?'':'<details><summary>'+copy('Editorial analysis','编辑分析','Analyse éditoriale')+'</summary><p lang="en" data-reader-copy>'+esc(row.analysisEn)+'</p><p lang="zh-Hans" data-reader-copy>'+esc(row.analysisZh)+'</p></details>';
   const status=volume===3?' · '+copy('Dictionary review pending','辞书核验待完成','Vérification lexicographique à faire'):'';
-  return {volume,id:row.id,head:row.head,letter,card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
+  return {volume,id:row.id,head:row.head,letter,summary:[row.en,row.zh].filter(Boolean).join(' · '),proposal:volume===3?book3GroupsFor(row.head).map(g=>g.proposal).join('；'):row.related||row.note||'',card:original.replace('</article>',analysis+'<p class="small">'+source+status+'</p></article>')};
  });
 }).sort((a,b)=>plain(a.head).localeCompare(plain(b.head),'en')||a.head.normalize('NFC').toLowerCase().localeCompare(b.head.normalize('NFC').toLowerCase(),'en')||a.volume-b.volume);
 if(new Set(unifiedRows.map(r=>r.id)).size!==unifiedRows.length) throw Error('Duplicate public source identity');
@@ -55,7 +56,7 @@ export const historicalRows=archiveRecords.map(e=>{
   renderArchiveMapping(e)+
   '<p>'+link(target,'Read original note and research limits','查看原文及研究说明','Lire la note et ses limites')+
   (e.research_page?' · '+link(e.research_page,'Separate research entry and evidence','独立研究词条与证据','Entrée de recherche et preuves'):'')+'</p></div>';
- return {volume:0,id,head:e.word,letter:letterFor(e.word),search:esc([e.word,e.original_title,e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
+ return {volume:0,id,head:e.word,summary:e.original_title,proposal:archiveLexicalCues(e).join('；'),letter:letterFor(e.word),search:esc([e.word,e.original_title,e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
 });
 const sources=[...historicalRows,...unifiedRows.map(row=>{
  const match=row.card.match(/^<article class="legacy-card" data-legacy-search="([^"]*)"><h3 id="([^"]+)"[^>]*>[\s\S]*?<\/h3>([\s\S]*)<\/article>$/);
@@ -72,7 +73,34 @@ for(const source of sources){
 }
 export const mergedGroups=[...grouped.values()].sort((a,b)=>sortKey(a.key).localeCompare(sortKey(b.key),'en')||a.key.localeCompare(b.key,'en'));
 export const mergedStats={sources:sources.length,historical:historicalRows.length,supplement:unifiedRows.length,headwords:mergedGroups.length,repeated:mergedGroups.filter(g=>g.sources.length>1).length};
-const renderGroup=g=>'<article class="legacy-card" data-legacy-search="'+g.sources.map(r=>r.search).join(' ')+'"><h3 id="word-'+Buffer.from(g.key).toString('hex')+'" tabindex="-1">'+esc(g.head)+'</h3>'+
+// Editorial navigation taxonomy; it is not a review of historical relations.
+const languageIndex=JSON.parse(readFileSync(new URL('../data/language-book-headword-languages.json',import.meta.url),'utf8')).headwords;
+export const headwordLanguages=key=>Object.hasOwn(languageIndex,key)?languageIndex[key]:[];
+if(Object.keys(languageIndex).length!==mergedGroups.length||mergedGroups.some(g=>!Object.hasOwn(languageIndex,g.key)||!Array.isArray(languageIndex[g.key])||languageIndex[g.key].some(l=>!['en','fr'].includes(l))))throw Error('Language navigation index incomplete');
+export const languageCounts={en:0,fr:0,both:0,other:0};
+for(const g of mergedGroups){
+ const ls=headwordLanguages(g.key);
+ for(const l of ls)languageCounts[l]++;
+ if(ls.length===2)languageCounts.both++;
+ if(!ls.length)languageCounts.other++;
+}
+export const languageBadge=ls=>'<span class="vocabulary-language-badge">'+(ls.length===2?copy('EN + FR · English / French','EN + FR · 英法同形','EN + FR · anglais / français'):ls[0]==='en'?copy('EN · English','EN · 英语','EN · anglais'):ls[0]==='fr'?copy('FR · French','FR · 法语','FR · français'):copy('Other / pending','其他／语种待核','Autre / à vérifier'))+'</span>';
+export const languageAttributes=ls=>' data-vocab-languages="'+(ls.join(' ')||'other')+'"';
+export const languageFilter=()=>'<fieldset class="vocabulary-language-filter" data-vocab-filter><legend>'+copy('Vocabulary language','词汇语种','Langue du vocabulaire')+'</legend>'+[['all','All / 全部'],['en','EN · English / 英语'],['fr','FR · Français / 法语'],['both','EN + FR · 英法同形'],['other','Other / 其他或待核']].map(([value,label])=>'<label><input type="radio" name="vocab-language" value="'+value+'"'+(value==='all'?' checked':'')+'> '+esc(label)+'</label>').join('')+'</fieldset>';
+
+const groupAnchor=g=>'word-'+Buffer.from(g.key).toString('hex');
+const catalogLink=g=>'legacy-language-book.html#'+groupAnchor(g);
+export function renderVocabularyCardCatalog(){
+ const letters=[...alpha,'#'].filter(l=>mergedGroups.some(g=>g.letter===l));
+ const card=g=>'<article class="card word-card" data-vocabulary-card="'+esc(g.key)+'" data-legacy-search="'+esc([g.head,...g.sources.flatMap(r=>[r.summary,r.proposal])].join(' ').normalize('NFKC').toLowerCase())+'"'+languageAttributes(headwordLanguages(g.key))+'><h4>'+esc(g.head)+'</h4><p>'+languageBadge(headwordLanguages(g.key))+'</p>'+
+ '<p class="small">'+copy('Archive / research notes · not independently reviewed','原稿／研究笔记 · 未独立审核','Archives / notes · non vérifiées')+'</p>'+
+ '<ul>'+[...new Set(g.sources.map(s=>s.summary).filter(Boolean))].map(t=>'<li data-reader-original-copy>'+esc(t)+'</li>').join('')+'</ul>'+
+ (g.sources.some(s=>s.proposal)?'<details><summary>'+copy('Author correspondence / lexical cues','作者汉语对应与词群线索','Correspondances de l’auteur')+'</summary><ul>'+[...new Set(g.sources.map(s=>s.proposal).filter(Boolean))].map(t=>'<li data-reader-original-copy>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
+ '<p>'+copy(g.sources.length+' source records',g.sources.length+' 条来源记录',g.sources.length+' notices sources')+' · '+link(catalogLink(g),'Read meanings, author mappings and evidence →','查看释义、作者对应与研究分析 →','Sens, correspondances et analyses →')+'</p></article>';
+ return '<section class="section" id="all-vocabulary-cards"><h2>'+copy('Complete vocabulary card index','全部词汇卡片','Toutes les fiches de vocabulaire')+'</h2><p>'+copy(mergedGroups.length+' merged headword cards; original full research cards above keep their independent status.','共 '+mergedGroups.length+' 个合并词头卡片；上方完整研究卡片保留独立状态。',mergedGroups.length+' fiches regroupées ; fiches de recherche distinctes ci-dessus.')+'</p>'+
+ '<nav class="legacy-alphabet" aria-label="A–Z">'+letters.map(l=>'<a data-legacy-letter="'+l+'" href="#catalog-'+(l==='#'?'other':l)+'">'+l+'</a>').join('')+'</nav><div id="legacy-groups">'+letters.map(l=>'<section class="dictionary-card-group" data-legacy-group="'+l+'"><h3 id="catalog-'+(l==='#'?'other':l)+'">'+l+'</h3><div class="cards">'+mergedGroups.filter(g=>g.letter===l).map(card).join('')+'</div></section>').join('')+'</div></section>';
+}
+const renderGroup=g=>'<article class="legacy-card" data-legacy-search="'+g.sources.map(r=>r.search).join(' ')+'"'+languageAttributes(headwordLanguages(g.key))+'><h3 id="'+groupAnchor(g)+'" tabindex="-1">'+esc(g.head)+'</h3><p>'+languageBadge(headwordLanguages(g.key))+'</p>'+
  (g.sources.length>1?'<p class="small">'+copy(g.sources.length+' source records',g.sources.length+' 条来源记录',g.sources.length+' notices sources')+'</p>':'')+
  g.sources.map((r,i)=> (i?'<hr>':'')+r.card).join('')+'</article>';
 
@@ -86,8 +114,8 @@ export function renderUnifiedLanguageBook(){
  '<p>'+copy('Historical archive '+n.historical+' + volumes 1–4 '+n.supplement+'; '+n.repeated+' headwords have multiple sources.','历史原稿 '+n.historical+' + 语言书1–4 '+n.supplement+'；'+n.repeated+' 个词头含多个来源。','Archives '+n.historical+' + volumes 1–4 '+n.supplement+' ; '+n.repeated+' mots-vedettes à sources multiples.')+'</p>'+
  '<p class="boundary">'+copy('Exact normalized headwords are grouped; accents and different spellings are retained separately. Each source keeps its own explanation, research link and evidence status. The archive is unverified; '+archiveManifest.pending_reasons['empty-original-body']+' original bodies were empty and '+archiveManifest.pending_reasons['quotation-source-review']+' third-party texts remain withheld. This is not a count of independently reviewed entries.','相同规范词头合并；重音及不同拼写仍分开。各来源保留自己的解释、研究链接和证据状态。旧稿未经核验：'+archiveManifest.pending_reasons['empty-original-body']+' 条正文原本为空，'+archiveManifest.pending_reasons['quotation-source-review']+' 条外部转载暂不复制。这不是正式审核词条数量。','Les mots-vedettes identiques normalisés sont regroupés ; les accents et graphies distinctes restent séparés. Chaque source garde son explication et ses preuves. Archives non vérifiées : '+archiveManifest.pending_reasons['empty-original-body']+' textes vides et '+archiveManifest.pending_reasons['quotation-source-review']+' textes tiers exclus. Ce total ne compte pas les entrées validées.')+'</p>'+
  '<p>'+copy('Author proposals are displayed separately from ordinary meanings. Existing notes are condensations; unrecovered originals and automatic archive excerpts still require individual review.','共通语言对应与常规词义分列。既有笔记为整理摘要；未恢复原稿及自动提取的旧稿片段仍需逐条复核。','Les propositions sont distinctes des sens usuels. Les résumés et extraits restent à vérifier.')+'</p><details><summary>'+copy('Original volumes and research analysis','原分卷及研究分析','Volumes et analyses')+'</summary><p>'+link('legacy-vocabulary-index.html','Historical archive (original source index)','历史原稿（独立来源索引）','Archives historiques')+' · '+link('legacy-library.html','Historical articles','旧站文章','Articles historiques')+'</p>'+volumeLinks+'</details></header>'+
- '<form class="legacy-search" role="search"><label for="legacy-query">'+copy('Search English, French or Chinese','搜索英语、法语或中文','Rechercher en anglais, français ou chinois')+'</label><input type="search" id="legacy-query" autocomplete="off" aria-controls="legacy-groups"><button type="reset">'+copy('Clear','清除','Effacer')+'</button></form>'+
- '<p data-legacy-empty hidden role="status">'+copy('No matching records.','没有匹配的记录。','Aucun résultat.')+'</p>'+
+ '<form class="legacy-search" role="search">'+languageFilter()+'<label for="legacy-query">'+copy('Search English, French or Chinese','搜索英语、法语或中文','Rechercher en anglais, français ou chinois')+'</label><input type="search" id="legacy-query" autocomplete="off" aria-controls="legacy-groups"><button type="reset">'+copy('Clear','清除','Effacer')+'</button></form>'+
+ '<p class="small">'+copy('Language labels are editorial navigation aids; shared spellings may have different meanings. Uncertain forms remain visible.','语种标签为阅读分类，英法同形词不一定同义；不确定词形保留待核。','Les langues servent à la navigation ; les homographes peuvent différer.')+'</p><p data-legacy-empty hidden role="status">'+copy('No matching records.','没有匹配的记录。','Aucun résultat.')+'</p>'+
  '<nav class="legacy-alphabet" aria-label="A–Z">'+[...alpha,...(letters.includes('#')?['#']:[])].map(l=>letters.includes(l)?'<a data-legacy-letter="'+l+'" href="#legacy-'+(l==='#'?'other':l)+'">'+l+'</a>':'<span aria-disabled="true">'+l+'</span>').join('')+'</nav>'+
  '<div id="legacy-groups">'+letters.map(l=>'<section class="legacy-group" data-legacy-group="'+l+'"><h2 id="legacy-'+(l==='#'?'other':l)+'" tabindex="-1">'+l+'</h2>'+mergedGroups.filter(r=>r.letter===l).map(renderGroup).join('')+'</section>').join('')+'</div></article>';
 }
