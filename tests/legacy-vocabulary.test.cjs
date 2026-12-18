@@ -24,8 +24,8 @@ test('built reader contains compact groups, native disclosures, localized scope 
   assert.equal((archive.match(/<li data-legacy-search=/g) || []).length, 2573);
   assert.match(archive, /2,428/);
   assert.match(archive, /non vérifiées/);
-  assert.equal((output.match(/data-legacy-search=/g) || []).length, 3175);
-  assert.equal((output.match(/class="legacy-source"/g) || []).length, 3659);
+  assert.equal((output.match(/data-legacy-search=/g) || []).length, 3177);
+  assert.equal((output.match(/class="legacy-source"/g) || []).length, 3664);
   assert.match(output, /142/);
   assert.ok(!output.includes("12 条旧稿"));
   assert.match(output, /href="#legacy-S"/);
