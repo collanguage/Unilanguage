@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b270c5844bff1e73c2185d449fbfa9a65ae3bffd
+          ref: 181b021c13ce5b6507e9a13e87db05f5ebfc62fb
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -45,7 +45,7 @@ jobs:
           assert 'data-vocab-filter' in cards
           assert '英语单列' in cards and '法语单列' in cards
           assert 'data-reader-has-fr' in cards
-          assert '<span lang="zh-Hans">语言书 · A–Z 简洁阅读</span><span lang="fr" data-reader-fr-copy>' in (root/'legacy-vocabulary.html').read_text()
+          assert '<span lang="zh-Hans">刘金凯词汇 · A–Z 简洁阅读</span><span lang="fr" data-reader-fr-copy>' in (root/'legacy-vocabulary.html').read_text()
           assert 'boutis ↔ 被子' in cards
           assert '好表格' in cards
           assert '好行为' in cards
@@ -95,6 +95,15 @@ jobs:
           assert all('href="'+p+'"' in hub for p in ['collanguage.html','author-ideas.html','research-workbench.html#sets','research-workbench.html#coinage','research-workbench.html#properties'])
           assert 'https://language.vu/author-hub.html' in (root/'sitemap.xml').read_text()
           assert 'https://language.vu/author-ideas.html' in (root/'sitemap.xml').read_text()
+          assert 'href="author-ideas.html#volumes-2-4"' not in hub
+          assert '<li><a href="#volumes-2-4">' in ideas
+          assert '<span lang="zh-Hans">记录1</span>' in ideas
+          for name in ['legacy-language-book.html','legacy-vocabulary.html']:
+              html=(root/name).read_text()
+              assert 'author-reading-language-label' in html
+              assert '中文（简体）' in html and '中文（繁體）' in html
+              assert '刘金凯词汇 · A–Z 简洁阅读' in html
+          assert '记录1 · 简洁阅读' in (root/'legacy-language-book-1.html').read_text()
           print('Research index: 12 topics, 59 source records and two local research tools; author/AI separation verified.')
           print('Complete reader: 3177 headword groups; 3664 source records; all archive and volume destinations retained.')
           PY
