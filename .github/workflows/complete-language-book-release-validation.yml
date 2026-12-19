@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 8e84b5c9c71dbdfc7e7768063d6d0c6607123690
+          ref: b270c5844bff1e73c2185d449fbfa9a65ae3bffd
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -78,6 +78,10 @@ jobs:
           assert 'id="catalog-query"' in workbench and 'id="properties"' in workbench
           assert 'research-workbench.html#properties' in ideas
           assert all(r['status']=='unreviewed-source-cues' for r in catalog['records'])
+          refs=[p for r in catalog['records'] for p in r.get('authorPairs',[])]
+          assert len(refs)==30 and all(p['status']=='unreviewed' for p in refs)
+          assert sum(len(r.get('propertyReferences',[])) for r in catalog['records'])==3
+          assert 'id="property-source-reference"' in workbench
           print('Research catalog:',catalog['counts'])
           assert 'https://language.vu/research-workbench.html' in (root/'sitemap.xml').read_text()
           assert 'AI 分析与限制' in ideas
