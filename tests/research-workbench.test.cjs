@@ -54,3 +54,29 @@ test("research tools are linked in author index; input and download are local-on
  assert.match(read("sitemap.xml"),/research-workbench\.html/);
  assert.doesNotMatch(read("js/research-workbench.js"),/\b(fetch|XMLHttpRequest|localStorage|sessionStorage|sendBeacon)\s*\(/);
 });
+
+test("catalog is generated from public sources without inventing links",async()=>{
+ const {researchCatalog,catalogCounts,catalogScript,splitCues}=await import("../scripts/research-catalog.mjs");
+ assert.deepEqual([catalogCounts[1],catalogCounts[2],catalogCounts[3],catalogCounts[4]],[241,143,154,349]);
+ assert.ok(catalogCounts[0]>0&&catalogCounts[0]<2573);
+ assert.equal(new Set(researchCatalog.map(x=>x.id)).size,researchCatalog.length);
+ const row=researchCatalog.find(x=>x.id==="lb2-aboutissement");
+ assert.ok(row.left.includes("boutis")&&row.right.includes("被子"));assert.match(row.source,/boutis被子/);
+ const selected=lab.selectedSource(row,["boutis"],["被子"]);assert.deepEqual(selected.links,[]);assert.equal(selected.source,row.source);
+ assert.throws(()=>lab.selectedSource(row,["unrelated"],["被子"]));
+ assert.ok(lab.catalogSearch(researchCatalog,"被子","2").includes(row));
+ assert.deepEqual(splitCues("apply; 赖 lai; A / B; 汉字群"),{left:["apply","A","B"],right:["赖","汉字群"]});
+ assert.ok(!researchCatalog.some(x=>x.id==="archive-36353"));
+ assert.ok(catalogScript().startsWith("window.UnilanguageResearchCatalog="));
+});
+test("cube has three independent axes, eight exact vertices and separate multi-tag Bagua classification",()=>{
+ const r=lab.propertyDraft("left","flow",["0","1","0"],["坎","巽","坎"],"流动联想");
+ assert.deepEqual(r.tags,["坎","巽"]);assert.equal(lab.vertexFor(r.axes),"010");
+ assert.equal(lab.vertexFor(["0","","1"]),null);assert.equal(lab.BAGUA.length,8);
+ assert.throws(()=>lab.propertyDraft("left","flow",["","",""],[],"no class"));
+ assert.throws(()=>lab.propertyDraft("left","flow",["0","1","0"],["假"],"bad tag"));
+ assert.throws(()=>lab.propertyDraft("left","flow",["0","1","0"],[],""));
+ assert.deepEqual(lab.keepProperties([r],["flow"],[]),[r]);assert.deepEqual(lab.keepProperties([r],[],["flow"]),[]);
+ const c=lab.makeCoin({lang:"fr",word:"boutis",gloss:"绗缝",candidate:"被子",meaning:"reader selection"},{word:"boutis",candidate:"被子",source:"Book 2",sourceKind:"reader-selected-source-cue",quote:"boutis被子"});
+ assert.match(c.reference.distinction,/not an author proposal/);
+});

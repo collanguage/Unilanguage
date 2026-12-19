@@ -754,10 +754,18 @@ function makeCoin(values,example){
   if(record.word.length>120||record.gloss.length>300||record.candidate.length>80||["sound","meaning","shape","context"].some(k=>record[k].length>500)) throw Error("limit");
   return {...record,status:"creative-draft",evidence:"unverified",origin:"reader-draft",
     reference:example?{source:example.source,word:example.word,candidate:example.candidate,quote:example.quote,
-      distinction:"Author example; current draft is not attributed to the author."}:null};
+      sourceKind:example.sourceKind||"author-example",href:example.href||null,distinction:example.sourceKind==="reader-selected-source-cue"?"Reader-selected pair from a source; not an author proposal.":"Author example; current draft is not attributed to the author."}:null};
 }
 function exportRecord(kind,data){return {schema:"unilanguage-research-workbench-v1",kind,publication_status:"unpublished",evidence_status:"unverified",...data};}
-if(typeof module!=="undefined"&&module.exports) module.exports={parseSet,keepLinks,setLink,makeCoin,exportRecord,SETS,COINS,TYPES};
+const AXES=[{id:"boundary",en:"Boundary",zh:"内外",values:[["Inner","内"],["Outer","外"]]},{id:"motion",en:"Motion",zh:"动静",values:[["Still","静"],["Moving","动"]]},{id:"representation",en:"Representation",zh:"表征",values:[["Concrete","具体"],["Abstract","抽象"]]}];
+const BAGUA=[["乾","☰","Qian · strength","刚健"],["坤","☷","Kun · receptivity","承载"],["震","☳","Zhen · initiation","启动"],["巽","☴","Xun · penetration","渗透"],["坎","☵","Kan · flow / risk","流动／险"],["离","☲","Li · light / attachment","光明／附着"],["艮","☶","Gen · stillness","止"],["兑","☱","Dui · exchange / joy","交流／悦"]];
+function catalogSearch(records,q,volume="all"){const key=clean(q).normalize("NFKC").toLowerCase();return records.filter(r=>(volume==="all"||String(r.v)===volume)&&(!key||[r.k,r.cue,r.source,...r.left,...r.right].join(" ").normalize("NFKC").toLowerCase().includes(key)));}
+function selectedSource(record,left,right){if(!record||!left.length||!right.length||left.length>LIMIT||right.length>LIMIT||new Set(left).size!==left.length||new Set(right).size!==right.length||left.some(x=>!record.left.includes(x))||right.some(x=>!record.right.includes(x)))throw Error("selection");return {...record,left:[...left],right:[...right],links:[],catalog:true};}
+function memberKey(side,word){return JSON.stringify([side,word]);}
+function propertyDraft(side,word,axes,tags,note){if(!["left","right"].includes(side)||!word||axes.length!==3||axes.some(x=>!["","0","1"].includes(x))||tags.some(x=>!BAGUA.some(b=>b[0]===x))||(!axes.some(Boolean)&&!tags.length)||!clean(note)||clean(note).length>500)throw Error("classification");return {side,word,axes:[...axes],tags:[...new Set(tags)],note:clean(note),status:"exploratory-reader-draft"};}
+function vertexFor(axes){return axes.every(x=>x==="0"||x==="1")?axes.join(""):null;}
+function keepProperties(records,left,right){return records.filter(r=>(r.side==="left"?left:right).includes(r.word));}
+if(typeof module!=="undefined"&&module.exports) module.exports={parseSet,keepLinks,setLink,makeCoin,exportRecord,SETS,COINS,TYPES,AXES,BAGUA,catalogSearch,selectedSource,propertyDraft,vertexFor,keepProperties};
 if(typeof document==="undefined") return;
 const $=id=>document.getElementById(id);
 if(!$("set-preset")||!$("coin-form")) return;
@@ -765,24 +773,26 @@ const lang=()=>document.documentElement.dataset.readerLanguage||"bilingual";
 const tr=(en,zh)=>lang()==="zh-Hans"||lang()==="zh-Hant"?zh:lang()==="bilingual"?en+" · "+zh:en;
 const el=(tag,text,attrs={})=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;for(const[k,v]of Object.entries(attrs))node.setAttribute(k,v);return node;};
 function options(node,items,preferred=node.value){node.replaceChildren(...items.map(([value,label])=>el("option",label,{value})));if(items.some(([v])=>v===preferred))node.value=preferred;}
-let setSource=null,left=[],right=[],links=[],coinSource=null,cards=[],setMessage=null,coinMessage=null;
+let setSource=null,left=[],right=[],links=[],coinSource=null,cards=[],setMessage=null,coinMessage=null,properties=[],catalogSource=null,catalogPage=0;
+const catalog=window.UnilanguageResearchCatalog?.records||[];
 function message(kind,en,zh){const value=[en,zh];if(kind==="set")setMessage=value;else coinMessage=value;$(kind+"-status").textContent=tr(...value);}
 function addLine(parent,label,value){const p=el("p");p.append(el("strong",label+"："),document.createTextNode(value));parent.append(p);}
 function sourceBlock(){
  const box=$("set-source");box.replaceChildren();
  if(!setSource){box.append(el("p",tr("Blank reader-created set. No author provenance claimed.","读者自建集合，不归属于作者。")));return;}
- const p=el("p");p.append(el("a",tr("Language Book "+setSource.v,"语言书"+setSource.v),{href:"legacy-language-book-"+setSource.v+".html"}),document.createTextNode(" · "+setSource.k+" · "+tr("Existing editorial note — not verbatim","已有编辑摘要，非逐字原文")));box.append(p);
+ const p=el("p");p.append(el("a",sourceName(setSource.v),{href:setSource.href||"legacy-language-book-"+setSource.v+".html"}),document.createTextNode(" · "+setSource.k+" · "+sourceKind(setSource)));box.append(p);
  box.append(el("blockquote",setSource.source,{"data-reader-original-copy":"","lang":"zh-Hans"}));
  addLine(box,tr("Prior editorial analysis","既有编辑分析"),tr(setSource.analysisEn,setSource.analysisZh));
+ if(setSource.catalog){addLine(box,tr("Source cues","来源线索"),setSource.cue);box.append(el("p",tr("Selected source cues, not established pairs. No links were inferred.","所选来源线索不等于既定词对，未自动建立任何关系。")));return;}
  box.append(el("p",tr("Preset members and links are editor-curated candidates, including additional controls or glosses; not an assertion that the author proposed every pair.","预设成员与关系为编辑演示候选，含补充释义或反例；不代表作者提出了每个对应。")));
 }
 function coinBlock(){
  const box=$("coin-source");box.replaceChildren();
  if(!coinSource){box.append(el("p",tr("Independent reader draft. No author example attached.","独立读者草案，无作者案例来源。")));return;}
- addLine(box,tr("Author reference","作者参考"),coinSource.source);
+ addLine(box,coinSource.sourceKind==="reader-selected-source-cue"?tr("Reader-selected source cue","读者选择的来源线索"):tr("Author reference","作者参考"),coinSource.source);if(coinSource.href)box.append(el("a",tr("Read source","查看来源"),{href:coinSource.href}));
  box.append(el("blockquote",coinSource.quote,{"data-reader-original-copy":"","lang":"zh-Hans"}));
  addLine(box,tr("Editorial note","编辑说明"),tr(coinSource.en,coinSource.zh));
- box.append(el("p",tr("Any card saved from this form is your working draft; the original author example is separately attributed.","此表单保存的卡片属于读者草案；作者原例另列来源。")));
+ box.append(el("p",tr("Any card saved from this form is your working draft. A reader-selected pair is not attributed to the author.","此表单保存的卡片属于读者草案，读者选择的词对不归为作者原创。")));
 }
 function displayLeft(l){const label=setSource?.memberLanguages?.[l];return label?l+" ["+label+"]":l+" ["+tr("unassigned","待标")+"]";}
 function lookup(l,r){return links.find(x=>x.left===l&&x.right===r);}
@@ -824,15 +834,15 @@ function renderLinks(){
 function applyGroups(){
  try {const l=parseSet($("left-set").value),r=parseSet($("right-set").value);
  if(!l.length||!r.length){message("set","Both sets must contain at least one entry.","两侧集合至少各有一个成员。");return;}
- const old=links.length;left=l;right=r;links=keepLinks(links,left,right);
+ const old=links.length;left=l;right=r;links=keepLinks(links,left,right);properties=keepProperties(properties,left,right);refreshPropertyMembers();
  $("left-set").value=left.join("\n");$("right-set").value=right.join("\n");linkInputs();renderMatrix();renderLinks();message("set",`Matrix: ${left.length} × ${right.length}; ${old-links.length} removed links.`,`矩阵：${left.length} × ${right.length}；移除 ${old-links.length} 条失效关系。`);
  }catch{message("set","Limit: 12 entries per set; each entry at most 80 characters.","每侧最多12项，每项最多80字符。");}
 }
 function isApplied(){try{return JSON.stringify(parseSet($("left-set").value))===JSON.stringify(left)&&JSON.stringify(parseSet($("right-set").value))===JSON.stringify(right);}catch{return false;}}
 function requireApplied(){if(!isApplied()){message("set","Apply the edited sets first.","请先更新编辑后的集合。");return false;}return true;}
 function loadSet(example){
- setSource=example||null;left=example?[...example.left]:[];right=example?[...example.right]:[];links=example?example.links.map(x=>({...x})):[];
- $("left-set").value=left.join("\n");$("right-set").value=right.join("\n");sourceBlock();linkInputs();renderMatrix();renderLinks();message("set",example?"Example loaded. You may edit it.":"Blank sets ready.",example?"已载入案例，可继续编辑。":"已新建空白集合。");
+ properties=[];$("property-status").textContent="";setSource=example||null;left=example?[...example.left]:[];right=example?[...example.right]:[];links=example?example.links.map(x=>({...x})):[];
+ $("left-set").value=left.join("\n");$("right-set").value=right.join("\n");sourceBlock();linkInputs();renderMatrix();renderLinks();refreshPropertyMembers();message("set",example?"Example loaded. You may edit it.":"Blank sets ready.",example?"已载入案例，可继续编辑。":"已新建空白集合。");
 }
 function download(name,payload){const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const link=el("a",undefined,{href:url,download:name});document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function resetCoin(example){
@@ -845,15 +855,79 @@ function renderCoins(){
  cards.forEach((c,index)=>{const a=el("article");a.append(el("h4",c.word+" → "+c.candidate));
  for(const [key,en,zh] of [["lang","Language","语种"],["gloss","Conventional meaning","通行词义"],["sound","Sound","音"],["meaning","Meaning","义"],["shape","Form","形"],["context","Context / limits","用／限制"]])if(c[key])addLine(a,tr(en,zh),c[key]);
  addLine(a,tr("Status","状态"),tr("Creative draft · unverified · reader-created","创造性草案 · 待核 · 读者创作"));
- if(c.reference){addLine(a,tr("Separate author reference","独立作者参考"),c.reference.source+" · "+c.reference.word+" → "+c.reference.candidate);a.append(el("blockquote",c.reference.quote,{"data-reader-original-copy":"","lang":"zh-Hans"}));}
+ if(c.reference){addLine(a,c.reference.sourceKind==="reader-selected-source-cue"?tr("Reader-selected source cue","读者选择的来源线索"):tr("Separate author reference","独立作者参考"),c.reference.source+" · "+c.reference.word+" → "+c.reference.candidate);a.append(el("blockquote",c.reference.quote,{"data-reader-original-copy":"","lang":"zh-Hans"}));}
  const remove=el("button",tr("Remove draft","移除草案"),{type:"button"});remove.addEventListener("click",()=>{cards.splice(index,1);renderCoins();message("coin","Draft removed.","已移除草案。");});a.append(remove);box.append(a);});
 }
 function refreshLanguage(){
  options($("set-preset"),SETS.map(s=>[s.id,tr("Book "+s.v+" · "+s.en,"语言书"+s.v+" · "+s.zh)]));
  options($("coin-preset"),COINS.map((c,i)=>[String(i),c.word+" → "+c.candidate+" ("+c.lang.toUpperCase()+")"]));
  options($("coin-lang"),[["en",tr("English","英语")],["fr",tr("French","法语")],["other",tr("Other","其他")]]);
- sourceBlock();coinBlock();linkInputs(true);renderMatrix();renderLinks();renderCoins();
+ sourceBlock();coinBlock();linkInputs(true);renderMatrix();renderLinks();renderCoins();refreshCatalogLanguage();refreshPropertyLanguage();
  if(setMessage)$("set-status").textContent=tr(...setMessage);if(coinMessage)$("coin-status").textContent=tr(...coinMessage);
+}
+
+function sourceName(v){return v===0?tr("Historical archive","历史原稿"):tr("Language Book "+v,"语言书"+v);}
+function sourceKind(r){return r.sourceKind==="original-excerpt"?tr("Recovered original excerpt","已恢复原文片段"):r.sourceKind==="archive-labelled-cue"?tr("Labelled Chinese lexical cue","已标注的汉语词汇线索"):tr("Existing editorial note — not verbatim","已有编辑摘要，非逐字原文");}
+function setReference(){return setSource?{id:setSource.id,volume:setSource.v,headword:setSource.k,source_text:setSource.source,source_kind:setSource.sourceKind||"editorial-condensation",href:setSource.href||"legacy-language-book-"+setSource.v+".html",cue:setSource.cue||null,track:setSource.track||null}:null;}
+const PAGE=12;
+function refreshCatalogLanguage(){if(!$("catalog-volume"))return;const choices=[...$("catalog-detail").querySelectorAll("input:checked")].map(x=>JSON.stringify([x.dataset.catalogSide,x.value]));options($("catalog-volume"),[["all",tr("All sources","全部来源")],...[1,2,3,4,0].map(v=>[String(v),sourceName(v)+" ("+(window.UnilanguageResearchCatalog?.counts?.[v]||0)+")"])]);renderCatalog(false);if(catalogSource){renderCatalogDetail();for(const x of $("catalog-detail").querySelectorAll("input"))x.checked=choices.includes(JSON.stringify([x.dataset.catalogSide,x.value]));}}
+function renderCatalog(resetDetail=true){
+ if(!$("catalog-query"))return;
+ const found=catalogSearch(catalog,$("catalog-query").value,$("catalog-volume").value||"all");
+ catalogPage=Math.min(catalogPage,Math.max(0,Math.ceil(found.length/PAGE)-1));const start=catalogPage*PAGE;
+ $("catalog-status").textContent=catalog.length?tr(`${found.length} of ${catalog.length} sources · ${found.length?start+1:0}–${Math.min(start+PAGE,found.length)}`,`${found.length} / ${catalog.length} 组来源 · 第 ${found.length?start+1:0}–${Math.min(start+PAGE,found.length)} 组`):tr("Source catalog unavailable; presets remain usable.","来源索引暂不可用；仍可使用预设案例。");
+ $("catalog-prev").disabled=!catalogPage;$("catalog-next").disabled=start+PAGE>=found.length;
+ const box=$("catalog-results");box.replaceChildren();
+ for(const r of found.slice(start,start+PAGE)){const b=el("button",r.k+" · "+sourceName(r.v),{type:"button","aria-pressed":String(catalogSource?.id===r.id)});b.addEventListener("click",()=>{catalogSource=r;renderCatalog(false);renderCatalogDetail();});box.append(b);}
+ if(resetDetail){catalogSource=null;$("catalog-detail").replaceChildren();}
+}
+function renderCatalogDetail(){
+ const r=catalogSource,box=$("catalog-detail");box.replaceChildren();if(!r)return;
+ box.append(el("h4",r.k+" · "+sourceName(r.v)));box.append(el("a",tr("Read original source","查看来源原稿"),{href:r.href}));
+ addLine(box,tr("Source status","来源状态"),sourceKind(r)+" · "+tr("Unreviewed correspondence cues","未审核对应线索")+(r.track?" · "+r.track:""));
+ box.append(el("blockquote",r.source,{"data-reader-original-copy":"","lang":"zh-Hans"}));addLine(box,tr("Indexed cues","索引线索"),r.cue);
+ if(r.glossZh)addLine(box,tr("Existing gloss (headword scope)","已有释义（词头范围）"),tr(r.glossEn,r.glossZh));
+ addLine(box,tr("Editorial analysis","编辑分析"),tr(r.analysisEn,r.analysisZh));
+ for(const [side,values,label] of [["left",r.left,tr("Foreign member cues","外语成员线索")],["right",r.right,tr("Chinese member cues (may include ordinary glosses)","汉字成员线索（可能含常规释义）")]]){
+ box.append(el("h4",label));const items=el("div",undefined,{class:"catalog-members"});
+ values.forEach(w=>{const input=el("input",undefined,{type:"checkbox",value:w,"data-catalog-side":side});input.checked=values.length<=LIMIT;const l=el("label");l.append(input,document.createTextNode(w+(side==="left"&&r.memberLanguages[w]?" ["+r.memberLanguages[w]+"]":"")));items.append(l);});box.append(items);
+ if(!values.length)box.append(el("p",tr("No safe member segmentation. Read the source and add manually.","未安全拆分成员，请阅读来源并手动添加。")));
+ }
+ const note=el("p",tr("Choose up to 12 members per side; if one side is empty, load the source and add members manually.","每侧最多选12项；如一侧为空，可载入来源后手工添加成员。"),{role:"status"});box.append(note);
+ const load=el("button",tr("Load selected source into matrix","载入选中来源至矩阵"),{type:"button"});
+ load.addEventListener("click",()=>{const members=s=>[...box.querySelectorAll("input[data-catalog-side="+s+"]:checked")].map(x=>x.value);const l=members("left"),h=members("right");try{if(l.length>LIMIT||h.length>LIMIT||!l.length)throw Error("selection");const example=h.length?selectedSource(r,l,h):{...r,left:l,right:[],links:[],catalog:true};loadSet(example);$("matrix").scrollIntoView({block:"nearest"});}catch{note.textContent=tr("Select 1–12 foreign members and no more than 12 Chinese members.","请选1–12个外语成员及不超过12个汉字成员。");}});box.append(load);
+}
+function propertyMessage(en,zh){$("property-status").textContent=tr(en,zh);}
+function currentMember(){try{return JSON.parse($("property-member").value);}catch{return [];}}
+function axisValues(){return AXES.map(a=>$("axis-"+a.id).value);}
+function refreshPropertyMembers(){if(!$("property-member"))return;options($("property-member"),[...left.map(w=>[memberKey("left",w),w+" ["+tr("foreign","外语")+"]"]),...right.map(w=>[memberKey("right",w),w+" ["+tr("Chinese","汉字")+"]"])]);for(const id of ["property-save","property-remove"])$(id).disabled=!left.length&&!right.length;loadPropertyMember();}
+function refreshPropertyLanguage(){
+ if(!$("cube-axes"))return;
+ const old=AXES.map(a=>$("axis-"+a.id)?.value||"");const tags=[...$("bagua-view").querySelectorAll("input:checked")].map(x=>x.value);
+ $("cube-axes").replaceChildren();
+ AXES.forEach((a,i)=>{const label=el("label",tr(a.en,a.zh)),select=el("select",undefined,{id:"axis-"+a.id});options(select,[["",tr("Unassigned","未分类")],...a.values.map((v,i)=>[String(i),tr(...v)])],old[i]);select.addEventListener("change",renderProperties);label.append(select);$("cube-axes").append(label);});
+ $("bagua-view").replaceChildren();for(const [name,symbol,en,zh] of BAGUA){const l=el("label"),c=el("input",undefined,{type:"checkbox",value:name});c.checked=tags.includes(name);l.append(c,el("span",symbol, {class:"bagua-symbol","aria-hidden":"true"}),document.createTextNode(name+" · "+tr(en,zh)));$("bagua-view").append(l);}
+ if($("property-member").options.length)options($("property-member"),[...left.map(w=>[memberKey("left",w),w+" ["+tr("foreign","外语")+"]"]),...right.map(w=>[memberKey("right",w),w+" ["+tr("Chinese","汉字")+"]"])]);
+ renderProperties();
+}
+function loadPropertyMember(){if(!$("axis-boundary"))refreshPropertyLanguage();const [side,word]=currentMember();const r=properties.find(x=>x.side===side&&x.word===word);AXES.forEach((a,i)=>{$("axis-"+a.id).value=r?.axes[i]||"";});for(const c of $("bagua-view").querySelectorAll("input"))c.checked=r?.tags.includes(c.value)||false;$("property-note").value=r?.note||"";renderProperties();}
+function renderProperties(){
+ const box=$("cube-view");if(!box)return;box.replaceChildren();const current=vertexFor(axisValues());
+ for(const z of ["0","1"]){const layer=el("div",undefined,{class:"cube-layer"});layer.append(el("h4",tr(...AXES[2].values[Number(z)])));const grid=el("div",undefined,{class:"cube-layer-grid"});
+ for(const y of ["0","1"])for(const x of ["0","1"]){const key=x+y+z, count=properties.filter(r=>vertexFor(r.axes)===key).length;const b=el("button",tr(...AXES[0].values[Number(x)])+" · "+tr(...AXES[1].values[Number(y)])+" · "+count,{type:"button","aria-pressed":String(current===key)});b.addEventListener("click",()=>{AXES.forEach((a,i)=>{$("axis-"+a.id).value=key[i];});renderProperties();});grid.append(b);}layer.append(grid);box.append(layer);}
+ const list=$("property-list");list.replaceChildren();
+ const count=properties.filter(x=>!vertexFor(x.axes)).length;list.append(el("p",tr(`${properties.length} drafts · ${count} with incomplete axes`,`${properties.length} 条草案 · ${count} 条坐标轴未完全分类`)));
+ if(!properties.length)return;const table=el("table"),head=el("tr");for(const h of [["Member","成员"],["Cube axes","立方体坐标"],["Bagua tags","八卦标签"],["Reason","理由"]])head.append(el("th",tr(...h),{scope:"col"}));const thead=el("thead");thead.append(head);table.append(thead);const body=el("tbody");
+ for(const r of properties){const row=el("tr");for(const v of [r.word+" ["+tr(r.side==="left"?"foreign":"Chinese",r.side==="left"?"外语":"汉字")+"]",r.axes.map((x,i)=>x===""?"—":tr(...AXES[i].values[Number(x)])).join(" / "),r.tags.join("、")||"—",r.note])row.append(el("td",v));body.append(row);}table.append(body);list.append(table);
+}
+if($("catalog-query")){
+ for(const id of ["catalog-query","catalog-volume"])$(id).addEventListener(id==="catalog-query"?"input":"change",()=>{catalogPage=0;renderCatalog();});
+ $("catalog-prev").addEventListener("click",()=>{catalogPage--;renderCatalog();});$("catalog-next").addEventListener("click",()=>{catalogPage++;renderCatalog();});
+ $("pair-to-coin").addEventListener("click",()=>{if(!requireApplied())return;const word=$("link-left").value,candidate=$("link-right").value;if(!word||!candidate)return;const language=setSource?.memberLanguages?.[word]||"";const src=setSource,hasGloss=src?.glossHead===word||src?.k===word;resetCoin(src?{word,candidate,lang:language==="FR"?"fr":language==="EN"?"en":"other",gloss:hasGloss?src.glossZh||"":"",glossEn:hasGloss?src.glossEn||"":"",source:sourceName(src.v)+" · "+src.k,sourceKind:"reader-selected-source-cue",href:setReference().href,quote:src.source,zh:src.analysisZh,en:src.analysisEn}:null);$("coin-lang").value=language==="FR"?"fr":language==="EN"?"en":"other";$("coin-word").value=word;$("coin-candidate").value=candidate;window.location.hash="coinage";});
+ $("property-member").addEventListener("change",loadPropertyMember);
+ $("property-save").addEventListener("click",()=>{if(!requireApplied())return;try{const [side,word]=currentMember(),r=propertyDraft(side,word,axisValues(),[...$("bagua-view").querySelectorAll("input:checked")].map(x=>x.value),$("property-note").value);properties=[...properties.filter(p=>p.side!==side||p.word!==word),r];renderProperties();propertyMessage("Exploratory draft saved.","探索性质草案已保存。");}catch{propertyMessage("Choose a member, at least one axis or tag, and a reason.","请选择成员、至少一个坐标轴或标签，并填写理由。");}});
+ $("property-remove").addEventListener("click",()=>{const [side,word]=currentMember();properties=properties.filter(r=>r.side!==side||r.word!==word);loadPropertyMember();propertyMessage("Classification removed.","分类已移除。");});
+ $("property-export").addEventListener("click",()=>{if(!requireApplied()||!properties.length)return;download("unilanguage-property-drafts.json",exportRecord("property-classification",{left,right,reference:setReference(),axes:AXES,bagua:BAGUA,properties}));propertyMessage("Classification export prepared.","已生成分类导出文件。");});
 }
 $("load-set").addEventListener("click",()=>loadSet(SETS.find(x=>x.id===$("set-preset").value)));
 $("new-set").addEventListener("click",()=>loadSet(null));
@@ -861,11 +935,12 @@ $("apply-set").addEventListener("click",applyGroups);
 for(const id of ["link-left","link-right"])$(id).addEventListener("change",showSelected);
 $("save-link").addEventListener("click",()=>{if(!requireApplied())return;try{links=setLink(links,$("link-left").value,$("link-right").value,$("link-type").value,$("link-note").value);renderMatrix();renderLinks();message("set","Candidate link saved, not verified.","候选关系已保存，仍待核。");}catch{message("set","Choose both members and enter a reason or counterexample.","请选中两侧成员并填写依据或反例。");}});
 $("delete-link").addEventListener("click",()=>{if(!requireApplied())return;links=links.filter(x=>x.left!==$("link-left").value||x.right!==$("link-right").value);showSelected();renderMatrix();renderLinks();message("set","Link removed.","已移除关系。");});
-$("export-set").addEventListener("click",()=>{if(!requireApplied())return;if(!left.length||!right.length){message("set","Build a matrix before export.","请先建立集合矩阵。");return;}download("unilanguage-set-mapping.json",exportRecord("set-mapping",{left,right,links,source_member_languages:Object.fromEntries(left.filter(w=>setSource?.memberLanguages?.[w]).map(w=>[w,setSource.memberLanguages[w]])),reference:setSource?{volume:setSource.v,headword:setSource.k,editorial_summary:setSource.source,source_kind:"editorial-condensation-not-verbatim"}:null}));message("set","Mapping export prepared.","已生成映射导出文件。");});
+$("export-set").addEventListener("click",()=>{if(!requireApplied())return;if(!left.length||!right.length){message("set","Build a matrix before export.","请先建立集合矩阵。");return;}download("unilanguage-set-mapping.json",exportRecord("set-mapping",{left,right,links,source_member_languages:Object.fromEntries(left.filter(w=>setSource?.memberLanguages?.[w]).map(w=>[w,setSource.memberLanguages[w]])),properties,reference:setReference()}));message("set","Mapping export prepared.","已生成映射导出文件。");});
 $("load-coin").addEventListener("click",()=>resetCoin(COINS[Number($("coin-preset").value)]));
 $("new-coin").addEventListener("click",()=>resetCoin(null));
 $("coin-form").addEventListener("submit",ev=>{ev.preventDefault();try{const values=Object.fromEntries(["lang","word","gloss","candidate","sound","meaning","shape","context"].map(k=>[k,$("coin-"+k).value]));const c=makeCoin(values,coinSource);if(cards.some(x=>x.lang===c.lang&&x.word===c.word&&x.candidate===c.candidate)){message("coin","This word and candidate already exist. Remove the old draft before replacing it.","该原词与候选词已存在；如需替换，请先移除旧草案。");return;}cards.push(c);renderCoins();message("coin","Candidate card created. It remains an unpublished draft.","候选卡片已生成，仍为未发表草案。");}catch(err){message("coin",err.message==="reason"?"Add at least one reasoning or context field.":"Check required fields, Han characters and length limits.",err.message==="reason"?"请至少填写一项音、义、形或用的思路。":"请核对必填项、汉字及长度限制。");}});
 $("export-coins").addEventListener("click",()=>{if(!cards.length){message("coin","Create at least one card first.","请先生成至少一张卡片。");return;}download("unilanguage-coinage-drafts.json",exportRecord("coinage",{cards}));message("coin","Candidate export prepared.","已生成候选草案导出文件。");});
 document.addEventListener("reader-language-change",refreshLanguage);
-refreshLanguage();loadSet(SETS[0]);resetCoin(COINS[0]);
+refreshLanguage();loadSet(SETS[0]);resetCoin(COINS[0]);renderCatalog();
+
 })();
