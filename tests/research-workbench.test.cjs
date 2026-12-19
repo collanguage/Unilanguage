@@ -80,3 +80,25 @@ test("cube has three independent axes, eight exact vertices and separate multi-t
  const c=lab.makeCoin({lang:"fr",word:"boutis",gloss:"绗缝",candidate:"被子",meaning:"reader selection"},{word:"boutis",candidate:"被子",source:"Book 2",sourceKind:"reader-selected-source-cue",quote:"boutis被子"});
  assert.match(c.reference.distinction,/not an author proposal/);
 });
+
+test("curated source references remain separate from evaluated links and match public excerpts",async()=>{
+ const {researchCatalog}=await import("../scripts/research-catalog.mjs");
+ assert.equal(researchCatalog.reduce((sum,r)=>sum+(r.authorPairs?.length||0),0),30);
+ for(const row of researchCatalog)for(const pair of row.authorPairs||[]){
+  assert.ok(row.source.includes(pair.quote));
+  assert.ok(row.left.includes(pair.left)&&row.right.includes(pair.right));
+  assert.equal(pair.status,"unreviewed");
+  assert.equal(pair.origin,row.sourceKind==="original-excerpt"?"author-source-reference":"editorial-source-reference");
+  const selected=lab.selectedSource(row,[pair.left],[pair.right]);
+  assert.deepEqual(selected.links,[]);
+  assert.ok(selected.authorPairs.includes(pair));
+ }
+ const r=researchCatalog.find(r=>r.id==="lb3-author-077");
+ assert.equal(r.propertyReferences[0].tag,"乾");
+ assert.equal(r.propertyReferences[0].member,"father");
+ assert.equal(r.propertyReferences[0].status,"unreviewed");
+ assert.equal(researchCatalog.reduce((sum,r)=>sum+(r.propertyReferences?.length||0),0),3);
+ const row=researchCatalog.find(r=>r.id==="lb2-aboutissement");
+ assert.equal(lab.sourcePairs(row,["aboutissement"],["被子"]).length,0);
+ assert.equal(lab.sourcePairs(row,["boutis"],["被子"])[0].origin,"editorial-source-reference");
+});
