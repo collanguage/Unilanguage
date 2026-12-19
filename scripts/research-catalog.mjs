@@ -1,3 +1,4 @@
+import {attachSourceReferences} from './research-source-references.mjs';
 import {readFileSync} from 'node:fs';
 import {languageBook1Notes} from './reader-language-book-1.mjs';
 import {languageBook2Notes} from './reader-language-book-2.mjs';
@@ -32,7 +33,7 @@ const archive=archivePages.flatMap(p=>p.entries.flatMap(e=>{
  const right=unique(cues.flatMap(c=>[...c.matchAll(/([\p{Script=Han}]{1,24})\s*【[^】]{1,50}】/gu)].map(m=>m[1])));
  return [record({id:'archive-'+e.id,v:0,k:e.word,left:[e.word],right,cue:cues.join('；'),source:cues.join('；'),sourceKind:'archive-labelled-cue',href:p.name+'#legacy-entry-'+e.id,analysisEn:'Consult the source and its research limits. A labelled cue does not establish a pair.',analysisZh:'请查阅原稿及研究限制。标注的汉语线索不能直接证明对应关系。',glossEn:'',glossZh:'',track:''})];
 }));
-export const researchCatalog=[...volumes,...archive].sort((a,b)=>a.k.localeCompare(b.k,'en')||a.v-b.v||a.id.localeCompare(b.id));
+export const researchCatalog=attachSourceReferences([...volumes,...archive]).sort((a,b)=>a.k.localeCompare(b.k,'en')||a.v-b.v||a.id.localeCompare(b.id));
 if(new Set(researchCatalog.map(r=>r.id)).size!==researchCatalog.length)throw Error('Duplicate research source ID');
 export const catalogCounts=Object.fromEntries([0,1,2,3,4].map(v=>[v,researchCatalog.filter(r=>r.v===v).length]));
 export function catalogScript(){return 'window.UnilanguageResearchCatalog='+JSON.stringify({schema:'unilanguage-research-catalog-v1',counts:catalogCounts,records:researchCatalog}).replaceAll('<','\\u003c')+';\n';}
