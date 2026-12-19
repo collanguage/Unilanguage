@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fae627e7b5857b9413570895b6dd2e81eff3eaad
+          ref: c82bc6cb6db5c2a437246f35b7b3b4371db5c116
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -69,6 +69,16 @@ jobs:
           workbench=(root/'research-workbench.html').read_text()
           assert 'data-reader-navigation' in workbench and 'id="coin-form"' in workbench and 'id="matrix"' in workbench
           assert (root/'js/research-workbench.js').is_file() and (root/'css/research-workbench.css').is_file()
+          import json
+          prefix='window.UnilanguageResearchCatalog='
+          raw=(root/'js/research-catalog-data.js').read_text()
+          catalog=json.loads(raw[len(prefix):].strip().removesuffix(';'))
+          assert sum(catalog['counts'].values()) == len(catalog['records'])
+          assert [catalog['counts'][str(v)] for v in [1,2,3,4]] == [241,143,154,349]
+          assert 'id="catalog-query"' in workbench and 'id="properties"' in workbench
+          assert 'research-workbench.html#properties' in ideas
+          assert all(r['status']=='unreviewed-source-cues' for r in catalog['records'])
+          print('Research catalog:',catalog['counts'])
           assert 'https://language.vu/research-workbench.html' in (root/'sitemap.xml').read_text()
           assert 'AI 分析与限制' in ideas
           assert '已有编辑整理摘要（非逐字原稿）' in ideas
