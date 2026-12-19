@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: c82bc6cb6db5c2a437246f35b7b3b4371db5c116
+          ref: 8e84b5c9c71dbdfc7e7768063d6d0c6607123690
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -82,11 +82,14 @@ jobs:
           assert 'https://language.vu/research-workbench.html' in (root/'sitemap.xml').read_text()
           assert 'AI 分析与限制' in ideas
           assert '已有编辑整理摘要（非逐字原稿）' in ideas
-          assert 'href="author-ideas.html" aria-current="page"' in ideas
+          assert 'href="author-hub.html" aria-current="true"' in ideas
           for v in (1,2,3,4):
               assert f'href="legacy-language-book-{v}.html"' in ideas
           for name in ['index.html','book.html','collanguage.html']:
-              assert 'href="author-ideas.html"' in (root/name).read_text()
+              assert 'href="author-hub.html"' in (root/name).read_text()
+          hub=(root/'author-hub.html').read_text()
+          assert all('href="'+p+'"' in hub for p in ['collanguage.html','author-ideas.html','research-workbench.html#sets','research-workbench.html#coinage','research-workbench.html#properties'])
+          assert 'https://language.vu/author-hub.html' in (root/'sitemap.xml').read_text()
           assert 'https://language.vu/author-ideas.html' in (root/'sitemap.xml').read_text()
           print('Research index: 12 topics, 59 source records and two local research tools; author/AI separation verified.')
           print('Complete reader: 3177 headword groups; 3664 source records; all archive and volume destinations retained.')
