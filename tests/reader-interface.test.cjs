@@ -724,15 +724,16 @@ test("Space Language unifies reader navigation and retains the individual sectio
     const nav = page(route).match(/<div id="reader-navigation-links"[^>]*>([\s\S]*?)<\/div>/)[1];
     assert.equal((nav.match(/href="(?:\.\.\/)?space-language\.html"/g) || []).length, 1);
     const destinations = [...nav.matchAll(/href="(?:\.\.\/)?([^"]+)"/g)].map(match => match[1]);
-    assert.deepEqual(destinations.slice(-2), ["app/", "collanguage.html"]);
-    assert.equal(destinations.length, 9);
-    assert.equal(destinations.filter(link => link === "author-ideas.html").length, 1);
+    assert.deepEqual(destinations.slice(-2), ["author-hub.html", "app/"]);
+    assert.equal(destinations.length, 8);
+    assert.equal(destinations.filter(link => link === "author-hub.html").length, 1);
+    assert.doesNotMatch(nav, /href="(?:\.\.\/)?(?:author-ideas|collanguage)\.html"/);
     assert.equal(destinations.filter(link => link === "dictionary.html").length, 1);
     assert.doesNotMatch(nav, /art-associations|inspiration/);
     const participation = page(route).match(/<div class="reader-participation-links">([\s\S]*?)<div class="reader-navigation-preferences">/)[1];
     assert.match(participation, /art-associations\.html/);
     assert.match(participation, /inspiration\.html/);
-    assert.equal(destinations.filter(link => link === "collanguage.html").length, 1);
+    assert.equal(destinations.filter(link => link === "collanguage.html").length, 0);
     assert.match(nav, />Space Language<\/span>.*>航天语言<\/span>/);
     assert.doesNotMatch(nav, /space-discussion\.html|Space Language Initiative/);
     if (route === "space-language.html") assert.match(nav, /href="space-language\.html" aria-current="page"/);
@@ -757,9 +758,18 @@ test("Author ideas preserve source labels, separate AI analysis and expose every
  assert.match(result, /research-workbench\.html#coinage/);
  assert.match(result, /已有编辑整理摘要（非逐字原稿）/);
  assert.match(result, /AI 分析与限制/);
- assert.match(result, /href="author-ideas.html" aria-current="page"/);
+ assert.match(result, /href="author-hub.html" aria-current="true"/);
  for (const v of [1,2,3,4]) assert.match(result, new RegExp("href=\"legacy-language-book-"+v+"\\.html"));
  for (const [,id] of source.matchAll(/href="#([a-z-]+)"/g)) assert.ok(source.includes('id="'+id+'"'));
  assert.match(source, /perform表演，好表格/);
  assert.match(source, /demcrat，半治/);
+});
+
+
+test("combined author navigation preserves vocabulary, ideas and tool destinations",async()=>{
+ const {integrateSiteInterface}=await import("../scripts/integrate-site-interface.mjs");
+ const hub=integrateSiteInterface("author-hub.html",readFileSync(join(__dirname,"../author-hub.html"),"utf8"));
+ assert.match(hub,/href="author-hub.html" aria-current="page"/);
+ assert.match(hub,/劉金凱语言词汇与思想/);
+ for(const target of ["collanguage.html","author-ideas.html","research-workbench.html#sets","research-workbench.html#coinage","research-workbench.html#properties"])assert.ok(hub.includes('href="'+target+'"'));
 });

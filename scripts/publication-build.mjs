@@ -1,3 +1,4 @@
+import {catalogScript,catalogCounts} from './research-catalog.mjs';
 import {integrateUnifiedLanguageBook} from './reader-language-book-unified.mjs';
 import {libraryPages} from './reader-legacy-library.mjs';
 import {integrateLanguageBook2} from './reader-language-book-2.mjs';
@@ -72,6 +73,8 @@ const archiveTemplate=fs.readFileSync('legacy-vocabulary-index.html','utf8');
 for(const page of archivePages) fs.writeFileSync(path.join(out,page.name),integrateSiteInterface(page.name,archiveTemplate,readerStylesheet));
 const libraryTemplate=fs.readFileSync('legacy-library.html','utf8');
 for(const page of libraryPages) fs.writeFileSync(path.join(out,page.name),integrateSiteInterface(page.name,libraryTemplate,readerStylesheet));
+fs.writeFileSync(path.join(out,'js/research-catalog-data.js'),catalogScript());
+console.log('Research source catalog:',JSON.stringify(catalogCounts));
 fs.writeFileSync(path.join(out, readerStylesheet), readerStyle);
 fs.copyFileSync(openccBundle, path.join(out, 'js/reader-opencc.js'));
 fs.copyFileSync(path.join(openccPackage, 'LICENSE'), path.join(out, 'js/reader-opencc.MIT.txt'));
@@ -95,3 +98,4 @@ if (publishedFiles.includes('app/sw.js')) {
 if (inspirationEnabled) fs.copyFileSync('server/inspiration-netlify-entry.mjs', inspirationFunction,
  fs.constants.COPYFILE_EXCL);
 console.log(`Publication build passed: ${files.length} tracked files; schema + evidence/editorial gates.`);
+
