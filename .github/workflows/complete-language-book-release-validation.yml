@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 3bf85725070cff5f052b7e503edadc97299c5315
+          ref: 06c51cbe7d3370ab3527dad178ba379429e0aaf4
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -79,8 +79,8 @@ jobs:
           assert 'research-workbench.html#properties' in ideas
           assert all(r['status']=='unreviewed-source-cues' for r in catalog['records'])
           recovered=[r for r in catalog['records'] if r.get('sourceKind')=='archive-recovered-cue']
-          assert len(recovered)==373 and len(catalog['records'])==3178 and catalog['counts']['0']==2291
-          assert sum(len(r['right']) for r in recovered)==408
+          assert len(recovered)==409 and len(catalog['records'])==3214 and catalog['counts']['0']==2327
+          assert sum(len(r['right']) for r in recovered)==444
           assert all(not r.get('authorPairs') and not r.get('propertyReferences') for r in recovered)
           assert '补录作者词汇线索' in (root/'legacy-language-book.html').read_text()
           assert '甭beng' in cards and '盖gai' in cards
