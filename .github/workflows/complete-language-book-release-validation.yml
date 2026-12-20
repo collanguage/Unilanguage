@@ -11,7 +11,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 181b021c13ce5b6507e9a13e87db05f5ebfc62fb
+          ref: 3bf85725070cff5f052b7e503edadc97299c5315
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v4
@@ -78,6 +78,12 @@ jobs:
           assert 'id="catalog-query"' in workbench and 'id="properties"' in workbench
           assert 'research-workbench.html#properties' in ideas
           assert all(r['status']=='unreviewed-source-cues' for r in catalog['records'])
+          recovered=[r for r in catalog['records'] if r.get('sourceKind')=='archive-recovered-cue']
+          assert len(recovered)==373 and len(catalog['records'])==3178 and catalog['counts']['0']==2291
+          assert sum(len(r['right']) for r in recovered)==408
+          assert all(not r.get('authorPairs') and not r.get('propertyReferences') for r in recovered)
+          assert '补录作者词汇线索' in (root/'legacy-language-book.html').read_text()
+          assert '甭beng' in cards and '盖gai' in cards
           refs=[p for r in catalog['records'] for p in r.get('authorPairs',[])]
           assert len(refs)==30 and all(p['status']=='unreviewed' for p in refs)
           assert sum(len(r.get('propertyReferences',[])) for r in catalog['records'])==3
