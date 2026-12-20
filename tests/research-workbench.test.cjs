@@ -102,3 +102,37 @@ test("curated source references remain separate from evaluated links and match p
  assert.equal(lab.sourcePairs(row,["aboutissement"],["被子"]).length,0);
  assert.equal(lab.sourcePairs(row,["boutis"],["被子"])[0].origin,"editorial-source-reference");
 });
+
+test("remaining 655 records have a coverage ledger and source-anchored lexical cues only",async()=>{
+ const {archivePages}=await import("../scripts/reader-legacy-archive.mjs");
+ const {archiveLexicalCues,archiveRecoveredCues,archiveRecoveryRows,renderArchiveMapping}=await import("../scripts/reader-author-mapping.mjs");
+ const {researchCatalog,catalogCounts}=await import("../scripts/research-catalog.mjs");
+ const entries=archivePages.flatMap(p=>p.entries);
+ const missing=entries.filter(e=>!archiveLexicalCues(e).length);
+ assert.equal(entries.length,2573);assert.equal(missing.length,655);
+ assert.equal(archiveRecoveryRows.length,373);
+ assert.ok(archiveRecoveryRows.every(r=>r.status==="recovered"&&missing.some(e=>e.id===r.id)));
+ assert.equal(archiveRecoveryRows.reduce((n,r)=>n+r.cues.length,0),417);
+ assert.equal(archiveRecoveryRows.reduce((n,r)=>n+new Set(r.cues.map(c=>c.right)).size,0),408);
+ assert.equal(catalogCounts[0],2291);assert.equal(researchCatalog.length,3178);
+ for(const e of missing){
+  const ledger=archiveRecoveryRows.find(r=>r.id===e.id), cues=archiveRecoveredCues(e), row=researchCatalog.find(r=>r.id==="archive-"+e.id);
+  assert.equal(Boolean(row),ledger?.status==="recovered");
+  if(!row){assert.equal(cues.length,0);continue;}
+  assert.equal(row.sourceKind,"archive-recovered-cue");assert.equal(row.status,"unreviewed-source-cues");
+  for(const c of cues){assert.ok(row.source.includes(c.quote));assert.ok(row.right.includes(c.right));assert.ok((c.location==="title"?e.original_title:e.original_text).includes(c.quote));}
+  assert.equal(row.authorPairs,undefined);assert.deepEqual(lab.selectedSource(row,row.left,row.right.slice(0,12)).links,[]);
+ }
+ const sky=entries.find(e=>e.id==="826");assert.match(renderArchiveMapping(sky),/盖gai/);
+ assert.equal(researchCatalog.find(r=>r.id==="archive-4337").right[0],"甭");
+ assert.ok(!researchCatalog.some(r=>r.id==="archive-11186"));
+});
+
+test("unified search indexes displayed lexical fields, never whole archive bodies",async()=>{
+ const {historicalRows,mergedStats}=await import("../scripts/reader-language-book-unified.mjs");
+ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ assert.equal(historicalRows.length,2573);
+ assert.equal(mergedStats.headwords,3177);assert.equal(mergedStats.sources,3664);
+ for(const row of historicalRows)assert.equal(row.search,esc([row.head,row.summary,row.proposal].join(" ").normalize("NFKC").toLocaleLowerCase()));
+ assert.match(historicalRows.find(r=>r.id==="legacy-entry-826").search,/盖gai/);
+});

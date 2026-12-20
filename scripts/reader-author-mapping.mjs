@@ -95,10 +95,26 @@ export function archiveLexicalCues(e){
  }
  return found;
 }
+// Supplemental title and short labelled-body recovery, reviewed as source cues only.
+export const archiveRecoveryRows=JSON.parse(readFileSync(new URL('../data/archive-correspondence-recovery.json',import.meta.url),'utf8')).rows;
+const recoveryIndex=new Map(archiveRecoveryRows.map(r=>[r.id,r]));
+export function archiveRecoveredCues(e){
+ const row=recoveryIndex.get(e.id);
+ if(!row)return [];
+ if(row.status!=='recovered'||e.author!=='劉金凱'||![undefined,'author-original','author-excerpt'].includes(e.decision))throw Error('Excluded archive source '+e.id);
+ const labels=[...(e.original_text||'').matchAll(/(?:^|\s)(?:漢語|汉语|中文)\s*[:：]?\s*([\p{Script=Han}]{1,16}\s*【[^】]{1,30}】)/gu)].map(m=>m[1]);
+ const cues=row.cues;
+ for(const c of cues){
+  if(!/^\p{Script=Han}{1,16}$/u.test(c.right)||c.quote.length>15||! /^[\p{Script=Han}\p{Script=Latin}\p{M}，。 【】 -]+$/u.test(c.quote)||!c.quote.includes(c.right)||!(c.location==='title'?(e.original_title||'').includes(c.quote):c.location==='body-label'&&labels.includes(c.quote)))throw Error('Invalid archive recovery '+e.id);
+ }
+ return cues;
+}
 export function renderArchiveMapping(e){
  if(e.decision==='quotation-held')return box(original(e.original_title)+'<p>'+copy('Third-party material withheld; no author mapping inferred.','外部转载暂不复制；不推定作者对应。','Texte tiers exclu ; aucune correspondance attribuée.')+'</p>','');
- const clues=archiveLexicalCues(e);
+ const clues=archiveLexicalCues(e), recovered=archiveRecoveredCues(e);
  const body=('<p class="small">'+copy('Original title (may contain ordinary meanings and proposed correspondences)','原稿标题（可能兼含常规词义及作者对应）','Titre original (sens usuels et correspondances éventuelles)')+'</p>'+original(e.original_title))+
   (clues.length?'<p class="small">'+copy('Explicitly labelled Chinese lexical excerpts · automatic source selection; individual verification pending','原文明确标注的汉语词汇片段 · 按标签提取，逐条待核','Extraits lexicaux chinois explicitement étiquetés · sélection automatique à vérifier')+'</p>'+clues.map(original).join(''):'');
- return box(body||'<p>'+copy('No structured Chinese correspondence recovered; consult the original source where available.','暂未恢复结构化汉语对应；如有原文，请查阅原稿。','Aucune correspondance structurée retrouvée ; consulter la source.')+'</p>');
+ const supplement=recovered.length?'<h5>'+copy('Recovered author lexical cues (title / labelled body)','补录作者词汇线索（标题／正文标签）','Indices lexicaux retrouvés')+'</h5>'+[...new Set(recovered.map(c=>c.quote))].map(original).join('')+'<p class="small">'+copy('Editorial analysis: these are source-preserving sound, meaning or memory associations. A title clue may repeat an ordinary definition; it is not independently verified.','编辑分析：保留作者音义或记忆联想；标题线索也可能重复普通释义，未经独立核验。','Analyse : associations lexicales non vérifiées.')+'</p>':'';
+ return box((body+supplement)||'<p>'+copy('No structured Chinese correspondence recovered; consult the original source where available.','暂未恢复结构化汉语对应；如有原文，请查阅原稿。','Aucune correspondance structurée retrouvée ; consulter la source.')+'</p>');
 }
+
