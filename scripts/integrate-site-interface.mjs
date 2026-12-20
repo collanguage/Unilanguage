@@ -1,4 +1,5 @@
 import {renderUnifiedLanguageBook} from './reader-language-book-unified.mjs';
+import {presentAuthorCollections} from './reader-author-presentation.mjs';
 import {renderLibraryIndex, renderLibraryPage} from './reader-legacy-library.mjs';
 import { renderLegacyVocabulary } from "./reader-legacy-vocabulary.mjs";
 import { renderArchiveIndex, renderArchivePage, localizeLegacySourceLinks, legacyCitationDestinations } from "./reader-legacy-archive.mjs";
@@ -740,7 +741,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
         "Read the standardized Yunnan Yi guide", "阅读云南规范彝文专栏", escapeHtml, "Lire le guide du yi normalisé du Yunnan") + '</a></p>');
   }
   const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
-  return localizeLegacySourceLinks(name, output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse));
+  return localizeLegacySourceLinks(name, presentAuthorCollections(name, output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse)));
 }
 
 
