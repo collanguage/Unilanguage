@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {renderArchiveMapping,archiveLexicalCues,book3GroupsFor,book1Original,recoveredBook3} from './reader-author-mapping.mjs';
+import {renderArchiveMapping,archiveLexicalCues,archiveRecoveredCues,book3GroupsFor,book1Original,recoveredBook3} from './reader-author-mapping.mjs';
 import {languageBook1Notes,renderLanguageBook1} from './reader-language-book-1.mjs';
 import {languageBook2Notes,renderLanguageBook2} from './reader-language-book-2.mjs';
 import {languageBook3Vocabulary,renderLanguageBook3Vocabulary} from './reader-language-book-3-vocabulary.mjs';
@@ -56,7 +56,9 @@ export const historicalRows=archiveRecords.map(e=>{
   renderArchiveMapping(e)+
   '<p>'+link(target,'Read original note and research limits','查看原文及研究说明','Lire la note et ses limites')+
   (e.research_page?' · '+link(e.research_page,'Separate research entry and evidence','独立研究词条与证据','Entrée de recherche et preuves'):'')+'</p></div>';
- return {volume:0,id,head:e.word,summary:e.original_title,proposal:archiveLexicalCues(e).join('；'),letter:letterFor(e.word),search:esc([e.word,e.original_title,e.original_text].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
+ // Search only the already displayed word, title and lexical cues, never the complete archive body.
+ const proposal=[...archiveLexicalCues(e),...new Set(archiveRecoveredCues(e).map(c=>c.quote))].join('；');
+ return {volume:0,id,head:e.word,summary:e.original_title,proposal,letter:letterFor(e.word),search:esc([e.word,e.original_title,proposal].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
 });
 const sources=[...historicalRows,...unifiedRows.map(row=>{
  const match=row.card.match(/^<article class="legacy-card" data-legacy-search="([^"]*)"><h3 id="([^"]+)"[^>]*>[\s\S]*?<\/h3>([\s\S]*)<\/article>$/);
@@ -124,3 +126,4 @@ export function integrateUnifiedLanguageBook(name,html){
  if(!html.includes(marker))throw Error('Unified Language Book template missing marker');
  return html.replace(marker,()=>renderUnifiedLanguageBook());
 }
+
