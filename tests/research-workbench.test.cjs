@@ -110,11 +110,11 @@ test("remaining 655 records have a coverage ledger and source-anchored lexical c
  const entries=archivePages.flatMap(p=>p.entries);
  const missing=entries.filter(e=>!archiveLexicalCues(e).length);
  assert.equal(entries.length,2573);assert.equal(missing.length,655);
- assert.equal(archiveRecoveryRows.length,373);
+ assert.equal(archiveRecoveryRows.length,409);
  assert.ok(archiveRecoveryRows.every(r=>r.status==="recovered"&&missing.some(e=>e.id===r.id)));
- assert.equal(archiveRecoveryRows.reduce((n,r)=>n+r.cues.length,0),417);
- assert.equal(archiveRecoveryRows.reduce((n,r)=>n+new Set(r.cues.map(c=>c.right)).size,0),408);
- assert.equal(catalogCounts[0],2291);assert.equal(researchCatalog.length,3178);
+ assert.equal(archiveRecoveryRows.reduce((n,r)=>n+r.cues.length,0),453);
+ assert.equal(archiveRecoveryRows.reduce((n,r)=>n+new Set(r.cues.map(c=>c.right)).size,0),444);
+ assert.equal(catalogCounts[0],2327);assert.equal(researchCatalog.length,3214);
  for(const e of missing){
   const ledger=archiveRecoveryRows.find(r=>r.id===e.id), cues=archiveRecoveredCues(e), row=researchCatalog.find(r=>r.id==="archive-"+e.id);
   assert.equal(Boolean(row),ledger?.status==="recovered");
@@ -126,6 +126,10 @@ test("remaining 655 records have a coverage ledger and source-anchored lexical c
  const sky=entries.find(e=>e.id==="826");assert.match(renderArchiveMapping(sky),/盖gai/);
  assert.equal(researchCatalog.find(r=>r.id==="archive-4337").right[0],"甭");
  assert.ok(!researchCatalog.some(r=>r.id==="archive-11186"));
+ for(const [id,word] of [["12281","果"],["15917","迈"],["8848","掌"],["36395","比"],["36397","比"]]){
+  const row=researchCatalog.find(r=>r.id==="archive-"+id);assert.ok(row.right.includes(word));
+ }
+ assert.equal(missing.filter(e=>!archiveRecoveredCues(e).length).length,246);
 });
 
 test("unified search indexes displayed lexical fields, never whole archive bodies",async()=>{
