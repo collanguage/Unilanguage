@@ -4,7 +4,7 @@ import {languageBook1Notes} from './reader-language-book-1.mjs';
 import {languageBook2Notes} from './reader-language-book-2.mjs';
 import {languageBook4Notes} from './reader-language-book-4.mjs';
 import {languageBook3Vocabulary} from './reader-language-book-3-vocabulary.mjs';
-import {book1Original,book3AuthorGroups,archiveLexicalCues} from './reader-author-mapping.mjs';
+import {book1Original,book3AuthorGroups,archiveLexicalCues,archiveRecoveredCues} from './reader-author-mapping.mjs';
 import {archivePages} from './reader-legacy-archive.mjs';
 const index=JSON.parse(readFileSync(new URL('../data/language-book-headword-languages.json',import.meta.url),'utf8')).headwords;
 const unique=a=>[...new Set(a.map(x=>x.trim().normalize('NFC')).filter(Boolean))];
@@ -29,7 +29,15 @@ const volumes=[...[[1,languageBook1Notes],[2,languageBook2Notes],[4,languageBook
 // Only previously public, explicitly labelled Chinese lexical cues. Never copy body/title or infer pairs from prose.
 const archive=archivePages.flatMap(p=>p.entries.flatMap(e=>{
  const cues=archiveLexicalCues(e);
- if(!cues.length)return [];
+ if(!cues.length){
+  const recovered=archiveRecoveredCues(e);
+  if(!recovered.length)return [];
+  const source=unique(recovered.map(c=>c.quote)).join('；');
+  // Explicit additional foreign members in selected mixed titles; no pair is inferred.
+  const foreignExtras={'36518':['empty','example'],'14753':['année'],'34407':['angry'],'36639':['port'],'35560':['stream'],'36509':['sol'],'32831':['over'],'16168':['ampère']};
+  const extra=(foreignExtras[e.id]||[]).filter(w=>e.original_title.includes(w));
+  return [record({id:'archive-'+e.id,v:0,k:e.word,left:[e.word,...extra],right:recovered.map(c=>c.right),cue:source,source,sourceKind:'archive-recovered-cue',href:p.name+'#legacy-entry-'+e.id,analysisEn:'Recovered from the author’s original title or short labelled body excerpt. Sound, meaning or mnemonic association; ordinary glosses may overlap. No historical relation or evaluated link is asserted.',analysisZh:'从作者原稿标题或正文短标签补录。属于音义或记忆联想线索，也可能与普通释义重合；不主张历史同源，不是已评估映射。',glossEn:'',glossZh:'',track:''})];
+ }
  const right=unique(cues.flatMap(c=>[...c.matchAll(/([\p{Script=Han}]{1,24})\s*【[^】]{1,50}】/gu)].map(m=>m[1])));
  return [record({id:'archive-'+e.id,v:0,k:e.word,left:[e.word],right,cue:cues.join('；'),source:cues.join('；'),sourceKind:'archive-labelled-cue',href:p.name+'#legacy-entry-'+e.id,analysisEn:'Consult the source and its research limits. A labelled cue does not establish a pair.',analysisZh:'请查阅原稿及研究限制。标注的汉语线索不能直接证明对应关系。',glossEn:'',glossZh:'',track:''})];
 }));
