@@ -65,6 +65,8 @@ test("catalog is generated from public sources without inventing links",async()=
  const selected=lab.selectedSource(row,["boutis"],["被子"]);assert.deepEqual(selected.links,[]);assert.equal(selected.source,row.source);
  assert.throws(()=>lab.selectedSource(row,["unrelated"],["被子"]));
  assert.ok(lab.catalogSearch(researchCatalog,"被子","2").includes(row));
+ assert.equal(lab.catalogSearch(researchCatalog,"","records").length,887);
+ assert.ok(lab.catalogSearch(researchCatalog,"被子","records").includes(row));
  assert.deepEqual(splitCues("apply; 赖 lai; A / B; 汉字群"),{left:["apply","A","B"],right:["赖","汉字群"]});
  assert.ok(!researchCatalog.some(x=>x.id==="archive-36353"));
  assert.ok(catalogScript().startsWith("window.UnilanguageResearchCatalog="));

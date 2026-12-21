@@ -672,7 +672,7 @@ const COINS = [
     "gloss": "表演；执行",
     "glossEn": "perform; carry out",
     "candidate": "好表格",
-    "source": "Volume 3 follow-up discussion / 语言书3补充讨论",
+    "source": "Author record follow-up discussion / 记录补充讨论",
     "quote": "perform表演，好表格。",
     "zh": "读音及构词联想；实际用法仍保留表演、执行。",
     "en": "Sound and construction association; ordinary meanings remain separate."
@@ -683,7 +683,7 @@ const COINS = [
     "gloss": "完美的；使完善",
     "glossEn": "perfect; make perfect",
     "candidate": "好行为",
-    "source": "Volume 3 follow-up discussion / 语言书3补充讨论",
+    "source": "Author record follow-up discussion / 记录补充讨论",
     "quote": "perfect，好行为。",
     "zh": "作者创造性表达；好行为只覆盖部分理想化语境。",
     "en": "A creative expression; good conduct covers only some possible contexts."
@@ -694,7 +694,7 @@ const COINS = [
     "gloss": "民主主义者；民主党人（依语境）",
     "glossEn": "democrat; Democrat depending on context",
     "candidate": "半治",
-    "source": "Volume 1 / 语言书1",
+    "source": "Author record / 记录",
     "quote": "demcrat，半治",
     "zh": "保留原拼写 demcrat；半治不是正式政治术语或现行译名。",
     "en": "Original spelling demcrat retained; the coinage is not a conventional political term."
@@ -705,7 +705,7 @@ const COINS = [
     "gloss": "建议；暗示",
     "glossEn": "suggest; imply",
     "candidate": "下给",
-    "source": "Volume 1 / 语言书1",
+    "source": "Author record / 记录",
     "quote": "suggest，下给",
     "zh": "创造性音义重编码；与建议、暗示的语义距离待检。",
     "en": "Creative recoding; the semantic distance from suggestion remains to be assessed."
@@ -716,7 +716,7 @@ const COINS = [
     "gloss": "壮观的；引人注目的",
     "glossEn": "spectacular",
     "candidate": "壮光",
-    "source": "Volume 3 / 语言书3",
+    "source": "Author record / 记录",
     "quote": "所以spectaculair可以对应壮光的。",
     "zh": "保留 spectaculair 原形；壮光通过光的意象创作。",
     "en": "Preserve original spelling spectaculair; 壮光 uses imagery of light."
@@ -727,7 +727,7 @@ const COINS = [
     "gloss": "天空",
     "glossEn": "sky",
     "candidate": "盖",
-    "source": "Volume 1 / 语言书1",
+    "source": "Author record / 记录",
     "quote": "sky盖，在太空中飞行看地球，有一个盖子",
     "zh": "以天空为盖的形象联想；不作为同源证据。",
     "en": "Sky-as-cover imagery; not evidence of historical cognacy."
@@ -759,7 +759,7 @@ function makeCoin(values,example){
 function exportRecord(kind,data){return {schema:"unilanguage-research-workbench-v1",kind,publication_status:"unpublished",evidence_status:"unverified",...data};}
 const AXES=[{id:"boundary",en:"Boundary",zh:"内外",values:[["Inner","内"],["Outer","外"]]},{id:"motion",en:"Motion",zh:"动静",values:[["Still","静"],["Moving","动"]]},{id:"representation",en:"Representation",zh:"表征",values:[["Concrete","具体"],["Abstract","抽象"]]}];
 const BAGUA=[["乾","☰","Qian · strength","刚健"],["坤","☷","Kun · receptivity","承载"],["震","☳","Zhen · initiation","启动"],["巽","☴","Xun · penetration","渗透"],["坎","☵","Kan · flow / risk","流动／险"],["离","☲","Li · light / attachment","光明／附着"],["艮","☶","Gen · stillness","止"],["兑","☱","Dui · exchange / joy","交流／悦"]];
-function catalogSearch(records,q,volume="all"){const key=clean(q).normalize("NFKC").toLowerCase();return records.filter(r=>(volume==="all"||String(r.v)===volume)&&(!key||[r.k,r.cue,r.source,...r.left,...r.right].join(" ").normalize("NFKC").toLowerCase().includes(key)));}
+function catalogSearch(records,q,volume="all"){const key=clean(q).normalize("NFKC").toLowerCase();return records.filter(r=>(volume==="all"||(volume==="records"?r.v>0:String(r.v)===volume))&&(!key||[r.k,r.cue,r.source,...r.left,...r.right].join(" ").normalize("NFKC").toLowerCase().includes(key)));}
 function sourcePairs(record,left,right){return (record?.authorPairs||[]).filter(x=>left.includes(x.left)&&right.includes(x.right));}
 function selectedSource(record,left,right){if(!record||!left.length||!right.length||left.length>LIMIT||right.length>LIMIT||new Set(left).size!==left.length||new Set(right).size!==right.length||left.some(x=>!record.left.includes(x))||right.some(x=>!record.right.includes(x)))throw Error("selection");return {...record,left:[...left],right:[...right],authorPairs:sourcePairs(record,left,right),links:[],catalog:true};}
 function memberKey(side,word){return JSON.stringify([side,word]);}
@@ -864,18 +864,18 @@ function renderCoins(){
  const remove=el("button",tr("Remove draft","移除草案"),{type:"button"});remove.addEventListener("click",()=>{cards.splice(index,1);renderCoins();message("coin","Draft removed.","已移除草案。");});a.append(remove);box.append(a);});
 }
 function refreshLanguage(){
- options($("set-preset"),SETS.map(s=>[s.id,tr("Book "+s.v+" · "+s.en,"语言书"+s.v+" · "+s.zh)]));
+ options($("set-preset"),SETS.map(s=>[s.id,tr("Record · "+s.en,"记录 · "+s.zh)]));
  options($("coin-preset"),COINS.map((c,i)=>[String(i),c.word+" → "+c.candidate+" ("+c.lang.toUpperCase()+")"]));
  options($("coin-lang"),[["en",tr("English","英语")],["fr",tr("French","法语")],["other",tr("Other","其他")]]);
  sourceBlock();coinBlock();linkInputs(true);renderMatrix();renderLinks();renderCoins();refreshCatalogLanguage();refreshPropertyLanguage();
  if(setMessage)$("set-status").textContent=tr(...setMessage);if(coinMessage)$("coin-status").textContent=tr(...coinMessage);
 }
 
-function sourceName(v){return v===0?tr("Historical archive","历史原稿"):tr("Language Book "+v,"语言书"+v);}
+function sourceName(v){return v===0?tr("Historical archive","历史原稿"):tr("Record","记录");}
 function sourceKind(r){return r.sourceKind==="original-excerpt"?tr("Recovered original excerpt","已恢复原文片段"):r.sourceKind==="archive-recovered-cue"?tr("Recovered title / labelled body cue","补录标题／正文标签线索"):r.sourceKind==="archive-labelled-cue"?tr("Labelled Chinese lexical cue","已标注的汉语词汇线索"):tr("Existing editorial note — not verbatim","已有编辑摘要，非逐字原文");}
 function setReference(){return setSource?{id:setSource.id,volume:setSource.v,headword:setSource.k,source_text:setSource.source,source_kind:setSource.sourceKind||"editorial-condensation",href:setSource.href||"legacy-language-book-"+setSource.v+".html",cue:setSource.cue||null,track:setSource.track||null,author_correspondence_references:sourcePairs(setSource,left,right),property_references:(setSource.propertyReferences||[]).filter(x=>left.includes(x.member))}:null;}
 const PAGE=12;
-function refreshCatalogLanguage(){if(!$("catalog-volume"))return;const choices=[...$("catalog-detail").querySelectorAll("input:checked")].map(x=>JSON.stringify([x.dataset.catalogSide,x.value]));options($("catalog-volume"),[["all",tr("All sources","全部来源")],...[1,2,3,4,0].map(v=>[String(v),sourceName(v)+" ("+(window.UnilanguageResearchCatalog?.counts?.[v]||0)+")"])]);renderCatalog(false);if(catalogSource){renderCatalogDetail();for(const x of $("catalog-detail").querySelectorAll("input"))x.checked=choices.includes(JSON.stringify([x.dataset.catalogSide,x.value]));}}
+function refreshCatalogLanguage(){if(!$("catalog-volume"))return;const choices=[...$("catalog-detail").querySelectorAll("input:checked")].map(x=>JSON.stringify([x.dataset.catalogSide,x.value]));options($("catalog-volume"),[["all",tr("All sources","全部来源")],["records",tr("Author records","作者记录")+" ("+[1,2,3,4].reduce((n,v)=>n+(window.UnilanguageResearchCatalog?.counts?.[v]||0),0)+")"],["0",sourceName(0)+" ("+(window.UnilanguageResearchCatalog?.counts?.[0]||0)+")"]]);renderCatalog(false);if(catalogSource){renderCatalogDetail();for(const x of $("catalog-detail").querySelectorAll("input"))x.checked=choices.includes(JSON.stringify([x.dataset.catalogSide,x.value]));}}
 function renderCatalog(resetDetail=true){
  if(!$("catalog-query"))return;
  const found=catalogSearch(catalog,$("catalog-query").value,$("catalog-volume").value||"all");
