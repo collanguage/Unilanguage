@@ -14,6 +14,7 @@ const labels=s=>s
  .replace(/Extrait original · volume [1-4]/g,'Extrait original · note')
  .replace(/143 groups in Book 2, 349 in Book 4/g,'492 groups in the source records')
  .replace(/第二卷143组、第四卷349组/g,'记录共492组')
+ .replace(/相关语言书[1-4]组/g,'相关记录组')
  .replace(new RegExp('语言书(?:记录)?\\s*'+numbers,'g'),'记录')
  .replace(new RegExp('(?:记录|原稿记录)\\s*'+numbers,'g'),'记录')
  .replace(/《记录》/g,'原稿记录')
