@@ -31,7 +31,7 @@ test('one index link in author hub and supplement accessible inside topic list',
 
 test('all numbered author labels and ranges become unnumbered, preserving links and raw text',async()=>{
  const {presentAuthorCollections}=await load();
- const source=copy('Language Books 1–4','语言书1–4','Livres 1–4')+copy('Author record 2','记录2','Note 2')+copy('Supplement: Books 2 and 4','记录2与4补充研究','notes 2 et 4')+copy('Source volume','来源卷','Source')+'<blockquote data-reader-original-copy>记录3 语言书1</blockquote>';
+ const source=copy('Language Books 1–4','语言书1–4','Livres 1–4')+copy('Author record 2','记录2','Note 2')+copy('Supplement: Books 2 and 4','记录2与4补充研究','notes 2 et 4')+copy('Related Language Book 4 groups','相关语言书4组','Note 4')+copy('Source volume','来源卷','Source')+'<blockquote data-reader-original-copy>记录3 语言书1</blockquote>';
  for(const page of ['author-hub.html','author-ideas.html','collanguage.html','legacy-language-book.html','legacy-vocabulary.html','legacy-language-book-1.html','language-book-2-analysis.html','research-workbench.html']){
   const h=presentAuthorCollections(page,source);
   assert.doesNotMatch(h.split('<blockquote')[0],/(?:记录|Record|Note|Book|Livre)\s*[1-4]/i);
