@@ -92,3 +92,11 @@ test('Script editions: distinct regional routes and honest fallback',()=>{
  assert.match(source,/不以四川彝文代替/);
  assert.match(source,/language === "yi-yunnan" \? "zh-Hans" : language/);
 });
+
+test('Script editions: Yunnan dictionary IDs are references rather than encoded translations',()=>{
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const y=catalog.locales['yi-yunnan'];
+ assert.equal(y.entries.length,0);
+ assert.deepEqual(y.referenceRecords.map(r=>r.id),['D0-03107','D0-03408']);
+ assert.ok(y.referenceRecords.every(r=>r.status==='reference-only'&&r.glyphEncoding==='pending'&&r.source.includes('22183')));
+});
