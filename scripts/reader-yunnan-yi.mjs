@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
-const yunnanReferences = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8")).locales["yi-yunnan"].referenceRecords ?? [];
+const yunnanCatalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8")).locales["yi-yunnan"];
+const yunnanReferences = yunnanCatalog.referenceRecords ?? [];
+const standardTableReferences = yunnanCatalog.standardTableReferences ?? [];
 
 export const yunnanYiTitle = ["Standardized Yunnan Yi", "云南规范彝文", "Écriture yi normalisée du Yunnan"];
 
@@ -48,6 +50,11 @@ export function renderYunnanYi(copy) {
       <ul>${yunnanReferences.map(record => `<li><a href="${record.source}" data-reader-original-copy><code>${record.id}</code></a> · <span data-reader-original-copy>${record.reading}</span> · ${copy(record.meaningEn,record.meaningZh,record.meaningFr)} · ${copy("Digital glyph pending","数字字形待补","Glyphe numérique en attente")}</li>`).join("")}</ul>
       <p>${copy("The provincial font and input method are documented, but no authorized downloadable font and compatible character map have been verified here. The distinct Yunnan reading mode retains source text until those resources are available. The Sani scan font and general Yi community resources are not substitutes for the Yunnan provincial standard.","官方资料已说明省规范字库与输入法，本项目尚未取得可合法再分发的字库和匹配字表。云南阅读模式在资源具备前保留原文；撒尼扫描字库与通用彝文社区资料均不能直接代替云南省规范。","La police et la saisie provinciales sont documentées, mais aucune police redistribuable et table compatible n'a été vérifiée ici. Le mode du Yunnan conserve le texte source en attendant ces ressources ; les polices sani et les ressources communautaires ne remplacent pas la norme provinciale.")}</p>
     </section>
+    <section aria-labelledby="yunnan-standard-table">
+      <h2 id="yunnan-standard-table">${copy("Provincial standard table: reading and meaning index","云南规范字表：读音与释义索引","Table provinciale : index des lectures et des sens")}</h2>
+      <p>${copy("Selected identifiers from the 2020 revision of the scheme, indexed on the Yunnan minority language and culture portal. The indexed text provides readings and glosses, but the original glyphs were not visually verified. These reference identifiers are not font mappings or website translations.","云南少数民族语言文化网索引的2020年修订方案提供了部分字表序号、读音与释义。本次尚未能直接查看原始字形；下列编号不是字库编码，也不是网站彝文译文。","Sélection de numéros du projet révisé en 2020, indexé sur le portail des langues et cultures minoritaires du Yunnan. Les lectures et les sens sont indexés, mais les glyphes originaux ne sont pas vérifiés visuellement. Ces identifiants ne sont ni des codes de police ni des traductions du site.")}</p>
+      <ul>${standardTableReferences.map(record => `<li><a href="${record.source}" data-reader-original-copy><code>${record.id}</code></a> · <span data-reader-original-copy>${record.reading}</span> · ${copy(record.meaningEn,record.meaningZh,record.meaningFr)} · ${copy("Glyph pending","字形待核","Glyphe à vérifier")}</li>`).join("")}</ul>
+    </section>
     <section aria-labelledby="yunnan-font-preflight">
       <h2 id="yunnan-font-preflight">${copy("Digital font candidates and encoding validation","候选字库与编码验证","Polices candidates et validation du codage")}</h2>
       <p>${copy("The provincial office reports version 1.1 of its standardized Yi font and shape-based input software, with Song and Hei typefaces. Uni-Yi offers two downloadable common-script fonts and dialect dictionaries. Their availability does not establish redistribution rights, nor does a cross-dialect font establish Yunnan provincial character equivalence.","省民语委办公室公告介绍了云南规范彝文字库及型码输入法 1.1 版（宋体、黑体）。零彝提供两套通用彝文字库及分方言在线词典，但可下载不代表可再分发，通用字库也不等于云南省规范字表。","Le bureau provincial indique la version 1.1 de sa police normalisée (Song et Hei) et de sa méthode de saisie. Uni-Yi propose deux polices communes et des dictionnaires dialectaux. Le téléchargement ne prouve ni le droit de redistribution ni l’équivalence avec le standard provincial.")}</p>
@@ -68,9 +75,9 @@ export function renderYunnanYi(copy) {
     </section>
     <section aria-labelledby="yunnan-yi-sources">
       <h2 id="yunnan-yi-sources">${copy("Sources and further reading","来源与阅读入口","Sources et lectures")}</h2>
-      <p>${copy("The official notice returned HTTP 403 in this environment. The credited reproduction supplied the verified figures. The circulated scheme PDF returned HTTP 503. Its provenance and reuse terms remain unverified.",
-        "本次云端访问官方公告返回 403，统计数字以署名转载正文核对。流传的方案 PDF 返回 503，发布机构与重用条件暂未核实。",
-        "L’annonce officielle a renvoyé une erreur HTTP 403 dans cet environnement. La reproduction attribuée a permis de vérifier les chiffres. Le PDF diffusé a renvoyé une erreur 503, et son origine et ses droits restent à vérifier.")}</p>
+      <p>${copy("The official notice returned HTTP 403 in this environment. The credited reproduction supplied the verified figures. The provincial language and culture portal has an indexed scheme PDF. Direct rendering of the PDF failed in this environment; font reuse rights remain unverified.",
+        "本次云端访问官方公告返回 403，统计数字以署名转载正文核对。云南少数民族语言文化网的方案 PDF 已能检索到索引文本，但本次云端无法直接显示原始 PDF；字库重用许可仍待核实。",
+        "L’annonce officielle a renvoyé une erreur HTTP 403 dans cet environnement. La reproduction attribuée a permis de vérifier les chiffres. Le PDF du portail provincial est indexé mais son affichage direct a échoué ; les droits de réutilisation restent à vérifier.")}</p>
       <ul>${sources.map(([en,zh,fr,url]) => `<li><a href="${url}">${copy(en,zh,fr)}</a></li>`).join("")}</ul>
       <p><a href="space-language.html#heritage-yi-yunnan">${copy("Yunnan sources in the Heritage Registry","符号遗产登记库的云南资料","Sources du Yunnan dans le registre patrimonial")}</a></p>
       <p><a href="yi-preparation.html">${copy("Liangshan Nuosu reader preparation","规范凉山诺苏彝文准备页","Préparation de la lecture en nuosu du Liangshan")}</a></p>
