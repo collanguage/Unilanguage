@@ -54,3 +54,17 @@ test('Script editions: route coverage never declares a page translated',async()=
  assert.ok(report.routes.every(route=>Object.values(route.locales).every(locale=>locale.status==='incomplete')));
  fs.rmSync(root,{recursive:true,force:true});
 });
+
+test('Script editions: queue tracks marked prose and deduplicates source units',async()=>{
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-script-queue-'));
+ try {
+   fs.writeFileSync(path.join(root,'index.html'),'<nav data-reader-navigation><span data-reader-text><span lang="en">Word</span></span></nav><p lang="en" data-script-source> Rules &amp;   data </p>');
+   fs.writeFileSync(path.join(root,'book.html'),'<nav data-reader-navigation><span data-reader-en="Word">Word</span></nav>');
+   const report=scriptRouteInventory(root);
+   assert.equal(report.uniqueMarkedUnits,2);
+   assert.equal(report.queue.find(x=>x.source==='Word').pages.length,2);
+   assert.equal(report.queue.find(x=>x.source==='Rules & data').locales.bo,'pending');
+   assert.equal(report.queue.find(x=>x.source==='Word').priority,1);
+ } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});
