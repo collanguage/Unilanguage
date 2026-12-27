@@ -10,6 +10,7 @@ import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associa
 import { inspirationCategoryLink, inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
+import { integrateScriptLocales } from "./reader-script-locales.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { hasResearchWordEdition, researchWordEdition } from "./reader-research-word-editions.mjs";
 import { localizeDiachronicReader } from "./reader-diachronic-edition.mjs";
@@ -365,8 +366,8 @@ export function integrateReaderRoutes(source, publishedFiles) {
       if (!files.has(alias)) routes.add(alias);
     }
   }
-  return source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");")
-    .replace("const frenchPhrases = {};", () => "const frenchPhrases = " + JSON.stringify(frenchPhrases) + ";");
+  return integrateScriptLocales(source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");")
+    .replace("const frenchPhrases = {};", () => "const frenchPhrases = " + JSON.stringify(frenchPhrases) + ";"));
 }
 
 export function integrateCitationDestinations(source) {
@@ -469,7 +470,8 @@ function repairArchiveLinks(name, html) {
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html, readerStylesheet = "css/reader-interface.css") {
   if (name === "chinese-choice.html" || name === "yi.html") return html;
-  if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
+  if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance())
+    .replace('<button type="button" data-reader-language="bilingual"', '<button type="button" data-script-preview hidden data-reader-language="ii" aria-pressed="false"><span lang="ii">ꆈꌠꉙ</span> · 彝文预览</button><button type="button" data-script-preview hidden data-reader-language="bo" aria-pressed="false"><span lang="bo">བོད་ཡིག་</span> · 藏文预览</button><button type="button" data-reader-language="bilingual"');
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
@@ -572,7 +574,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '</span></span>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
     '<span class="reader-language-option"><span class="reader-yi-preparation-link">' + yiEntry + '</span>' + yiRegions +
-    '</span>' + tibetanEntry + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
+    '</span>' + tibetanEntry + '<button type="button" data-script-preview hidden data-reader-language="ii" aria-pressed="false"><span lang="ii">ꆈꌠꉙ</span> · 彝文预览</button><button type="button" data-script-preview hidden data-reader-language="bo" aria-pressed="false"><span lang="bo">བོད་ཡིག་</span> · 藏文预览</button>' + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
     '</p>' + yiRegions + '<p>' + tibetanEntry + '</p></noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
