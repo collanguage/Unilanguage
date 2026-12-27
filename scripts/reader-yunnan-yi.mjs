@@ -1,6 +1,7 @@
 export const yunnanYiTitle = ["Standardized Yunnan Yi", "云南规范彝文", "Écriture yi normalisée du Yunnan"];
 
 const sources = [
+  ["Yunnan standardized Yi font and input method (official notice)", "云南规范彝文字库及型码输入法（官方公告）", "Police et méthode de saisie du yi normalisé du Yunnan (annonce officielle)", "https://mzzj.yn.gov.cn/html/2023/weishudongtai_0110/46340.html"],
   ["Yunnan Ethnic and Religious Affairs Commission · 2024 publication notice", "云南省民族宗教委 · 2024 年编译出版公告", "Commission des affaires ethniques et religieuses du Yunnan · annonce de 2024", "https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html"],
   ["2024 notice reproduced by Yizuren (credited to the provincial ethnic languages office)", "彝族人网转载公告（署名云南省民语委办公室）", "Annonce de 2024 reproduite par Yizuren (attribuée au bureau provincial des langues ethniques)", "https://www.yizuren.com/book/sxdt/46353.html"],
   ["Yi Studies Network · account of the standardization work (supplementary)", "彝学研究网 · 云南规范彝文工作历程（补充资料）", "Réseau d’études yi · historique de la normalisation (complément)", "https://www.yixueyanjiu.com/newsview.jsp?class=8&amp;id=32485"],
@@ -46,3 +47,4 @@ export function renderYunnanYi(copy) {
     </section>
   </article>`;
 }
+
