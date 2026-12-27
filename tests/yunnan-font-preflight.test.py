@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from fontTools.fontBuilder import FontBuilder
+from fontTools.ttLib import TTFont
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 
 spec = importlib.util.spec_from_file_location("preflight", Path(__file__).parents[1] / "scripts/validate-yunnan-yi-font.py")
@@ -22,7 +23,16 @@ class FontPreflightTest(unittest.TestCase):
         names = [".notdef","testOne","testTwo"]
         builder.setupGlyphOrder(names)
         builder.setupCharacterMap({0xE000:"testOne",0xE001:"testTwo",0xA000:"testOne"})
-        builder.setupGlyf({name:TTGlyphPen(None).glyph() for name in names})
+        glyphs = {}
+        for n, name in enumerate(names):
+            pen = TTGlyphPen(None)
+            if name != ".notdef":
+                pen.moveTo((20, 20))
+                pen.lineTo((100 + n * 50, 20))
+                pen.lineTo((100, 200))
+                pen.closePath()
+            glyphs[name] = pen.glyph()
+        builder.setupGlyf(glyphs)
         builder.setupHorizontalMetrics({name:(600,0) for name in names})
         builder.setupHorizontalHeader(ascent=800,descent=-200)
         builder.setupNameTable({"familyName":"Synthetic test only","styleName":"Regular"})
@@ -55,6 +65,20 @@ class FontPreflightTest(unittest.TestCase):
     def test_wrong_hash_rejected(self):
         self.record["fontSha256"]="wrong"
         with self.assertRaisesRegex(ValueError,"Font checksum"):
+            self.run_preflight()
+    def test_blank_glyph_rejected(self):
+        with TTFont(self.font) as f:
+            f["glyf"]["testOne"] = TTGlyphPen(None).glyph()
+            f.save(self.font)
+        self.record["fontSha256"] = self.hash(self.font)
+        with self.assertRaisesRegex(ValueError, "blank or degenerate"):
+            self.run_preflight()
+    def test_restricted_embedding_rejected(self):
+        with TTFont(self.font) as f:
+            f["OS/2"].fsType = 2
+            f.save(self.font)
+        self.record["fontSha256"] = self.hash(self.font)
+        with self.assertRaisesRegex(ValueError, "restricts embedding"):
             self.run_preflight()
     def test_missing_license_rejected(self):
         self.license.write_text("",encoding="utf-8")
