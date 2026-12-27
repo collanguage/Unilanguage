@@ -132,3 +132,18 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  assert.match(page,/OFL 1.1 开源字库/);
  assert.match(page,/不是云南省规范字符集/);
 });
+
+test('Script editions: provincial standard table IDs are not glyph encodings',async()=>{
+ const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const y=catalog.locales['yi-yunnan'];
+ const refs=y.standardTableReferences;
+ assert.equal(refs.length,21);
+ assert.equal(new Set(refs.map(r=>r.id)).size,refs.length);
+ assert.ok(refs.every(r=>/^YN2020-\d{4}$/.test(r.id)&&r.reading&&r.meaningZh&&r.meaningEn&&r.meaningFr&&r.status==='reference-only'&&r.glyphEncoding==='pending'&&r.glyphVisualReview==='pending'&&r.source.startsWith('https://www.ynmyw.cn/')));
+ assert.equal(y.entries.length,0);
+ const rendered=renderYunnanYi((_en,zh)=>zh);
+ assert.match(rendered,/云南规范字表：读音与释义索引/);
+ assert.match(rendered,/YN2020-0014/);
+ assert.match(rendered,/字形待核/);
+});
