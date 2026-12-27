@@ -27,3 +27,30 @@ test('Publication output: editorial scaffolds are excluded, reader research reso
  assert.equal(publicationFileAllowed('words/sky.html'),true);
  assert.equal(publicationFileAllowed('docs/research/tier-c-batch3-freeze.md'),true);
 });
+
+test('Script editions: source-backed seed and production gate',async()=>{
+ const {scriptLocales,scriptPreviewEnabled,integrateScriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const phrases=scriptLocales();
+ assert.equal(phrases.ii.Home,'ꂴꏾꌠ');
+ assert.equal(phrases.bo.Dictionary,'ཚིག་མཛོད།');
+ assert.equal(phrases.ii.Dictionary,undefined);
+ assert.equal(scriptPreviewEnabled('production'),false);
+ assert.equal(scriptPreviewEnabled('deploy-preview'),true);
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ assert.match(integrateScriptLocales(source,'production'),/const scriptLocalePreview = false;/);
+ assert.match(integrateScriptLocales(source,'deploy-preview'),/const scriptLocalePreview = true;/);
+});
+test('Script editions: route coverage never declares a page translated',async()=>{
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-script-preview-'));
+ fs.mkdirSync(path.join(root,'words'));
+ fs.writeFileSync(path.join(root,'index.html'),'<nav data-reader-navigation><span data-reader-en="Home">Home</span></nav>');
+ fs.writeFileSync(path.join(root,'words','water.html'),'<nav data-reader-navigation><span data-reader-en="Dictionary">Dictionary</span></nav>');
+ fs.writeFileSync(path.join(root,'unrelated.html'),'<p>Non-reader</p>');
+ const report=scriptRouteInventory(root);
+ assert.equal(report.routeCount,2);
+ assert.equal(report.routes[0].locales.ii.matchedAttributeKeys,1);
+ assert.equal(report.routes[1].locales.ii.matchedAttributeKeys,0);
+ assert.ok(report.routes.every(route=>Object.values(route.locales).every(locale=>locale.status==='incomplete')));
+ fs.rmSync(root,{recursive:true,force:true});
+});
