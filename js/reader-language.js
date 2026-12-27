@@ -15,7 +15,7 @@
   const citationNotices = {};
   const scriptLocalePhrases = {};
   const scriptLocalePreview = false;
-  const scriptModes = new Set(["ii", "bo"]);
+  const scriptModes = new Set(["ii", "yi-yunnan", "bo"]);
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
   if (scriptLocalePreview) for (const mode of scriptModes) validLanguages.add(mode);
   function scriptTranslation(en, mode = language) {
@@ -94,6 +94,7 @@
   }
 
   function text(en, zh, fr) {
+    if (language === "yi-yunnan") return zh ?? en;
     if (scriptModes.has(language)) return scriptTranslation(en) ?? en ?? zh;
     if (language === "fr") return fr ?? french(en) ?? en;
     if (language === traditionalMode) return convertTraditional(zh ?? en);
@@ -207,7 +208,7 @@
     }
     const englishFallback = (scriptModes.has(language) && !scriptTranslation(en)) || (language === "fr" && !fr) ||
       (language === traditionalMode && en === zh && !/\p{Script=Han}/u.test(en));
-    element.lang = englishFallback ? "en" : scriptModes.has(language) ? language : root.lang;
+    element.lang = language === "yi-yunnan" ? (zh ? "zh-Hans" : "en") : englishFallback ? "en" : scriptModes.has(language) ? language : root.lang;
   }
 
   // Pilot translations are opt-in, exact-source keyed, and never overwrite archived text.
@@ -249,11 +250,11 @@
     }
     const english = document.createElement("span");
     english.lang = "en";
-    english.textContent = (language === "ii" ? "Liangshan Yi" : "Tibetan") +
-      " translation preview — incomplete. Source-matched vocabulary and AI drafts are not yet reviewed by native speakers; unmatched text remains in the source language.";
+    english.textContent = ({"ii":"Sichuan Liangshan Yi","yi-yunnan":"Yunnan standardized Yi (source-language fallback; digital glyph resources pending)","bo":"Tibetan"}[language]) +
+      " — All pages in this draft edition are unreviewed and may contain errors. Untranslated text remains in its source language.";
     const chinese = document.createElement("span");
     chinese.lang = "zh-Hans";
-    chinese.textContent = " · 翻译预览：尚未完成。有来源的词汇与 AI 译稿均待母语者审校，未译内容保留原文。";
+    chinese.textContent = " · " + (language === "yi-yunnan" ? "云南规范彝文：字形与编码资料待取得，当前保留中文或原文，不以四川彝文代替。 " : "") + "本版本所有页面未经审校，可能存在翻译错误。未译内容保留原文。";
     notice.replaceChildren(english, chinese);
   }
 
@@ -331,9 +332,10 @@
   }
 
   function apply() {
-    root.dataset.readerLanguage = language;
+    root.dataset.readerEdition = language;
+    root.dataset.readerLanguage = language === "yi-yunnan" ? "zh-Hans" : language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
-    root.lang = language === "bilingual" || scriptModes.has(language) ? "en" : language;
+    root.lang = language === "yi-yunnan" ? "zh-Hans" : language === "bilingual" || scriptModes.has(language) ? "en" : language;
     if (language !== traditionalMode) restoreSimplified();
     if (language === "fr") localizeFrench(document);
     if (scriptModes.has(language)) localizeScript(document);
@@ -501,3 +503,4 @@
   if (scriptLocalePreview) document.querySelectorAll("[data-script-preview]").forEach(element => { element.hidden = false; });
   enableReadingNavigation();
 })();
+
