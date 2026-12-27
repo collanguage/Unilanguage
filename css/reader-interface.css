@@ -1080,3 +1080,16 @@ main[data-reader-layout] pre {
 .tibetan-samples figure { flex: 1 1 12rem; margin: 0; padding: .9rem; border: 1px solid var(--reader-border); border-radius: .5rem; }
 .tibetan-samples .tibetan-real, .tibetan-samples .tibetan-hanzi { font-size: clamp(2rem, 6vw, 3.25rem); }
 .tibetan-samples figcaption { margin-top: .6rem; }
+
+/* Unfinished script editions: never show pilot buttons in production. */
+[data-script-preview][hidden], [data-script-translation] { display: none !important; }
+[data-reader-language="ii"] [data-script-translation="ii"],
+[data-reader-language="bo"] [data-script-translation="bo"] { display: inline !important; }
+[data-reader-language="ii"] :not([data-reader-en])[data-reader-text]:has(> [data-script-translation="ii"]) > :not([data-script-translation="ii"]),
+[data-reader-language="bo"] :not([data-reader-en])[data-reader-text]:has(> [data-script-translation="bo"]) > :not([data-script-translation="bo"]) { display: none !important; }
+[data-reader-language="ii"] [data-reader-text]:has(> [lang="en"]):not(:has(> [data-script-translation="ii"])) > :is([lang="zh-Hans"], .reader-separator),
+[data-reader-language="bo"] [data-reader-text]:has(> [lang="en"]):not(:has(> [data-script-translation="bo"])) > :is([lang="zh-Hans"], .reader-separator) { display: none; }
+[data-script-preview-notice] { margin-block: 1rem; padding: .8rem 1rem; border: 1px solid var(--reader-border); border-inline-start: 4px solid var(--reader-accent, #ffc578); border-radius: .35rem; }
+@font-face { font-family: "Yi Reader Existing Names"; src: url("../fonts/yi-interface-noto.ttf") format("truetype"); font-display: swap; unicode-range: U+A000-A48F; }
+:root [data-script-preview] [lang="ii"], :root[data-reader-language="ii"] [data-script-translation="ii"], :root[data-reader-language="ii"] [data-reader-en][lang="ii"] { font-family: "Yi Reader Existing Names", "Noto Sans Yi", "Nuosu SIL", "Microsoft Yi Baiti", sans-serif; }
+:root [data-script-preview] [lang="bo"], :root[data-reader-language="bo"] [data-script-translation="bo"], :root[data-reader-language="bo"] [data-reader-en][lang="bo"] { font-family: "Noto Serif Tibetan", "Jomolhari", "Microsoft Himalaya", serif; }
