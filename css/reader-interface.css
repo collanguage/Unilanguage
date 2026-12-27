@@ -1074,8 +1074,7 @@ main[data-reader-layout] pre {
 /* Tibetan heritage entry: keep native script distinct from the experimental Han lettering. */
 .reader-tibetan-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-height: 44px; width: fit-content; }
 .tibetan-real { font-family: "Noto Serif Tibetan", "Jomolhari", "Microsoft Himalaya", "Tibetan Machine Uni", serif; font-size: 1.35em; line-height: 1.7; font-weight: normal; }
-.tibetan-hanzi { display: inline-flex; align-items: center; gap: .1em; font-family: "KaiTi", "STKaiti", "Noto Serif CJK SC", "Songti SC", serif; font-weight: 700; line-height: 1.15; font-size: 1.08em; letter-spacing: -.06em; }
-.tibetan-hanzi > span { display: inline-block; border-block-start: .09em solid currentColor; padding-block-start: .04em; transform: skewX(-9deg) scaleX(.88); transform-origin: center; }
+.tibetan-hanzi { display: inline-block; width: 2.1em; height: 1.2em; vertical-align: middle; flex-shrink: 0; }
 .tibetan-samples { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
 .tibetan-samples figure { flex: 1 1 12rem; margin: 0; padding: .9rem; border: 1px solid var(--reader-border); border-radius: .5rem; }
 .tibetan-samples .tibetan-real, .tibetan-samples .tibetan-hanzi { font-size: clamp(2rem, 6vw, 3.25rem); }
@@ -1093,3 +1092,6 @@ main[data-reader-layout] pre {
 @font-face { font-family: "Yi Reader Existing Names"; src: url("../fonts/yi-interface-noto.ttf") format("truetype"); font-display: swap; unicode-range: U+A000-A48F; }
 :root [data-script-preview] [lang="ii"], :root[data-reader-language="ii"] [data-script-translation="ii"], :root[data-reader-language="ii"] [data-reader-en][lang="ii"] { font-family: "Yi Reader Existing Names", "Noto Sans Yi", "Nuosu SIL", "Microsoft Yi Baiti", sans-serif; }
 :root [data-script-preview] [lang="bo"], :root[data-reader-language="bo"] [data-script-translation="bo"], :root[data-reader-language="bo"] [data-reader-en][lang="bo"] { font-family: "Noto Serif Tibetan", "Jomolhari", "Microsoft Himalaya", serif; }
+
+[data-reader-language="ii"] [data-script-translation="ii"][data-script-prose],
+[data-reader-language="bo"] [data-script-translation="bo"][data-script-prose] { display: block !important; }
