@@ -138,12 +138,29 @@ test('Script editions: provincial standard table IDs are not glyph encodings',as
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const y=catalog.locales['yi-yunnan'];
  const refs=y.standardTableReferences;
- assert.equal(refs.length,21);
+ assert.equal(refs.length,33);
  assert.equal(new Set(refs.map(r=>r.id)).size,refs.length);
  assert.ok(refs.every(r=>/^YN2020-\d{4}$/.test(r.id)&&r.reading&&r.meaningZh&&r.meaningEn&&r.meaningFr&&r.status==='reference-only'&&r.glyphEncoding==='pending'&&r.glyphVisualReview==='pending'&&r.source.startsWith('https://www.ynmyw.cn/')));
  assert.equal(y.entries.length,0);
  const rendered=renderYunnanYi((_en,zh)=>zh);
  assert.match(rendered,/云南规范字表：读音与释义索引/);
  assert.match(rendered,/YN2020-0014/);
+ assert.match(rendered,/YN2020-0057/);
+ assert.match(rendered,/18000 余条/);
+ assert.equal(y.dictionaryEditionNote.fullText,"not acquired");
+ assert.equal(y.dictionaryEditionNote.reuseRights,"unverified");
  assert.match(rendered,/字形待核/);
+});
+
+test('Script editions: research prose and practical lexical additions preserve draft boundaries',async()=>{
+ const {scriptLocaleMetadata,scriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const entries=scriptLocales(), metadata=scriptLocaleMetadata();
+ const prose='A cube is a candidate visualization, not an established linguistic law. Define dimensions before comparing alternative models.';
+ assert.match(entries.bo[prose],/[\u0f00-\u0fff]/u);
+ assert.equal(metadata.bo[prose].status,'ai-draft');
+ assert.equal(metadata.bo[prose].nativeReview,'pending');
+ assert.equal(entries.ii.Knife,'ꅅꃅ');
+ assert.equal(metadata.ii.Knife.status,'attested');
+ assert.match(metadata.ii.Knife.source,/lesson_09/);
+ assert.deepEqual(entries['yi-yunnan'],{});
 });
