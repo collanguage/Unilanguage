@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import path from "node:path";
-import { scriptLocales } from "./reader-script-locales.mjs";
+import { scriptLocales, scriptLocaleMetadata } from "./reader-script-locales.mjs";
 const decode = text => text.replace(/&(?:amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-f]+);/gi, entity => {
   const named = {"&amp;":"&","&quot;":'"',"&apos;":"'","&lt;":"<","&gt;":">","&nbsp;":" "};
   if (Object.hasOwn(named,entity)) return named[entity];
@@ -11,8 +11,12 @@ const decode = text => text.replace(/&(?:amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-f]
 }).trim().replace(/\s+/g," ");
 export function scriptRouteInventory(out) {
   const routes = [], units = new Map();
-  const locales = scriptLocales();
-  const priority = name => name === "index.html" ? 1 : /^(?:words|library|archive)\//.test(name) ? 3 : /(?:ideas|research)/.test(name) ? 4 : 2;
+  const locales = scriptLocales(), metadata = scriptLocaleMetadata();
+  // Home first, then shared interfaces, then lexical/card archives, then research/ideas.
+  const priority = name => name === "index.html" ? 1 :
+    /^(?:words|library|archive|legacy-library|legacy-vocabulary)\//.test(name) ||
+    /^(?:legacy-vocabulary|collanguage|language-book-\d|author-correspondences)/.test(name) ? 3 :
+    /(?:ideas|research)/.test(name) ? 4 : 2;
   function walk(dir) {
     for (const item of readdirSync(dir, {withFileTypes:true})) {
       const file = path.join(dir,item.name);
@@ -27,7 +31,7 @@ export function scriptRouteInventory(out) {
       const labels = [...new Set(direct.filter(Boolean))];
       const sources = [...new Set([...labels,...inline,...prose].filter(Boolean))];
       for(const source of sources) {
-        if(!units.has(source)) units.set(source,{id:createHash("sha256").update(source).digest("hex"),source,pages:[],priority:priority(name),locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,Object.hasOwn(locales[lang],source)?"seed-available":"pending"]))});
+        if(!units.has(source)) units.set(source,{id:createHash("sha256").update(source).digest("hex"),source,pages:[],priority:priority(name),locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,Object.hasOwn(locales[lang],source)?"seed-available":"pending"])),provenance:Object.fromEntries(["ii","bo"].map(lang=>[lang,metadata[lang][source]??{status:"pending",nativeReview:"pending"}]))});
         const unit=units.get(source);
         unit.pages.push(name);
         unit.priority=Math.min(unit.priority,priority(name));
@@ -36,6 +40,9 @@ export function scriptRouteInventory(out) {
         locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,{
           matchedAttributeKeys:labels.filter(key=>Object.hasOwn(locales[lang],key)).length,
           matchedMarkedUnits:sources.filter(key=>Object.hasOwn(locales[lang],key)).length,
+          attestedUnits:sources.filter(key=>metadata[lang][key]?.status==="attested").length,
+          aiDraftUnits:sources.filter(key=>metadata[lang][key]?.status==="ai-draft").length,
+          pendingMarkedUnits:sources.filter(key=>!Object.hasOwn(locales[lang],key)).length,
           status:"incomplete",nativeReview:"pending"
         }]))});
     }
