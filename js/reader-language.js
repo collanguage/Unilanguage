@@ -250,10 +250,10 @@
     const english = document.createElement("span");
     english.lang = "en";
     english.textContent = (language === "ii" ? "Liangshan Yi" : "Tibetan") +
-      " translation preview — incomplete; source-language text remains visible. No native-speaker review yet.";
+      " translation preview — incomplete. Source-matched vocabulary and AI drafts are not yet reviewed by native speakers; unmatched text remains in the source language.";
     const chinese = document.createElement("span");
     chinese.lang = "zh-Hans";
-    chinese.textContent = " · 翻译预览：尚未完成，原文保留，未经过母语者审核。";
+    chinese.textContent = " · 翻译预览：尚未完成。有来源的词汇与 AI 译稿均待母语者审校，未译内容保留原文。";
     notice.replaceChildren(english, chinese);
   }
 
