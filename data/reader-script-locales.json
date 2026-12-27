@@ -1,7 +1,7 @@
 {
-  "version": 3,
+  "version": 4,
   "release": "preview-only",
-  "policy": "Attested labels are source-matched but not native-reviewed for this website. Drafts are AI-generated and unreviewed. Missing entries must remain readable in the source language. Lexical attestations are not approval of contextual UI use. Proposed compounds and adaptations are AI drafts. Source details identify edition or record when available.",
+  "policy": "Attested labels are source-matched but not native-reviewed for this website. Drafts are AI-generated and unreviewed. Missing entries must remain readable in the source language. Lexical attestations are not approval of contextual UI use. Proposed compounds and adaptations are AI drafts. Source details identify edition or record when available. Yunnan Yi has a separate workstream; no Liangshan glyph is substituted for unavailable Yunnan characters. Human linguistic review is recommended but not required for explicitly marked draft editions; no edition is complete yet.",
   "locales": {
     "ii": {
       "language": "Standard Liangshan Yi (Nuosu)",
@@ -372,6 +372,166 @@
           "sourceDetail": "proposed website/category compound based on media title and archive category",
           "status": "ai-draft",
           "nativeReview": "pending"
+        },
+        {
+          "en": "Water",
+          "text": "ꒉ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11274; contextual usage unreviewed."
+        },
+        {
+          "en": "Sky",
+          "text": "ꂿꃅ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11246; contextual usage unreviewed."
+        },
+        {
+          "en": "Sun",
+          "text": "ꉘꁮ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11249; contextual usage unreviewed."
+        },
+        {
+          "en": "Moon",
+          "text": "ꆧꁨ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11252; contextual usage unreviewed."
+        },
+        {
+          "en": "Star",
+          "text": "ꃅꏸ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11255; contextual usage unreviewed."
+        },
+        {
+          "en": "Time",
+          "text": "ꄮ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11406; contextual usage unreviewed."
+        },
+        {
+          "en": "Year",
+          "text": "ꈎ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11409; contextual usage unreviewed."
+        },
+        {
+          "en": "Inside",
+          "text": "ꈐꏭ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11400; contextual usage unreviewed."
+        },
+        {
+          "en": "Outside",
+          "text": "ꉈꏭ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11403; contextual usage unreviewed."
+        },
+        {
+          "en": "Ice",
+          "text": "ꐻ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11276; contextual usage unreviewed."
+        },
+        {
+          "en": "Fog",
+          "text": "ꃅꉒ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf",
+          "sourceDetail": "ICULD-0036 lexical recording 11279; contextual usage unreviewed."
+        },
+        {
+          "en": "Members",
+          "text": "ꊿꇬ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://nyda.aa-ken.jp/cnabout.html",
+          "sourceDetail": "NYDA bilingual heading: 成员; lexical attestation only."
+        },
+        {
+          "en": "Copyright",
+          "text": "ꄯꒉꅐꌅꈌ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://nyda.aa-ken.jp/cnabout.html",
+          "sourceDetail": "NYDA bilingual heading: 版权; lexical attestation only."
+        },
+        {
+          "en": "Citation",
+          "text": "ꈻꌊꌬ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://nyda.aa-ken.jp/cnabout.html",
+          "sourceDetail": "NYDA bilingual heading: 引用; lexical attestation only."
+        },
+        {
+          "en": "Disclaimer",
+          "text": "ꅑꃤꏆꉉꇔ",
+          "status": "attested",
+          "nativeReview": "pending",
+          "source": "https://nyda.aa-ken.jp/cnabout.html",
+          "sourceDetail": "NYDA bilingual heading: 免责声明; lexical attestation only."
+        },
+        {
+          "en": "Sichuan Yi",
+          "text": "ꌧꍧꆈꌠꉙ",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "source": "https://www.babelstone.co.uk/Yi/contents.html",
+          "sourceDetail": "AI composition using attested regional and study terms; not independently verified."
+        },
+        {
+          "en": "Sichuan Liangshan Yi",
+          "text": "ꌧꍧꆃꎭꆈꉙ",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "source": "https://www.babelstone.co.uk/Yi/contents.html",
+          "sourceDetail": "AI composition using attested regional and study terms; not independently verified."
+        },
+        {
+          "en": "Learning Guide",
+          "text": "ꌶꄻꏤ",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "source": "https://www.babelstone.co.uk/Yi/contents.html",
+          "sourceDetail": "AI composition using attested regional and study terms; not independently verified."
+        },
+        {
+          "en": "Reading language",
+          "text": "ꄯꒉꌷꌠꉙ",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "source": "https://www.babelstone.co.uk/Yi/contents.html",
+          "sourceDetail": "AI composition using attested regional and study terms; not independently verified."
+        },
+        {
+          "en": "Reading navigation",
+          "text": "ꄯꒉꌷꌠꏤ",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "source": "https://www.babelstone.co.uk/Yi/contents.html",
+          "sourceDetail": "AI composition using attested regional and study terms; not independently verified."
         }
       ]
     },
@@ -1429,8 +1589,223 @@
           "text": "གསར་པ།",
           "status": "ai-draft",
           "nativeReview": "pending"
+        },
+        {
+          "en": "Sichuan Yi",
+          "text": "སི་ཁྲོན་གྱི་དབྱི་ཡིག",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Yunnan Yi",
+          "text": "ཡུན་ནན་གྱི་དབྱི་ཡིག",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Sichuan Liangshan Yi",
+          "text": "སི་ཁྲོན་ལེང་ཧྲན་གྱི་དབྱི་ཡིག",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Water",
+          "text": "ཆུ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Sky",
+          "text": "ནམ་མཁའ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Sun",
+          "text": "ཉི་མ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Moon",
+          "text": "ཟླ་བ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Star",
+          "text": "སྐར་མ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Time",
+          "text": "དུས།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Year",
+          "text": "ལོ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Inside",
+          "text": "ནང་།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Outside",
+          "text": "ཕྱི།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Ice",
+          "text": "འཁྱགས་པ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Fog",
+          "text": "སྨུག་པ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Human",
+          "text": "མི།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Knowledge",
+          "text": "ཤེས་བྱ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Meaning",
+          "text": "དོན།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Translation",
+          "text": "ཡིག་སྒྱུར།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Evidence",
+          "text": "དཔང་རྟགས།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Sources",
+          "text": "ཁུངས།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Examples",
+          "text": "དཔེ་མཚོན།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Members",
+          "text": "ཚོགས་མི།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Copyright",
+          "text": "བདག་དབང་།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Citation",
+          "text": "ལུང་འདྲེན།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Disclaimer",
+          "text": "འགན་མེད་པའི་གསལ་བཤད།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Standardized Yunnan Yi",
+          "text": "ཡུན་ནན་གྱི་ཚད་ལྡན་དབྱི་ཡིག",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Introduction",
+          "text": "ངོ་སྤྲོད།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Language and writing",
+          "text": "སྐད་དང་ཡི་གེ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Sources and further reading",
+          "text": "ཁུངས་དང་དེ་བས་ཀློག་རྒྱུ།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
+        },
+        {
+          "en": "Feedback and contribution",
+          "text": "བསམ་འཆར་དང་ཞུགས་སྐྱོང་།",
+          "status": "ai-draft",
+          "nativeReview": "pending",
+          "sourceDetail": "AI lexical or interface draft; dictionary check pending."
         }
       ]
+    },
+    "yi-yunnan": {
+      "language": "Standardized Yunnan Yi (independent script workstream; no verified digital repertoire yet)",
+      "nativeReview": "pending",
+      "entries": []
     }
   }
 }
