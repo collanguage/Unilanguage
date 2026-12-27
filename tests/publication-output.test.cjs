@@ -117,3 +117,18 @@ test('Script editions: font candidates stay reference-only and distinct from the
  assert.match(rendered,/当前尚未接入字库/);
  assert.doesNotMatch(rendered,/<style.*@font-face/s);
 });
+
+test('Script editions: dictionary and historical glyph leads are reference only',async()=>{
+ const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const resources=catalog.locales['yi-yunnan'].researchResources;
+ assert.equal(resources.length,5);
+ assert.ok(resources.every(r=>r.status==='reference-only'&&r.source.startsWith('https://')));
+ assert.match(resources[2].scope,/not provincial standard/);
+ assert.match(resources[3].scope,/Hangul/);
+ assert.equal(catalog.locales['yi-yunnan'].entries.length,0);
+ const page=renderYunnanYi((_en,zh)=>zh);
+ assert.match(page,/滇南古彝文在线字词典/);
+ assert.match(page,/OFL 1.1 开源字库/);
+ assert.match(page,/不是云南省规范字符集/);
+});
