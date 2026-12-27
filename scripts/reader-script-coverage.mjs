@@ -1,9 +1,18 @@
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 import { scriptLocales } from "./reader-script-locales.mjs";
+const decode = text => text.replace(/&(?:amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-f]+);/gi, entity => {
+  const named = {"&amp;":"&","&quot;":'"',"&apos;":"'","&lt;":"<","&gt;":">","&nbsp;":" "};
+  if (Object.hasOwn(named,entity)) return named[entity];
+  const hex = /^&#x/i.test(entity);
+  const n = Number.parseInt(entity.slice(hex ? 3 : 2,-1),hex ? 16 : 10);
+  return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : entity;
+}).trim().replace(/\s+/g," ");
 export function scriptRouteInventory(out) {
-  const routes = [];
+  const routes = [], units = new Map();
   const locales = scriptLocales();
+  const priority = name => name === "index.html" ? 1 : /^(?:words|library|archive)\//.test(name) ? 3 : /(?:ideas|research)/.test(name) ? 4 : 2;
   function walk(dir) {
     for (const item of readdirSync(dir, {withFileTypes:true})) {
       const file = path.join(dir,item.name);
@@ -12,21 +21,32 @@ export function scriptRouteInventory(out) {
       const html = readFileSync(file,"utf8");
       if (!/data-reader-navigation/.test(html)) continue;
       const name = path.relative(out,file).split(path.sep).join("/");
-      const direct = Array.from(html.matchAll(/\bdata-reader-en="([^"]+)"/g), m => m[1]
-        .replaceAll("&amp;","&").replaceAll("&quot;",'"').replaceAll("&lt;","<").replaceAll("&gt;",">"));
-      const labels = [...new Set(direct)];
-      routes.push({page:name, explicitAttributeKeys:labels.length,
+      const direct = Array.from(html.matchAll(/\bdata-reader-en="([^"]+)"/g), m => decode(m[1]));
+      const inline = Array.from(html.matchAll(/<span\b[^>]*\bdata-reader-text(?=[\s>])[^>]*>\s*<span\b[^>]*lang="en"[^>]*>([^<]+)<\/span>/g),m=>decode(m[1]));
+      const prose = Array.from(html.matchAll(/<([a-z][a-z0-9]*)\b(?=[^>]*\bdata-(?:reader-copy|script-source)\b)(?=[^>]*\blang="en")[^>]*>([^<]+)<\/\1>/g),m=>decode(m[2]));
+      const labels = [...new Set(direct.filter(Boolean))];
+      const sources = [...new Set([...labels,...inline,...prose].filter(Boolean))];
+      for(const source of sources) {
+        if(!units.has(source)) units.set(source,{id:createHash("sha256").update(source).digest("hex"),source,pages:[],priority:priority(name),locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,Object.hasOwn(locales[lang],source)?"seed-available":"pending"]))});
+        const unit=units.get(source);
+        unit.pages.push(name);
+        unit.priority=Math.min(unit.priority,priority(name));
+      }
+      routes.push({page:name,priority:priority(name),explicitAttributeKeys:labels.length,markedSourceUnits:sources.length,
         locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,{
           matchedAttributeKeys:labels.filter(key=>Object.hasOwn(locales[lang],key)).length,
+          matchedMarkedUnits:sources.filter(key=>Object.hasOwn(locales[lang],key)).length,
           status:"incomplete",nativeReview:"pending"
         }]))});
     }
   }
   walk(out);
-  return {scope:"All generated reader-navigation pages; counts cover only explicit data-reader-en attributes, not full translated content.",routeCount:routes.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page))};
+  const queue=[...units.values()].sort((a,b)=>a.priority-b.priority||a.source.localeCompare(b.source));
+  return {scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
 }
 export function writeScriptRouteInventory(out) {
-  const report=scriptRouteInventory(out);
+  const {queue,...report}=scriptRouteInventory(out);
   writeFileSync(path.join(out,"data","reader-script-coverage-preview.json"),JSON.stringify(report,null,2)+"\n");
-  console.log("Script translation preview route inventory:",report.routeCount,"pages; neither locale is complete.");
+  writeFileSync(path.join(out,"data","reader-script-queue-preview.json"),JSON.stringify({scope:report.scope,units:queue},null,2)+"\n");
+  console.log("Script translation preview route inventory:",report.routeCount,"pages;",queue.length,"marked source units; neither locale is complete.");
 }
