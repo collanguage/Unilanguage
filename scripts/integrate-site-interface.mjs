@@ -532,6 +532,9 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const navLink = ([href, en, zh, fr], current = currentPage(href)) =>
     '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
   const yiEntry = navLink(["yi-preparation.html", "Yi", "彝文", "Yi"], "");
+  const tibetanEntry = '<a class="reader-tibetan-link" href="' + base + 'tibetan-preparation.html"' + currentPage("tibetan-preparation.html") +
+    ' aria-label="Tibetan script · 藏文" data-reader-aria-en="Tibetan script" data-reader-aria-zh="藏文" data-reader-aria-fr="Écriture tibétaine">' +
+    '<span class="tibetan-real" lang="bo">བོད་ཡིག་</span><span class="tibetan-hanzi" lang="zh-Hans" aria-hidden="true"><span>藏</span><span>文</span></span></a>';
   const yiRegions = name === "yi-preparation.html" || name === "yunnan-yi.html"
     ? '<span class="reader-yi-regions" role="group" aria-label="Yi regional resources · 彝文地区资料" ' +
       'data-reader-aria-en="Yi regional resources" data-reader-aria-zh="彝文地区资料" data-reader-aria-fr="Ressources régionales yi">' +
@@ -569,8 +572,8 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '</span></span>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
     '<span class="reader-language-option"><span class="reader-yi-preparation-link">' + yiEntry + '</span>' + yiRegions +
-    '</span></span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
-    '</p>' + yiRegions + '</noscript>' + readerAppearance() + '</div></nav>' +
+    '</span>' + tibetanEntry + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
+    '</p>' + yiRegions + '<p>' + tibetanEntry + '</p></noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
       '<p class="reader-original" lang="fr" data-reader-fr-copy>Les formes attestées, les titres cités et les passages sans traduction française restent dans leur langue d’origine.</p>');
@@ -740,7 +743,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
       heading => heading + '<p><a href="yunnan-yi.html">' + bilingual(
         "Read the standardized Yunnan Yi guide", "阅读云南规范彝文专栏", escapeHtml, "Lire le guide du yi normalisé du Yunnan") + '</a></p>');
   }
-  const localizedProse = ["space-language.html", "space-discussion.html"].includes(name) ? " data-reader-hant-prose" : "";
+  const localizedProse = ["space-language.html", "space-discussion.html", "tibetan-preparation.html"].includes(name) ? " data-reader-hant-prose" : "";
   return localizeLegacySourceLinks(name, presentAuthorCollections(name, output.replace(/<main\b/i, "<main data-reader-layout" + localizedProse)));
 }
 
