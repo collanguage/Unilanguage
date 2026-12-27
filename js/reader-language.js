@@ -13,7 +13,17 @@
   const frenchPhrases = {};
   const citationDestinations = {};
   const citationNotices = {};
+  const scriptLocalePhrases = {};
+  const scriptLocalePreview = false;
+  const scriptModes = new Set(["ii", "bo"]);
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
+  if (scriptLocalePreview) for (const mode of scriptModes) validLanguages.add(mode);
+  function scriptTranslation(en, mode = language) {
+    if (!scriptLocalePreview || !scriptModes.has(mode)) return;
+    const dictionary = scriptLocalePhrases[mode];
+    const key = en?.trim().replace(/\s+/g, " ");
+    return dictionary && Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
+  }
   const preferenceKey = "unilanguage-reader-language";
   const validThemes = new Set(["navy", "light", "warm", "abstract", "black"]);
   const themeKey = "unilanguage-reader-theme";
@@ -84,6 +94,7 @@
   }
 
   function text(en, zh, fr) {
+    if (scriptModes.has(language)) return scriptTranslation(en) ?? en ?? zh;
     if (language === "fr") return fr ?? french(en) ?? en;
     if (language === traditionalMode) return convertTraditional(zh ?? en);
     if (language === "zh-Hans") return zh;
@@ -194,9 +205,55 @@
     } else if (element.childElementCount || element.textContent !== label) {
       element.textContent = label;
     }
-    const englishFallback = (language === "fr" && !fr) ||
+    const englishFallback = (scriptModes.has(language) && !scriptTranslation(en)) || (language === "fr" && !fr) ||
       (language === traditionalMode && en === zh && !/\p{Script=Han}/u.test(en));
-    element.lang = englishFallback ? "en" : root.lang;
+    element.lang = englishFallback ? "en" : scriptModes.has(language) ? language : root.lang;
+  }
+
+  // Pilot translations are opt-in, exact-source keyed, and never overwrite archived text.
+  function localizeScript(scope) {
+    if (!scriptModes.has(language)) return;
+    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"]';
+    const nodes = scope.matches?.(selector) ? [scope, ...scope.querySelectorAll(selector)] : scope.querySelectorAll(selector);
+    for (const element of nodes) {
+      if (element.closest(originalContent)) continue;
+      const inline = element.hasAttribute("data-reader-text");
+      const english = inline ? element.querySelector(':scope > [lang="en"]') : element;
+      const translation = english && scriptTranslation(english.textContent);
+      if (!translation || (!inline && english.childElementCount)) continue;
+      const translated = inline ? element.querySelector(':scope > [data-script-translation="' + language + '"]') :
+        element.nextElementSibling?.matches('[data-script-translation="' + language + '"]') ? element.nextElementSibling : null;
+      if (translated) continue;
+      if (!inline && element.dataset.scriptProseTranslated?.split(" ").includes(language)) continue;
+      const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
+      alternative.lang = language;
+      alternative.textContent = translation;
+      alternative.dataset.scriptTranslation = language;
+      if (inline) element.append(alternative);
+      else {
+        element.dataset.scriptProseTranslated = [element.dataset.scriptProseTranslated, language].filter(Boolean).join(" ");
+        element.after(alternative);
+      }
+    }
+  }
+
+  function showScriptNotice() {
+    let notice = document.querySelector("[data-script-preview-notice]");
+    if (!scriptModes.has(language)) { notice?.remove(); return; }
+    if (!notice) {
+      notice = document.createElement("aside");
+      notice.dataset.scriptPreviewNotice = "";
+      notice.setAttribute("role", "status");
+      (document.querySelector("main") || document.body).prepend(notice);
+    }
+    const english = document.createElement("span");
+    english.lang = "en";
+    english.textContent = (language === "ii" ? "Liangshan Yi" : "Tibetan") +
+      " translation preview — incomplete; source-language text remains visible. No native-speaker review yet.";
+    const chinese = document.createElement("span");
+    chinese.lang = "zh-Hans";
+    chinese.textContent = " · 翻译预览：尚未完成，原文保留，未经过母语者审核。";
+    notice.replaceChildren(english, chinese);
   }
 
   // Only explicitly localized reader copy participates. Unmatched source text is untouched.
@@ -275,9 +332,11 @@
   function apply() {
     root.dataset.readerLanguage = language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
-    root.lang = language === "bilingual" ? "en" : language;
+    root.lang = language === "bilingual" || scriptModes.has(language) ? "en" : language;
     if (language !== traditionalMode) restoreSimplified();
     if (language === "fr") localizeFrench(document);
+    if (scriptModes.has(language)) localizeScript(document);
+    showScriptNotice();
     translatedText.forEach(updateTranslatedText);
     if (language === traditionalMode) localizeTraditional(document);
     for (const element of ariaLabels) {
@@ -428,6 +487,7 @@
         if (node.nodeType === Node.ELEMENT_NODE) {
           updateLinks(node);
           if (language === "fr") localizeFrench(node);
+          if (scriptModes.has(language)) localizeScript(node);
         }
         if (language === traditionalMode) localizeTraditional(node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
       }
@@ -437,5 +497,6 @@
   if (initialLanguage === traditionalMode) select(initialLanguage, false);
   revealFragment();
   if (picker) picker.hidden = false;
+  if (scriptLocalePreview) document.querySelectorAll("[data-script-preview]").forEach(element => { element.hidden = false; });
   enableReadingNavigation();
 })();
