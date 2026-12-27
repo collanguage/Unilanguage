@@ -31,13 +31,13 @@ export function scriptRouteInventory(out) {
       const labels = [...new Set(direct.filter(Boolean))];
       const sources = [...new Set([...labels,...inline,...prose].filter(Boolean))];
       for(const source of sources) {
-        if(!units.has(source)) units.set(source,{id:createHash("sha256").update(source).digest("hex"),source,pages:[],priority:priority(name),locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,Object.hasOwn(locales[lang],source)?"seed-available":"pending"])),provenance:Object.fromEntries(["ii","bo"].map(lang=>[lang,metadata[lang][source]??{status:"pending",nativeReview:"pending"}]))});
+        if(!units.has(source)) units.set(source,{id:createHash("sha256").update(source).digest("hex"),source,pages:[],priority:priority(name),locales:Object.fromEntries(Object.keys(locales).map(lang=>[lang,Object.hasOwn(locales[lang],source)?"seed-available":"pending"])),provenance:Object.fromEntries(Object.keys(locales).map(lang=>[lang,metadata[lang][source]??{status:"pending",nativeReview:"pending"}]))});
         const unit=units.get(source);
         unit.pages.push(name);
         unit.priority=Math.min(unit.priority,priority(name));
       }
       routes.push({page:name,priority:priority(name),explicitAttributeKeys:labels.length,markedSourceUnits:sources.length,
-        locales:Object.fromEntries(["ii","bo"].map(lang=>[lang,{
+        locales:Object.fromEntries(Object.keys(locales).map(lang=>[lang,{
           matchedAttributeKeys:labels.filter(key=>Object.hasOwn(locales[lang],key)).length,
           matchedMarkedUnits:sources.filter(key=>Object.hasOwn(locales[lang],key)).length,
           attestedUnits:sources.filter(key=>metadata[lang][key]?.status==="attested").length,
@@ -55,5 +55,6 @@ export function writeScriptRouteInventory(out) {
   const {queue,...report}=scriptRouteInventory(out);
   writeFileSync(path.join(out,"data","reader-script-coverage-preview.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(path.join(out,"data","reader-script-queue-preview.json"),JSON.stringify({scope:report.scope,units:queue},null,2)+"\n");
-  console.log("Script translation preview route inventory:",report.routeCount,"pages;",queue.length,"marked source units; neither locale is complete.");
+  console.log("Script translation preview route inventory:",report.routeCount,"pages;",queue.length,"marked source units; no draft edition is complete.");
 }
+
