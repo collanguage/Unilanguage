@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 const register = JSON.parse(readFileSync(new URL("../data/yi-reader-preparation.json", import.meta.url), "utf8"));
 
-export const yiPreparationTitle = ["Yi reader preparation", "彝文阅读准备", "Préparation de la lecture en yi"];
+export const yiPreparationTitle = ["Sichuan Liangshan Yi", "四川规范凉山彝文", "Yi du Liangshan (Sichuan)"];
 export const yiAttestedName = register.attestedName;
 
 const groups = [
@@ -25,6 +25,7 @@ export function renderYiPreparation(copy, escapeHtml) {
     ["Feedback and contribution", "译文建议与投稿", "Suggestions et contributions"],
   ];
   const sources = [
+    ["Liangshan Yi–Chinese electronic lexicon (community entries)", "凉山规范彝文彝汉电子词典（含网友贡献词条）", "Lexique électronique yi du Liangshan–chinois (contributions)", "https://www.yixueyanjiu.com/dict/"],
     ["Standardized Yunnan Yi guide", "云南规范彝文专栏", "Guide du yi normalisé du Yunnan", "yunnan-yi.html"],
     ["History of the Yi script standardization plan (Chinese)", "中国民族文化资源库：《彝文规范方案》诞生的历史过程", "Histoire de la normalisation de l’écriture yi (en chinois)", "https://www.minwang.com.cn/mzwhzyk/674771/682248/682251/730974/index.html"],
     ["Sichuan Yi indexing proposal (L2/24-096, §10)", "四川彝文索引提案（L2/24-096，第 10 节）", "Proposition d’indexation du yi du Sichuan (L2/24-096, §10)", "https://www.unicode.org/L2/L2024/24096-sichuan-yi-index.pdf"],
@@ -43,14 +44,14 @@ export function renderYiPreparation(copy, escapeHtml) {
       "上方是有出处的彝文名称。本页标题与各栏译文仍待核对。",
       "Nom attesté de l’écriture yi. Le titre et les rubriques restent à traduire.")}</p>
     <p id="yi-preparation-status">${copy(
-      "Translation pending. Yi is not an active reading mode. The five existing modes are available.",
-      "彝文待翻译，阅读模式尚未开放。现有五种阅读模式可继续使用。",
-      "Traduction en attente. Le mode de lecture en yi est indisponible. Les cinq modes actuels restent accessibles."
+      "The Sichuan Yi draft is incomplete. Existing reading modes remain available.",
+      "四川彝文初稿尚未完成。现有阅读模式可继续使用。",
+      "La version provisoire du yi du Sichuan est incomplète. Les modes actuels restent accessibles."
     )}</p>
     <p>${copy(
-      "The first target is Standard Liangshan Yi (Nuosu), language tag ii. The initial register covers navigation, the homepage and the art recommendation form. A native speaker must review any proposed translation before publication.",
-      "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。译文公开前须经母语者审校。",
-      "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Une personne de langue maternelle doit réviser toute traduction avant sa publication."
+      "The first target is Standard Liangshan Yi (Nuosu), language tag ii. The initial register covers navigation, the homepage and the art recommendation form. Draft translations may be read with a warning that they are unreviewed and may contain errors.",
+      "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。初稿可以在明确标注未经审校、可能存在错误的情况下供读者参考。",
+      "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Les traductions provisoires peuvent être lues avec un avertissement signalant leur absence de révision et les erreurs possibles."
     )}</p>
     <section id="yi-locale-names" aria-labelledby="yi-locale-names-title">
       <h2 id="yi-locale-names-title">${copy("Source-checked language names", "已核对来源的语言名称", "Noms de langues vérifiés dans la source")}</h2>
@@ -118,5 +119,6 @@ export function renderYiPreparation(copy, escapeHtml) {
     </section>
   </section>`;
 }
+
 
 
