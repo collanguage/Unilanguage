@@ -105,10 +105,13 @@ test('Script editions: font candidates stay reference-only and distinct from the
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const candidates=catalog.locales['yi-yunnan'].fontCandidates;
- assert.equal(candidates.length,2);
+ assert.equal(candidates.length,3);
  assert.equal(candidates[0].standard,'provincial');
  assert.match(candidates[1].standard,/not provincial standard/);
- assert.ok(candidates.every(c=>c.status==='reference-only'&&c.fontLicense==='unverified'&&c.characterMap==='unverified'));
+ assert.ok(candidates.every(c=>c.status==='reference-only'));
+ assert.ok(candidates.slice(0,2).every(c=>c.fontLicense==='unverified'&&c.characterMap==='unverified'));
+ assert.match(candidates[2].fontLicense,/restrictive embedded font notice/);
+ assert.match(candidates[2].characterMap,/4226 private-use/);
  const rendered=renderYunnanYi((_en,zh)=>zh);
  assert.match(rendered,/候选字库与编码验证/);
  assert.match(rendered,/当前尚未接入字库/);
