@@ -5,6 +5,7 @@ export function scriptLocales() {
   for (const [lang, locale] of Object.entries(catalog.locales)) {
     const seen = new Set();
     result[lang] = {};
+    if (lang === "yi-yunnan" && locale.entries.length) throw Error("Yunnan glyph mapping must be verified before adding entries");
     const native = lang === "ii" ? /[\uA000-\uA48F]/u : /[\u0F00-\u0FFF]/u;
     for (const entry of locale.entries) {
       if (!entry.en || !native.test(entry.text) || seen.has(entry.en) ||
@@ -27,7 +28,7 @@ export function scriptLocaleMetadata() {
   ]));
 }
 export function scriptPreviewEnabled(context = process.env.CONTEXT) {
-  // Do not advertise a completed language until translation and review are complete.
+  // Draft editions stay in preview until the translation work is ready for public release.
   return context === "deploy-preview";
 }
 export function integrateScriptLocales(source, context) {
@@ -37,3 +38,4 @@ export function integrateScriptLocales(source, context) {
   return source.replace(marker, () => "const scriptLocalePhrases = " + JSON.stringify(scriptLocales()) + ";")
     .replace(gate, () => "const scriptLocalePreview = " + scriptPreviewEnabled(context) + ";");
 }
+
