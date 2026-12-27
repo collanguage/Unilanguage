@@ -33,6 +33,7 @@ test('Script editions: source-backed seed and production gate',async()=>{
  const phrases=scriptLocales();
  assert.equal(phrases.ii.Home,'ꂴꏾꌠ');
  assert.equal(phrases.bo.Dictionary,'ཚིག་མཛོད།');
+ assert.deepEqual(phrases['yi-yunnan'],{});
  assert.equal(phrases.ii.Dictionary,'ꅇꌫꏦ');
   const {scriptLocaleMetadata}=await import('../scripts/reader-script-locales.mjs');
   const metadata=scriptLocaleMetadata();
@@ -56,6 +57,7 @@ test('Script editions: route coverage never declares a page translated',async()=
  const report=scriptRouteInventory(root);
  assert.equal(report.routeCount,2);
  assert.equal(report.routes[0].locales.ii.matchedAttributeKeys,1);
+ assert.equal(report.routes[0].locales['yi-yunnan'].pendingMarkedUnits,1);
  assert.equal(report.routes[1].locales.ii.matchedAttributeKeys,1);
   assert.equal(report.routes[1].locales.ii.aiDraftUnits,1);
   assert.equal(report.routes[1].locales.ii.attestedUnits,0);
@@ -77,4 +79,16 @@ test('Script editions: queue tracks marked prose and deduplicates source units',
    assert.equal(report.queue.find(x=>x.source==='Word').provenance.ii.status,'attested');
    assert.equal(report.queue.find(x=>x.source==='Rules & data').provenance.bo.status,'pending');
  } finally { fs.rmSync(root,{recursive:true,force:true}); }
+});
+
+
+test('Script editions: distinct regional routes and honest fallback',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ const nav=fs.readFileSync(path.join(__dirname,'../scripts/integrate-site-interface.mjs'),'utf8');
+ assert.match(nav,/data-reader-language="yi-yunnan"/);
+ assert.match(nav,/四川彝文/);
+ assert.match(nav,/云南彝文/);
+ assert.match(source,/本版本所有页面未经审校，可能存在翻译错误/);
+ assert.match(source,/不以四川彝文代替/);
+ assert.match(source,/language === "yi-yunnan" \? "zh-Hans" : language/);
 });
