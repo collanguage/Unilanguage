@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path
 from fontTools.ttLib import TTFont
+from fontTools.pens.boundsPen import BoundsPen
 
 REPERTOIRE = 2536
 
@@ -35,6 +36,10 @@ def validate(font_path, mapping_path, license_path, expected=REPERTOIRE):
     ids, codepoints, glyphs = set(), set(), set()
     with TTFont(font_path) as font:
         cmap = font.getBestCmap() or {}
+        glyph_set = font.getGlyphSet()
+        fs_type = font["OS/2"].fsType if "OS/2" in font else 0
+        require(not fs_type & 0x0002, "Font metadata restricts embedding")
+        require(not fs_type & 0x0200, "Font metadata restricts embedding to bitmaps")
         require(bool(cmap), "Font lacks a Unicode cmap")
         for entry in entries:
             identifier = entry.get("id")
@@ -45,6 +50,10 @@ def validate(font_path, mapping_path, license_path, expected=REPERTOIRE):
             require(private_use(cp) and cp not in codepoints, f"{identifier}: mapping must use unique PUA, not Latin, Han or Liangshan")
             glyph = cmap.get(cp)
             require(glyph and glyph != ".notdef" and glyph not in glyphs, f"{identifier}: missing or duplicate font glyph mapping")
+            pen = BoundsPen(glyph_set)
+            glyph_set[glyph].draw(pen)
+            bounds = pen.bounds
+            require(bounds and bounds[2] > bounds[0] and bounds[3] > bounds[1], f"{identifier}: blank or degenerate glyph")
             require(isinstance(entry.get("sourceDetail"), str) and entry["sourceDetail"].strip(), f"{identifier}: missing character-table locator")
             ids.add(identifier)
             codepoints.add(cp)
