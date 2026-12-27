@@ -213,7 +213,7 @@
   // Pilot translations are opt-in, exact-source keyed, and never overwrite archived text.
   function localizeScript(scope) {
     if (!scriptModes.has(language)) return;
-    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"]';
+    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"], [data-script-source][lang="en"]';
     const nodes = scope.matches?.(selector) ? [scope, ...scope.querySelectorAll(selector)] : scope.querySelectorAll(selector);
     for (const element of nodes) {
       if (element.closest(originalContent)) continue;
@@ -231,6 +231,7 @@
       alternative.dataset.scriptTranslation = language;
       if (inline) element.append(alternative);
       else {
+        alternative.dataset.scriptProse = "";
         element.dataset.scriptProseTranslated = [element.dataset.scriptProseTranslated, language].filter(Boolean).join(" ");
         element.after(alternative);
       }
