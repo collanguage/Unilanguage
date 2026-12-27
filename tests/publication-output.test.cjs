@@ -100,3 +100,17 @@ test('Script editions: Yunnan dictionary IDs are references rather than encoded 
  assert.deepEqual(y.referenceRecords.map(r=>r.id),['D0-03107','D0-03408']);
  assert.ok(y.referenceRecords.every(r=>r.status==='reference-only'&&r.glyphEncoding==='pending'&&r.source.includes('22183')));
 });
+
+test('Script editions: font candidates stay reference-only and distinct from the provincial standard',async()=>{
+ const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const candidates=catalog.locales['yi-yunnan'].fontCandidates;
+ assert.equal(candidates.length,2);
+ assert.equal(candidates[0].standard,'provincial');
+ assert.match(candidates[1].standard,/not provincial standard/);
+ assert.ok(candidates.every(c=>c.status==='reference-only'&&c.fontLicense==='unverified'&&c.characterMap==='unverified'));
+ const rendered=renderYunnanYi((_en,zh)=>zh);
+ assert.match(rendered,/候选字库与编码验证/);
+ assert.match(rendered,/当前尚未接入字库/);
+ assert.doesNotMatch(rendered,/<style.*@font-face/s);
+});
