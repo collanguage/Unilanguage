@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "release": "preview-only",
   "policy": "Attested labels are source-matched but not native-reviewed for this website. Drafts are AI-generated and unreviewed. Missing entries must remain readable in the source language.",
   "locales": {
@@ -47,6 +47,90 @@
           "text": "ꆈꌠꉙ",
           "status": "attested",
           "source": "https://www.unicode.org/cldr/charts/40/summary/ii.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Archive",
+          "text": "ꄉꉣ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Word",
+          "text": "ꅇꂷ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Category",
+          "text": "ꏡꃏ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Size",
+          "text": "ꀉꒉꐨ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Description",
+          "text": "ꉉꀽꅇ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Samples",
+          "text": "ꌡꀠ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Sentences",
+          "text": "ꅇꇬ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Syllables",
+          "text": "ꃚꊨ",
+          "status": "attested",
+          "source": "https://nyda.aa-ken.jp/cnarchive.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Simplified Chinese",
+          "text": "ꈝꐯꍏꇩꉙ",
+          "status": "attested",
+          "source": "https://www.unicode.org/cldr/charts/40/summary/ii.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Traditional Chinese",
+          "text": "ꀎꋏꍏꇩꉙ",
+          "status": "attested",
+          "source": "https://www.unicode.org/cldr/charts/40/summary/ii.html",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Literature",
+          "text": "ꁱꇐ",
+          "status": "attested",
+          "source": "https://lstv.net.cn/",
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Music",
+          "text": "ꑵꉙ",
+          "status": "attested",
+          "source": "https://lstv.net.cn/",
           "nativeReview": "pending"
         }
       ]
@@ -212,6 +296,440 @@
         {
           "en": "Sources and related pages",
           "text": "ཁུངས་དང་འབྲེལ་ཡོད་ཤོག་ངོས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Site navigation",
+          "text": "དྲ་ཚིགས་ཀྱི་ལམ་སྟོན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Related resources",
+          "text": "འབྲེལ་ཡོད་ཀྱི་རྒྱུ་ཆ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Data Foundation",
+          "text": "གཞི་གྲངས་ཀྱི་རྨང་གཞི།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Hypothesis Lab",
+          "text": "ཚོད་བགམ་དང་དཔྱད་ཞིབ་ཁང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "UTP Lab",
+          "text": "UTP ཡིག་སྒྱུར་དཔྱད་ཞིབ་ཁང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Translation Protocol Lab",
+          "text": "ཡིག་སྒྱུར་སྒྲིག་ལམ་དཔྱད་ཞིབ་ཁང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Jinkai Liu’s Language, Vocabulary & Ideas",
+          "text": "Jinkai Liu ཡི་སྐད་ཡིག་དང་ཐ་སྙད། བསམ་བློ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Jinkai Liu’s Vocabulary",
+          "text": "Jinkai Liu ཡི་ཐ་སྙད་ཕྱོགས་བསྡུས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Name coined by Jinkai Liu",
+          "text": "མིང་འདི་ Jinkai Liu ཡིས་བཏགས་པ་ཡིན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Knowledge Graph",
+          "text": "ཤེས་བྱའི་འབྲེལ་བའི་རི་མོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Learning Guide",
+          "text": "སློབ་སྦྱོང་ལམ་སྟོན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Space language",
+          "text": "བར་སྣང་གི་སྐད་ཡིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Space Language Discussion",
+          "text": "བར་སྣང་སྐད་ཡིག་གི་བགྲོ་གླེང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Art Associations",
+          "text": "སྒྱུ་རྩལ་གྱི་འབྲེལ་བའི་བསམ་བློ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Inspiration Square",
+          "text": "བསམ་ཚུལ་བརྗེ་རེས་ཀྱི་སྡིངས་ཆ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Community Research",
+          "text": "མཉམ་སྡེའི་ཞིབ་འཇུག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Submit Research",
+          "text": "ཞིབ་འཇུག་གི་རྩོམ་སྐུར་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Online Contributions",
+          "text": "དྲ་ཐོག་ནས་རྩོམ་སྐུར་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Suggest words, corrections and more",
+          "text": "ཐ་སྙད་གསར་པ་དང་ནོར་བཅོས་སོགས་ཀྱི་གྲོས་འཆར་འདོན་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Appearance",
+          "text": "ཕྱིའི་རྣམ་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Deep blue (default)",
+          "text": "སྔོན་པོ་མདོག་ཟབ་པ། (སྔོན་སྒྲིག)",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Light palette",
+          "text": "ཚོན་མདོག་གསལ་པོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Warm palette",
+          "text": "ཚོན་མདོག་དྲོ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Abstract colors",
+          "text": "ཚོན་མདོག་རྟོག་བཟོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Black",
+          "text": "ནག་པོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Explore Unilanguage",
+          "text": "Unilanguage ལ་འཚོལ་ཞིབ་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Language, a system.",
+          "text": "སྐད་ཡིག་ནི་མ་ལག་ཅིག་ཡིན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Enter a word →",
+          "text": "ཐ་སྙད་ཅིག་འཇུག་རོགས། →",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Where to start",
+          "text": "གང་ནས་འགོ་འཛུགས་དགོས་སམ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Website Sections",
+          "text": "དྲ་ཚིགས་ཀྱི་སྡེ་ཚན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "How to contribute",
+          "text": "མཉམ་ཞུགས་བྱེད་སྟངས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Vocabulary",
+          "text": "ཐ་སྙད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Research",
+          "text": "ཞིབ་འཇུག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Visit Inspiration Square",
+          "text": "བསམ་ཚུལ་བརྗེ་རེས་ཀྱི་སྡིངས་ཆར་སྐྱོད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Open the contribution form",
+          "text": "རྩོམ་སྐུར་འགེང་ཤོག་ཁ་ཕྱེ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Try the offline space-language exercise",
+          "text": "དྲ་མེད་དུ་བར་སྣང་སྐད་ཡིག་གི་སྦྱོང་བརྡར་ཚོད་ལྟ་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Vocabulary and discussion",
+          "text": "ཐ་སྙད་དང་བགྲོ་གླེང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "The First Complete Case",
+          "text": "ཆ་ཚང་བའི་དཔེ་མཚོན་དང་པོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Spatial Semantics",
+          "text": "བར་སྟོང་དོན་རིག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Sky Translation Evaluation",
+          "text": "Sky ཡིག་སྒྱུར་གྱི་དཔྱད་ཞིབ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Unilanguage builds rules, validated data and evaluation standards for cross-language semantic mapping.",
+          "text": "Unilanguage ཡིས་སྐད་ཡིག་ཕན་ཚུན་གྱི་དོན་སྦྱོར་ཆེད་དུ་སྒྲིག་ལམ་དང་། ཞིབ་བཤེར་བྱས་པའི་གཞི་གྲངས། དཔྱད་ཞིབ་ཀྱི་ཚད་གཞི་བཅས་བཟོ་གི་ཡོད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Search entries in the Language Book and compare meanings, proposed mappings and evidence side by side.",
+          "text": "སྐད་ཡིག་དཔེ་དེབ་ནང་གི་ཐ་སྙད་འཚོལ་ཞིབ་བྱས་ནས་དོན་དང་། གྲོས་འདེབས་བྱས་པའི་དོན་སྦྱོར། དཔང་རྟགས་བཅས་གཤིབ་བསྡུར་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Browse Jinkai Liu’s vocabulary collection from A to Z and read the original entries.",
+          "text": "A ནས་ Z བར་ Jinkai Liu ཡི་ཐ་སྙད་ཕྱོགས་བསྡུས་ལ་ལྟ་ཞིབ་བྱས་ཏེ་མ་ཡིག་གི་ཐ་སྙད་རེ་རེ་ཀློག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "These tools share some records. Inclusion alone does not establish a common origin.",
+          "text": "ལག་ཆ་འདི་དག་གིས་ཟིན་ཐོ་ཁ་ཤས་མཉམ་སྤྱོད་བྱེད། ཟིན་ཐོར་བཀོད་པ་ཙམ་གྱིས་འབྱུང་ཁུངས་གཅིག་པ་ཡིན་པ་ར་འཕྲོད་མི་ཐུབ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Search in English, Chinese or French and compare two entries side by side.",
+          "text": "དབྱིན་ཡིག་གམ་རྒྱ་ཡིག་གམ་ཧྥ་རན་སིའི་སྐད་ཡིག་གིས་འཚོལ་ཞིབ་བྱས་ཏེ་ཐ་སྙད་གཉིས་གཤིབ་བསྡུར་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Read records credited to Jinkai Liu and check the research status of each record separately.",
+          "text": "Jinkai Liu ཡི་མིང་འཁོད་པའི་ཟིན་ཐོ་ཀློག་པ་དང་། ཟིན་ཐོ་རེ་རེའི་ཞིབ་འཇུག་གནས་ཚུལ་སོ་སོར་ཞིབ་བཤེར་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Read the rules for recording and evaluating semantic mappings.",
+          "text": "དོན་སྦྱོར་ཟིན་ཐོར་འགོད་པ་དང་དཔྱད་ཞིབ་བྱེད་པའི་སྒྲིག་ལམ་ཀློག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Explore translation experiments, methods and case evaluations.",
+          "text": "ཡིག་སྒྱུར་ཚོད་ལྟ་དང་། ཐབས་ལམ། དཔེ་མཚོན་དཔྱད་ཞིབ་བཅས་ལ་འཚོལ་ཞིབ་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Find a suggested reading order for the entries, protocols and evaluation cases.",
+          "text": "ཐ་སྙད་དང་སྒྲིག་ལམ། དཔྱད་ཞིབ་དཔེ་མཚོན་བཅས་ཀློག་པའི་གོ་རིམ་གྲོས་འདེབས་ལ་ལྟ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Explore symbol exercises, writing heritage, and shared research and discussion.",
+          "text": "མཚོན་རྟགས་སྦྱོང་བརྡར་དང་། ཡི་གེའི་ཤུལ་བཞག མཉམ་ཞིབ་འཇུག་དང་བགྲོ་གླེང་བཅས་ལ་འཚོལ་ཞིབ་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Find installation instructions and a shortcut to word lookup.",
+          "text": "སྒྲིག་འཇུག་གི་ལམ་སྟོན་དང་ཐ་སྙད་འཚོལ་ཞིབ་ཀྱི་མྱུར་ལམ་འཚོལ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Explore music and visual art through word entries and author proposals.",
+          "text": "ཐ་སྙད་དང་རྩོམ་པ་པོའི་གྲོས་འཆར་བརྒྱུད་ནས་རོལ་དབྱངས་དང་མཐོང་རུང་སྒྱུ་རྩལ་ལ་འཚོལ་ཞིབ་བྱེད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Learn about sharing unverified personal ideas under a pseudonym.",
+          "text": "ཞིབ་བཤེར་མ་བྱས་པའི་སྒེར་གྱི་བསམ་ཚུལ་མིང་གཞན་གྱི་ཐོག་ནས་མཉམ་སྤྱོད་བྱེད་སྟངས་ཤེས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Send suggestions for private review. Submissions are never published automatically.",
+          "text": "གྲོས་འཆར་ནང་ཁུལ་ཞིབ་བཤེར་ཆེད་དུ་སྐུར་བ། སྐུར་ཡིག་རང་འགུལ་གྱིས་སྤེལ་མི་སྲིད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "You can give feedback on Jinkai Liu’s collection. The original entries retain their author credit.",
+          "text": "Jinkai Liu ཡི་ཕྱོགས་བསྡུས་ལ་བསམ་འཆར་འདོན་ཆོག མ་ཡིག་གི་ཐ་སྙད་ཐོག་རྩོམ་པ་པོའི་མིང་སོར་བཞག་བྱེད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Evidence and references",
+          "text": "དཔང་རྟགས་དང་དཔྱད་གཞི།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Original page material",
+          "text": "ཤོག་ངོས་ཀྱི་མ་ཡིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Word",
+          "text": "ཐ་སྙད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Category",
+          "text": "རིགས་དབྱེ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Description",
+          "text": "འགྲེལ་བཤད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Archive",
+          "text": "ཡིག་ཚགས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending"
+        },
+        {
+          "en": "Samples",
+          "text": "དཔེ་མཚོན།",
           "status": "ai-draft",
           "source": null,
           "nativeReview": "pending"
