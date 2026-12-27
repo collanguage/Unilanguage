@@ -18,6 +18,14 @@ export function scriptLocales() {
   }
   return result;
 }
+// The preview inventory exposes provenance separately from the displayed text.
+export function scriptLocaleMetadata() {
+  scriptLocales(); // validate catalog before exporting metadata
+  return Object.fromEntries(Object.entries(catalog.locales).map(([lang, locale]) => [lang,
+    Object.fromEntries(locale.entries.map(({en,status,nativeReview,source,sourceDetail}) => [en,
+      {status,nativeReview,...(source ? {source} : {}),...(sourceDetail ? {sourceDetail} : {})}]))
+  ]));
+}
 export function scriptPreviewEnabled(context = process.env.CONTEXT) {
   // Do not advertise a completed language until translation and review are complete.
   return context === "deploy-preview";
