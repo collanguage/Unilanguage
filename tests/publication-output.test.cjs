@@ -260,7 +260,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,57);
+ assert.equal(matches.length,239);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -268,4 +268,25 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  assert.equal(historicalTibetanGloss({...source,original_title:'another sense'},'deploy-preview'),null);
  assert.equal(historicalTibetanGloss({...source,decision:'quotation-held'},'deploy-preview'),null);
  assert.equal(historicalTibetanGloss({...source,pending:['pending']},'deploy-preview'),null);
+});
+
+test('Script editions: historical Liangshan senses use attested keys, not Yunnan glyphs',async()=>{
+ const {historicalYiGloss,scriptLocaleMetadata,scriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const dir=path.join(__dirname,'../data/legacy-archive');
+ const read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
+ const manifest=read('manifest.json');
+ const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
+ const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
+ const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
+ assert.equal(matches.length,87);
+ assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
+ assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
+ const source=matches.find(r=>r.id==='2075');
+ assert.equal(historicalYiGloss(source,'deploy-preview'),'ꒉ');
+ assert.equal(historicalYiGloss({...source,original_title:'different sense'},'deploy-preview'),null);
+ assert.equal(historicalYiGloss({...source,decision:'quotation-held'},'deploy-preview'),null);
+ assert.equal(historicalYiGloss(rows.find(r=>r.id==='21030'),'deploy-preview'),null); // foot as length, not body
+ assert.deepEqual(scriptLocales()['yi-yunnan'],{});
+ assert.equal(scriptLocaleMetadata().bo['Set-to-set mapping'].status,'ai-draft');
+ assert.equal(scriptLocaleMetadata().bo['Open the Chinese coinage tool'].nativeReview,'pending');
 });
