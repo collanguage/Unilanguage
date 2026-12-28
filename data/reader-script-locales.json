@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "release": "preview-only",
   "policy": "Attested labels are source-matched but not native-reviewed for this website. Drafts are AI-generated and unreviewed. Missing entries must remain readable in the source language. Lexical attestations are not approval of contextual UI use. Proposed compounds and adaptations are AI drafts. Source details identify edition or record when available. Yunnan Yi has a separate workstream; no Liangshan glyph is substituted for unavailable Yunnan characters. Human linguistic review is recommended but not required for explicitly marked draft editions; no edition is complete yet.",
   "locales": {
@@ -15548,6 +15548,14 @@
           "status": "reference-only",
           "fontSha256": "e0174177eadda9b9ba5cccfae684b2217c2f16a251871bcb27761462577886c2",
           "fontBlobSha": "ddb915565d8ee349ff7e4cb53d87b6161f38b5fd"
+        },
+        {
+          "name": "SouthernYi.ttf (滇南古彝文，2025年使用说明)",
+          "source": "https://www.yixueyanjiu.com/details.jsp?class=25&id=32775",
+          "standard": "Southern traditional Yi; not provincial standard",
+          "fontLicense": "public download instructions for individual use; website embedding and redistribution license unverified",
+          "characterMap": "author reports approximately 3100 private-use glyphs; no verified provincial mapping",
+          "status": "reference-only"
         }
       ],
       "researchResources": [
@@ -15561,12 +15569,13 @@
         },
         {
           "name": "滇南古彝文在线字词典",
-          "source": "https://www.yixueyanjiu.com/nisufont/indexhome.jsp?id=1349",
+          "source": "https://www.yixueyanjiu.com/nisufont/indexhome.jsp",
           "descriptionSource": "https://www.yixueyanjiu.com/details.jsp?class=21&id=26631",
           "kind": "Southern Yi dialect dictionary",
           "scope": "Shiping Nisu default; Nasu and Mengzi Nisu explicitly distinguished; not the provincial standard",
-          "access": "public search interface; entries and font license not verified",
-          "status": "reference-only"
+          "access": "Public query interface opened 2026-12-28; supports romanization, Yi and Chinese searches. No purchase wall observed; publication/redistribution terms not established.",
+          "status": "reference-only",
+          "fontDocumentation": "https://www.yixueyanjiu.com/details.jsp?class=25&id=32775"
         },
         {
           "name": "BabelStone Sani Yi",
