@@ -250,3 +250,22 @@ test('Script editions: record-four gloss seeds complete, release remains gated',
  assert.deepEqual(phrases['yi-yunnan'],{});
  assert.equal(scriptPreviewEnabled('production'),false);
 });
+
+test('Script editions: historical Tibetan glosses respect source identity, review and preview gate',async()=>{
+ const {historicalTibetanGloss}=await import('../scripts/reader-script-locales.mjs');
+ const dir=path.join(__dirname,'../data/legacy-archive');
+ const read=name=>JSON.parse(fs.readFileSync(path.join(dir,name),'utf8'));
+ const manifest=read('manifest.json');
+ const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
+ const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
+ const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
+ assert.equal(rows.length,2573);
+ assert.equal(matches.length,57);
+ assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
+ assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
+ const source=matches.find(r=>r.id==='2075');
+ assert.equal(historicalTibetanGloss(source,'deploy-preview'),'ཆུ།');
+ assert.equal(historicalTibetanGloss({...source,original_title:'another sense'},'deploy-preview'),null);
+ assert.equal(historicalTibetanGloss({...source,decision:'quotation-held'},'deploy-preview'),null);
+ assert.equal(historicalTibetanGloss({...source,pending:['pending']},'deploy-preview'),null);
+});
