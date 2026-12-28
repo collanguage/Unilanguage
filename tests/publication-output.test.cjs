@@ -122,15 +122,17 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const resources=catalog.locales['yi-yunnan'].researchResources;
- assert.equal(resources.length,6);
+ assert.equal(resources.length,7);
  assert.ok(resources.every(r=>r.status==='reference-only'&&r.source.startsWith('https://')));
  assert.match(resources[2].scope,/not provincial standard/);
  assert.match(resources[3].scope,/Hangul/);
  assert.match(resources[5].scope,/not the character-set book or font/);
+ assert.match(resources[6].scope,/No provincial glyph mapping established/);
  assert.equal(catalog.locales['yi-yunnan'].entries.length,0);
  const page=renderYunnanYi((_en,zh)=>zh);
  assert.match(page,/滇南古彝文在线字词典/);
  assert.match(page,/并非字表正文/);
+ assert.match(page,/民语有声词典/);
  assert.match(page,/OFL 1.1 开源字库/);
  assert.match(page,/不是云南省规范字符集/);
 });
@@ -140,7 +142,7 @@ test('Script editions: provincial standard table IDs are not glyph encodings',as
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const y=catalog.locales['yi-yunnan'];
  const refs=y.standardTableReferences;
- assert.equal(refs.length,33);
+ assert.equal(refs.length,35);
  assert.equal(new Set(refs.map(r=>r.id)).size,refs.length);
  assert.ok(refs.every(r=>/^YN2020-\d{4}$/.test(r.id)&&r.reading&&r.meaningZh&&r.meaningEn&&r.meaningFr&&r.status==='reference-only'&&r.glyphEncoding==='pending'&&r.glyphVisualReview==='pending'&&r.source.startsWith('https://www.ynmyw.cn/')));
  assert.equal(y.entries.length,0);
@@ -206,4 +208,17 @@ test('Script editions: all record-one vocabulary glosses have a Tibetan seed',as
  const phrases=scriptLocales();
  assert.equal(catalog.rows.length,241);
  assert.ok(catalog.rows.every(row=>Object.hasOwn(phrases.bo,row.en)));
+});
+
+test('Script editions: record-two glosses and attested practical Yi vocabulary',async()=>{
+ const {scriptLocales,scriptLocaleMetadata}=await import('../scripts/reader-script-locales.mjs');
+ const phrases=scriptLocales(), metadata=scriptLocaleMetadata();
+ const rows=fs.readFileSync(path.join(__dirname,'../data/language-book-2-notes.tsv'),'utf8').split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#')).map(l=>l.split('|'));
+ assert.equal(rows.length,143);
+ assert.ok(rows.every(row=>Object.hasOwn(phrases.bo,row[2])));
+ assert.equal(metadata.bo['connect; work together'].status,'ai-draft');
+ assert.equal(phrases.ii.salt,'ꋂ');
+ assert.equal(phrases.ii.skin,'ꑅꎸ');
+ assert.match(metadata.ii.salt.source,/5359/);
+ assert.deepEqual(phrases['yi-yunnan'],{});
 });
