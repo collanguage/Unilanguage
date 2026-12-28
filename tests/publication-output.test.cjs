@@ -122,17 +122,20 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const resources=catalog.locales['yi-yunnan'].researchResources;
- assert.equal(resources.length,7);
+ assert.equal(resources.length,8);
  assert.ok(resources.every(r=>r.status==='reference-only'&&r.source.startsWith('https://')));
  assert.match(resources[2].scope,/not provincial standard/);
  assert.match(resources[3].scope,/Hangul/);
  assert.match(resources[5].scope,/not the character-set book or font/);
  assert.match(resources[6].scope,/No provincial glyph mapping established/);
+ assert.match(resources[7].scope,/open for review/);
  assert.equal(catalog.locales['yi-yunnan'].entries.length,0);
  const page=renderYunnanYi((_en,zh)=>zh);
  assert.match(page,/滇南古彝文在线字词典/);
  assert.match(page,/并非字表正文/);
  assert.match(page,/民语有声词典/);
+ assert.match(page,/京都大学人文科学研究所/);
+ assert.match(page,/古彝文提案仍待评议/);
  assert.match(page,/OFL 1.1 开源字库/);
  assert.match(page,/不是云南省规范字符集/);
 });
@@ -221,4 +224,18 @@ test('Script editions: record-two glosses and attested practical Yi vocabulary',
  assert.equal(phrases.ii.skin,'ꑅꎸ');
  assert.match(metadata.ii.salt.source,/5359/);
  assert.deepEqual(phrases['yi-yunnan'],{});
+});
+
+test('Script editions: record-three gloss keys are complete as draft seeds, not complete pages',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptPreviewEnabled}=await import('../scripts/reader-script-locales.mjs');
+ const phrases=scriptLocales(), metadata=scriptLocaleMetadata();
+ const rows=fs.readFileSync(path.join(__dirname,'../data/language-book-3-vocabulary.tsv'),'utf8').split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#')).map(l=>l.split('|'));
+ assert.equal(rows.length,358);
+ assert.ok(rows.every(row=>Object.hasOwn(phrases.bo,row[1])));
+ assert.equal(metadata.bo['stereolithography'].status,'ai-draft');
+ assert.equal(phrases.ii.tree,'ꌩ');
+ assert.equal(phrases.ii.see,'ꊌꂿ');
+ assert.match(metadata.ii.tree.source,/5359/);
+ assert.deepEqual(phrases['yi-yunnan'],{});
+ assert.equal(scriptPreviewEnabled('production'),false);
 });
