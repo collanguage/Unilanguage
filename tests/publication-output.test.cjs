@@ -239,3 +239,14 @@ test('Script editions: record-three gloss keys are complete as draft seeds, not 
  assert.deepEqual(phrases['yi-yunnan'],{});
  assert.equal(scriptPreviewEnabled('production'),false);
 });
+
+test('Script editions: record-four gloss seeds complete, release remains gated',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptPreviewEnabled}=await import('../scripts/reader-script-locales.mjs');
+ const phrases=scriptLocales(), metadata=scriptLocaleMetadata();
+ const rows=fs.readFileSync(path.join(__dirname,'../data/language-book-4-notes.tsv'),'utf8').split(/\r?\n/).filter(l=>l.trim()&&!l.startsWith('#')).map(l=>l.split('|'));
+ assert.equal(rows.length,349);
+ assert.ok(rows.every(row=>Object.hasOwn(phrases.bo,row[2])));
+ assert.ok(rows.every(row=>metadata.bo[row[2]]));
+ assert.deepEqual(phrases['yi-yunnan'],{});
+ assert.equal(scriptPreviewEnabled('production'),false);
+});
