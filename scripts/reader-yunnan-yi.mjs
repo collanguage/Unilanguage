@@ -6,6 +6,7 @@ const standardTableReferences = yunnanCatalog.standardTableReferences ?? [];
 export const yunnanYiTitle = ["Standardized Yunnan Yi", "云南规范彝文", "Écriture yi normalisée du Yunnan"];
 
 const sources = [
+  ["Provincial language resource database and audio dictionary (2026 official update)", "云南少数民族语言文字资源数据库与民语有声词典（2026年官方进展）", "Base provinciale des ressources linguistiques et dictionnaire audio (mise à jour officielle de 2026)", "https://mz.yn.gov.cn/html/2026/weishudongtai_0602/4064021.html"],
   ["Yunnan Standardized Yi–Chinese Dictionary (2014; bibliographic record)", "《云南规范彝文彝汉词典》（2014年版，书目）", "Dictionnaire yi normalisé du Yunnan–chinois (2014 ; notice)", "https://ci.nii.ac.jp/ncid/BB24758959"],
   ["Unicode proposal L2/22-183, Table 1, Yunnan D0 source", "Unicode 提案 L2/22-183，表1，云南 D0 字典来源", "Proposition Unicode L2/22-183, tableau 1, source D0 du Yunnan", "https://www.unicode.org/L2/L2022/22183-yi-preliminary.pdf#page=4"],
   ["Uni-Yi community resources (not the provincial standard)", "零彝社区资源（不等同云南省规范）", "Ressources communautaires Uni-Yi (distinctes de la norme provinciale)", "https://www.uniyi.org/en"],
