@@ -122,13 +122,15 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const resources=catalog.locales['yi-yunnan'].researchResources;
- assert.equal(resources.length,5);
+ assert.equal(resources.length,6);
  assert.ok(resources.every(r=>r.status==='reference-only'&&r.source.startsWith('https://')));
  assert.match(resources[2].scope,/not provincial standard/);
  assert.match(resources[3].scope,/Hangul/);
+ assert.match(resources[5].scope,/not the character-set book or font/);
  assert.equal(catalog.locales['yi-yunnan'].entries.length,0);
  const page=renderYunnanYi((_en,zh)=>zh);
  assert.match(page,/滇南古彝文在线字词典/);
+ assert.match(page,/并非字表正文/);
  assert.match(page,/OFL 1.1 开源字库/);
  assert.match(page,/不是云南省规范字符集/);
 });
@@ -181,4 +183,27 @@ test('Script editions: author gloss keys retain their distinct provenance',async
  }
  assert.deepEqual(entries['yi-yunnan'],{});
  assert.equal(scriptPreviewEnabled('production'),false);
+});
+
+test('Script editions: remaining author gloss drafts and CLDR lexical labels remain distinct',async()=>{
+ const {scriptLocaleMetadata,scriptLocales,scriptPreviewEnabled}=await import('../scripts/reader-script-locales.mjs');
+ const entries=scriptLocales(),metadata=scriptLocaleMetadata();
+ for(const key of ['gravitational attraction; gravity; weight','vote; vow; voice; word; world','read; surpass; delight; moon disk']){
+  assert.match(entries.bo[key],/[\u0f00-\u0fff]/u);
+  assert.equal(metadata.bo[key].status,'ai-draft');
+  assert.equal(metadata.bo[key].nativeReview,'pending');
+ }
+ assert.equal(entries.ii.World,'ꋧꃅ');
+ assert.equal(entries.ii['Yi script'],'ꆈꌠꁱꂷ');
+ assert.match(metadata.ii.World.source,/cldr\/charts\/48/);
+ assert.deepEqual(entries['yi-yunnan'],{});
+ assert.equal(scriptPreviewEnabled('production'),false);
+});
+
+test('Script editions: all record-one vocabulary glosses have a Tibetan seed',async()=>{
+ const {scriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/language-book-1-notes.json'),'utf8'));
+ const phrases=scriptLocales();
+ assert.equal(catalog.rows.length,241);
+ assert.ok(catalog.rows.every(row=>Object.hasOwn(phrases.bo,row.en)));
 });
