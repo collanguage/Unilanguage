@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "release": "preview-only",
   "policy": "Attested labels are source-matched but not native-reviewed for this website. Drafts are AI-generated and unreviewed. Missing entries must remain readable in the source language. Lexical attestations are not approval of contextual UI use. Proposed compounds and adaptations are AI drafts. Source details identify edition or record when available. Yunnan Yi has a separate workstream; no Liangshan glyph is substituted for unavailable Yunnan characters. Human linguistic review is recommended but not required for explicitly marked draft editions; no edition is complete yet.",
   "locales": {
@@ -1875,6 +1875,150 @@
           "source": null,
           "nativeReview": "pending",
           "sourceDetail": "Combined separately attested lexical senses: Left: https://icu.repo.nii.ac.jp/record/5359/files/ICUWPL19_4_ICULD0036.pdf; Come: https://www.babelstone.co.uk/Yi/lesson_01.html"
+        },
+        {
+          "en": "Yes",
+          "text": "ꉬ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: posix-yes; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "No",
+          "text": "ꀋꉬ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: posix-no; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Latin script",
+          "text": "ꇁꄂꁱꂷ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: Latn; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Yi script",
+          "text": "ꆈꌠꁱꂷ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: Yiii; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "World",
+          "text": "ꋧꃅ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 001; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "world",
+          "text": "ꋧꃅ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 001; lower-case key; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Africa",
+          "text": "ꃏꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 002; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Europe",
+          "text": "ꉩꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 150; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Asia",
+          "text": "ꑸꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 142; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Oceania",
+          "text": "ꄊꑸꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 009; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Americas",
+          "text": "ꂰꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 019; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "North America",
+          "text": "ꀙꂰꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 003; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "South America",
+          "text": "ꆆꂰꍏ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: 005; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "United States",
+          "text": "ꂰꇩ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: US; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Mexico",
+          "text": "ꃀꑭꇬ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: MX; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Brazil",
+          "text": "ꀠꑭ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: BR; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Arabic",
+          "text": "ꀊꇁꀨꉙ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: ar; lexical label only, contextual usage unreviewed."
+        },
+        {
+          "en": "Dutch",
+          "text": "ꉿꇂꉙ",
+          "status": "attested",
+          "source": "https://unicode.org/cldr/charts/48/summary/ii.html",
+          "nativeReview": "pending",
+          "sourceDetail": "CLDR 48 Sichuan Yi locale data: nl; lexical label only, contextual usage unreviewed."
         }
       ]
     },
@@ -7379,6 +7523,718 @@
           "source": null,
           "nativeReview": "pending",
           "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "wrap; hill; robe; roar; embrace; report; burst",
+          "text": "དཀྲི་བ། རི་ཆུང་། གོས་རིང་། ངར་སྐད་འདོན་པ། འཁྱུད་པ། སྙན་ཞུ། འབར་གས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "certain; certificate; cereal-related",
+          "text": "ངེས་པ། དཔང་ཡིག འབྲུ་རིགས་དང་འབྲེལ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "fork; insert; inspect; instant; temple",
+          "text": "ལམ་གྱེས་ས། འཇུག་པ། ཞིབ་བཤེར་བྱེད་པ། སྐད་ཅིག ལྷ་ཁང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "char; charge; character; charity",
+          "text": "སོལ་བར་འགྱུར་བ། གློག་གསོག་པ། རིན་གོང་། ཡི་གེ སྦྱིན་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "ugly; enemy; worry; smell; plan; look",
+          "text": "མི་མཛེས་པ། དགྲ། སེམས་ཁྲལ། དྲི། འཆར་གཞི། ལྟ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "course; court; courier; current; shortcut",
+          "text": "ལམ། ཁྱམས་ར། ཕོ་ཉ། རྒྱུན། ཉེ་ལམ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "cruise; food court",
+          "text": "གྲུ་གཟིངས་ཀྱིས་ཡུལ་སྐོར་བ། ཟ་ཁང་མང་པོ་འདུ་ས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "divergence; varied; verse; adversary; advertisement; adverb",
+          "text": "མི་མཐུན་པ། སྣ་ཚོགས། ཚིགས་བཅད། ཁ་གཏད། ཚོང་བརྡ། བྱ་ཚིག་གི་རྒྱན་ཚིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "draw; drawing; wages; stake",
+          "text": "འཐེན་པ། འདོན་པ། གླ་ཆ། མ་རྩ་འཇོག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "ease; easy; release; please; lease",
+          "text": "བདེ་བ། ལས་སླ་བ། གློད་པ། དགའ་རུ་འཇུག་པ། གླས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "slander; not; discard; boil; scarlet; bark",
+          "text": "སྐུར་འདེབས། མ། དོར་བ། ཁོལ་བ། དམར་མདོག ཁྱི་ཟུག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "wind; seal; seam; divide; pattern; warmth",
+          "text": "རླུང་། བཀག་པ། འཚེམ་མཚམས། བགོ་བ། རི་མོ། དྲོ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "fire; four; fur; fir; fear; fur covering",
+          "text": "མེ། བཞི། སྤུ། ཐང་ཤིང་གི་རིགས། འཇིགས་པ། པགས་སྤུ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "gravitational attraction; gravity; weight",
+          "text": "འཐེན་ཤུགས། སའི་འཐེན་ཤུགས། ལྗིད་ཚད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "immediate; chicken; urgent; illness; auspicious",
+          "text": "འཕྲལ་དུ། བྱ། བྲེལ་བ། ནད། བཀྲ་ཤིས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "environment; mirror; calm; auspicious",
+          "text": "ཁོར་ཡུག མེ་ལོང་། ཞི་འཇམ། བཀྲ་ཤིས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "marine; maritime; sea; marlin",
+          "text": "རྒྱ་མཚོའི། མཚོ་འགྲུལ་དང་འབྲེལ་བ། རྒྱ་མཚོ། མགོ་སྣ་རིང་བའི་ཉ་རིགས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "door; no chance; possibility; plural suffix",
+          "text": "སྒོ། གོ་སྐབས་མེད་པ། སྲིད་པ། མང་ཚིག་མཇུག་སྒྲ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "solemn; grave; eye; wood; dusk",
+          "text": "གཟབ་ནན། དུར་ས། མིག ཤིང་། ས་སྲོས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "claimed ancient script",
+          "text": "གནའ་བོའི་ཡི་གེ་ཡིན་པར་བཤད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "neighbor; neigh; night",
+          "text": "ཁྱིམ་མཚེས། རྟའི་འཚེར་སྒྲ། མཚན་མོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "neural; neutral; new",
+          "text": "དབང་རྩའི། ཕྱོགས་མེད། གསར་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "opportunity; port; carry; import; export; sport",
+          "text": "གོ་སྐབས། གྲུ་ཁ། ཁྱེར་བ། ནང་འདྲེན། ཕྱིར་གཏོང་། ལུས་རྩལ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "more; then; can (puis)",
+          "text": "དེ་ལས་མང་བ། དེ་ནས། ཐུབ་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "probably; fully",
+          "text": "ཕལ་ཆེར། ཆ་ཚང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "pump; plumb",
+          "text": "ཆུ་འཐེན་འཕྲུལ་ཆས། དྲང་ཐིག སྦུ་གུ་སྒྲིག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "pursuit; follow; continuation",
+          "text": "འཚོལ་སྙེག རྗེས་སུ་འབྲང་བ། མུ་མཐུད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "money; dive; modest; before; owe; pull",
+          "text": "དངུལ། ཆུར་འཛུལ་བ། ཁེངས་སྐྱུང་། སྔོན། བུ་ལོན་ཆགས་པ། འཐེན་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "quarter",
+          "text": "བཞི་ཆ་གཅིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "question",
+          "text": "དྲི་བ། འདྲི་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "raise; praise",
+          "text": "མཐོ་རུ་གཏོང་བ། བསྟོད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "slow down",
+          "text": "དལ་དུ་གཏོང་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "regress",
+          "text": "ཕྱིར་ལོག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "person; trust; new; joy; doubt",
+          "text": "མི། བྱམས་སེམས། ཡིད་ཆེས། གསར་པ། དགའ་བ། དོགས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "replace",
+          "text": "ཚབ་ཏུ་འཇུག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "require; acquire",
+          "text": "དགོས་མཁོ། ཐོབ་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "rice; price",
+          "text": "འབྲས། རིན་གོང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "room; roof; root; proof; from",
+          "text": "ཁང་མིག ཁང་ཐོག རྩ་བ། དཔང་རྟགས། ནས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "rose",
+          "text": "སེ་མེ་ཏོག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "soft; wind around; weak; like; wriggle",
+          "text": "མཉེན་པ། དཀྲི་བ། ཉམ་ཆུང་། འདྲ་བ། གཡོ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "Saturday; Saturn",
+          "text": "གཟའ་སྤེན་པ། སྤེན་པའི་སྐར་མ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "season; sea; son",
+          "text": "དུས་ཚིགས། རྒྱ་མཚོ། བུ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "semantic; meaning",
+          "text": "དོན་གྱི། དོན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "shaman; smart; Buddhist renunciant",
+          "text": "ལྷ་འབེབས་མཁན། རིག་པ་གསལ་བ། ནང་པའི་རབ་བྱུང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "mountain; flash; fan; body",
+          "text": "རི། འོད་འཁྱུག་པ། གཡབ་མོ། ལུས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "world; release; be; matter; time; lose; history",
+          "text": "འཇིག་རྟེན། གློད་པ། ཡིན་པ། དོན་དག དུས། ཤོར་བ། ལོ་རྒྱུས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "ship; boatman",
+          "text": "གྲུ་གཟིངས། གྲུ་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "shred",
+          "text": "ཧྲུལ་ཧྲུལ་དུ་གཤག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "vegetable; clear; book; comb; tree; number",
+          "text": "སྔོ་ཚལ། སེལ་བ། དཔེ་དེབ། སྐྲ་ཤད། ཤིང་། གྲངས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "sing",
+          "text": "གླུ་ལེན་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "sky",
+          "text": "ནམ་མཁའ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "solder",
+          "text": "ཚ་ལ། ཚ་རྒྱག་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "sole; solitary",
+          "text": "གཅིག་པུ། ཁེར་རྐྱང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "spatiotemporal",
+          "text": "དུས་དང་བར་སྟོང་གི།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "speak",
+          "text": "སྐད་ཆ་བཤད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "speed",
+          "text": "མགྱོགས་ཚད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "sound; feeling; music; medicine",
+          "text": "སྒྲ། ཚོར་བ། རོལ་དབྱངས། སྨན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "start; art",
+          "text": "འགོ་འཛུགས་པ། སྒྱུ་རྩལ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "station",
+          "text": "ཚུགས་ས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "success; access",
+          "text": "ལམ་ལྷོང་། འཛུལ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "suggest",
+          "text": "གྲོས་འདོན་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "shorten; rope; solitude",
+          "text": "ཐུང་དུ་གཏོང་བ། ཐག་པ། ཁེར་རྐྱང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "definite article",
+          "text": "ངེས་གཏན་གྱི་སྔོན་ཚིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "tomorrow",
+          "text": "སང་ཉིན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "tune",
+          "text": "དབྱངས། སྙོམ་སྒྲིག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "support; entrust",
+          "text": "རྒྱབ་སྐྱོར། བཅོལ་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "type; type A",
+          "text": "རིགས། A རིགས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "union",
+          "text": "མཐུན་ཚོགས།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "vapor",
+          "text": "རླངས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "green; verdant",
+          "text": "ལྗང་ཁུ། སྔོ་ལྗང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "vote; vow; voice; word; world",
+          "text": "འོས་འཕེན་པ། དམ་བཅའ། སྐད་སྒྲ། ཚིག འཇིག་རྟེན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "vowel and syllable hypotheses",
+          "text": "དབྱངས་ཡིག་དང་ཚེག་བར་གྱི་ཚོད་དཔག",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "war; warm; warn; arm; ware",
+          "text": "དམག་འཁྲུག དྲོ་བ། ཉེན་བརྡ་གཏོང་བ། ལག་པ། མཚོན་ཆ། ཡོ་བྱད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "water; wet; wash; watch; aquatic; aquarium",
+          "text": "ཆུ། རློན་པ། བཀྲུ་བ། ལྟ་བ། ཆུ་ནང་གནས་པ། ཆུ་ནང་སྲོག་ཆགས་སྟོན་ཁང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "weather; white; west",
+          "text": "གནམ་གཤིས། དཀར་པོ། ནུབ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "welcome",
+          "text": "དགའ་བསུ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "when; where",
+          "text": "ནམ། གང་དུ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "wonder; want",
+          "text": "ཡ་མཚན། ཤེས་འདོད། འདོད་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "wrong",
+          "text": "ནོར་བ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "crow; mistake; do not; absence; martial arts; ritual; dance",
+          "text": "བྱ་རོག ནོར་འཁྲུལ། མ། མེད་པ། དམག་རྩལ། ཆོ་ག ཞབས་བྲོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "fresh; fragrance; heart; show off",
+          "text": "གསར་པ། དྲི་ཞིམ། སྙིང་། ངོམས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "mutual; think; image; face toward",
+          "text": "ཕན་ཚུན། བསམ་པ། གཟུགས་བརྙན། ཕྱོགས་པ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "sunset; west; death; hope; rest",
+          "text": "ཉི་མ་ནུབ་པ། ནུབ། འཆི་བ། རེ་བ། ངལ་གསོ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "nature; property; quality",
+          "text": "རང་བཞིན། ཁྱད་ཆོས། སྤུས་ཚད།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "coriander; cilantro",
+          "text": "སུ་རུ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "change; suitability; justice; joy; meaning",
+          "text": "འགྱུར་བ། འཚམ་པ། དྲང་བདེན། དགའ་བ། དོན།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "you; friend; travel; surplus",
+          "text": "ཁྱོད། གྲོགས་པོ། འགྲུལ་བཞུད། ལྷག་མ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "read; surpass; delight; moon disk",
+          "text": "ཀློག་པ། ལས་བརྒལ་བ། དགའ་བ། ཟླ་དཀྱིལ།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
+        },
+        {
+          "en": "turn; vehicle; heavy; inside",
+          "text": "འཁོར་བ། འཁོར་ལོ། ལྗིད་པ། ནང་།",
+          "status": "ai-draft",
+          "source": null,
+          "nativeReview": "pending",
+          "sourceDetail": "AI draft of public author vocabulary gloss; not a new etymological claim"
         }
       ]
     },
@@ -7413,7 +8269,7 @@
       "fontCandidates": [
         {
           "name": "云南规范彝文字库及型码输入法软件 v1.1",
-          "source": "https://mz.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
+          "source": "https://mzzj.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
           "standard": "provincial",
           "fontLicense": "unverified",
           "characterMap": "unverified",
@@ -7479,6 +8335,14 @@
           "kind": "cross-regional historical handwriting research corpus",
           "scope": "source-position and cross-region codes; not provincial repertoire mapping",
           "access": "download password required from maintainer; no access attempted",
+          "status": "reference-only"
+        },
+        {
+          "name": "《云南规范彝文字符集及常用词汇》编译出版（省民语委办公室撰稿）",
+          "source": "https://ynmyw.cn/temp/1704766892413052826.pdf#page=2",
+          "kind": "2024 publication report",
+          "scope": "Publication report, not the character-set book or font. Corroborates the scope of the published resource.",
+          "access": "Search-indexed report; no full dictionary, font package or reuse license acquired",
           "status": "reference-only"
         }
       ],
