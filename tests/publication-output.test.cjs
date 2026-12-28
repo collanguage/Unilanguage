@@ -164,3 +164,21 @@ test('Script editions: research prose and practical lexical additions preserve d
  assert.match(metadata.ii.Knife.source,/lesson_09/);
  assert.deepEqual(entries['yi-yunnan'],{});
 });
+
+test('Script editions: author gloss keys retain their distinct provenance',async()=>{
+ const {scriptLocaleMetadata,scriptLocales,scriptPreviewEnabled}=await import('../scripts/reader-script-locales.mjs');
+ const entries=scriptLocales(), metadata=scriptLocaleMetadata();
+ assert.equal(entries.ii.wheat,entries.ii.Wheat);
+ assert.equal(metadata.ii.wheat.status,'attested');
+ assert.match(metadata.ii.wheat.sourceDetail,/no independent new attestation/);
+ assert.equal(entries.ii['history; story'],entries.ii.History+'；'+entries.ii.Story);
+ assert.equal(metadata.ii['history; story'].status,'ai-draft');
+ for(const key of ['light; light (French)','meet; admit']){
+  assert.match(entries.bo[key],/[\u0f00-\u0fff]/u);
+  assert.equal(metadata.bo[key].status,'ai-draft');
+  assert.equal(metadata.bo[key].nativeReview,'pending');
+  assert.equal(metadata.bo[key].source,undefined);
+ }
+ assert.deepEqual(entries['yi-yunnan'],{});
+ assert.equal(scriptPreviewEnabled('production'),false);
+});
