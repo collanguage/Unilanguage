@@ -105,16 +105,21 @@ test('Script editions: font candidates stay reference-only and distinct from the
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const candidates=catalog.locales['yi-yunnan'].fontCandidates;
- assert.equal(candidates.length,3);
+ assert.equal(candidates.length,4);
  assert.equal(candidates[0].standard,'provincial');
  assert.match(candidates[1].standard,/not provincial standard/);
  assert.ok(candidates.every(c=>c.status==='reference-only'));
  assert.ok(candidates.slice(0,2).every(c=>c.fontLicense==='unverified'&&c.characterMap==='unverified'));
  assert.match(candidates[2].fontLicense,/restrictive embedded font notice/);
  assert.match(candidates[2].characterMap,/4226 private-use/);
+ assert.match(candidates[3].standard,/not provincial standard/);
+ assert.match(candidates[3].fontLicense,/unverified/);
+ assert.match(candidates[3].characterMap,/3100 private-use/);
  const rendered=renderYunnanYi((_en,zh)=>zh);
  assert.match(rendered,/候选字库与编码验证/);
  assert.match(rendered,/当前尚未接入字库/);
+ assert.match(rendered,/SouthernYi\.ttf/);
+ assert.match(rendered,/打开在线字词典/);
  assert.doesNotMatch(rendered,/<style.*@font-face/s);
 });
 
@@ -260,7 +265,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,239);
+ assert.equal(matches.length,376);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
