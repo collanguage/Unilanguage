@@ -1,4 +1,5 @@
 import {readFileSync} from 'node:fs';
+import {historicalTibetanGloss} from './reader-script-locales.mjs';
 import {renderArchiveMapping,archiveLexicalCues,archiveRecoveredCues,book3GroupsFor,book1Original,recoveredBook3} from './reader-author-mapping.mjs';
 import {languageBook1Notes,renderLanguageBook1} from './reader-language-book-1.mjs';
 import {languageBook2Notes,renderLanguageBook2} from './reader-language-book-2.mjs';
@@ -43,6 +44,7 @@ export const unifiedRows=volumes.flatMap(([volume,rows,html])=>{
 if(new Set(unifiedRows.map(r=>r.id)).size!==unifiedRows.length) throw Error('Duplicate public source identity');
 
 // Archive and supplement records remain separate sources. Only the reading headword is merged.
+const historicalGlossMarkup=gloss=>gloss?'<p hidden data-reader-historical-bo class="small"><span lang="bo">ཚིག་དོན་གྱི་འགྱུར་ཟིན། (ཞིབ་བཤེར་མ་བྱས་པ།) · '+esc(gloss)+'</span></p>':'';
 const archiveTargets=new Map(archivePages.flatMap(p=>p.entries.map(e=>[e.id,p.name+'#legacy-entry-'+e.id])));
 export const historicalRows=archiveRecords.map(e=>{
  const target=archiveTargets.get(e.id);
@@ -52,13 +54,14 @@ export const historicalRows=archiveRecords.map(e=>{
   e.pending.length?copy('Original pending / empty','原稿待核或正文为空','Original en attente ou vide'):
   e.decision==='author-excerpt'?copy('Author excerpt · unverified','作者摘录 · 未经验证','Extrait de l’auteur · non vérifié'):
   copy('Early author note · unverified','作者早期探索 · 未经验证','Note ancienne · non vérifiée');
+ const historicalGloss=historicalTibetanGloss(e);
  const card='<div class="legacy-source" id="'+esc(id)+'"><p class="legacy-credit">'+copy('Historical archive','历史原稿','Archive historique')+' · '+status+'</p>'+
-  renderArchiveMapping(e)+
+  historicalGlossMarkup(historicalGloss)+renderArchiveMapping(e)+
   '<p>'+link(target,'Read original note and research limits','查看原文及研究说明','Lire la note et ses limites')+
   (e.research_page?' · '+link(e.research_page,'Separate research entry and evidence','独立研究词条与证据','Entrée de recherche et preuves'):'')+'</p></div>';
  // Search only the already displayed word, title and lexical cues, never the complete archive body.
  const proposal=[...archiveLexicalCues(e),...new Set(archiveRecoveredCues(e).map(c=>c.quote))].join('；');
- return {volume:0,id,head:e.word,summary:e.original_title,proposal,letter:letterFor(e.word),search:esc([e.word,e.original_title,proposal].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
+ return {volume:0,id,head:e.word,summary:e.original_title,historicalGloss,proposal,letter:letterFor(e.word),search:esc([e.word,e.original_title,proposal].join(' ').normalize('NFKC').toLocaleLowerCase()),card,target};
 });
 const sources=[...historicalRows,...unifiedRows.map(row=>{
  const match=row.card.match(/^<article class="legacy-card" data-legacy-search="([^"]*)"><h3 id="([^"]+)"[^>]*>[\s\S]*?<\/h3>([\s\S]*)<\/article>$/);
@@ -97,6 +100,7 @@ export function renderVocabularyCardCatalog(){
  const card=g=>'<article class="card word-card" data-vocabulary-card="'+esc(g.key)+'" data-legacy-search="'+esc([g.head,...g.sources.flatMap(r=>[r.summary,r.proposal])].join(' ').normalize('NFKC').toLowerCase())+'"'+languageAttributes(headwordLanguages(g.key))+'><h4>'+esc(g.head)+'</h4><p>'+languageBadge(headwordLanguages(g.key))+'</p>'+
  '<p class="small">'+copy('Archive / research notes · not independently reviewed','原稿／研究笔记 · 未独立审核','Archives / notes · non vérifiées')+'</p>'+
  '<ul>'+[...new Map(g.sources.filter(s=>s.summary).map(s=>[s.summary,s])).values()].map(s=>s.summaryEn&&s.summaryZh?'<li>'+copy(s.summaryEn,s.summaryZh,s.summaryFr)+'</li>':'<li data-reader-original-copy>'+esc(s.summary)+'</li>').join('')+'</ul>'+
+ [...new Set(g.sources.map(s=>s.historicalGloss).filter(Boolean))].map(historicalGlossMarkup).join('')+
  (g.sources.some(s=>s.proposal)?'<details><summary>'+copy('Author correspondence / lexical cues','作者汉语对应与词群线索','Correspondances de l’auteur')+'</summary><ul>'+[...new Set(g.sources.map(s=>s.proposal).filter(Boolean))].map(t=>'<li data-reader-original-copy>'+esc(t)+'</li>').join('')+'</ul></details>':'')+
  '<p>'+copy(g.sources.length+' source records',g.sources.length+' 条来源记录',g.sources.length+' notices sources')+' · '+link(catalogLink(g),'Read meanings, author mappings and evidence →','查看释义、作者对应与研究分析 →','Sens, correspondances et analyses →')+'</p></article>';
  return '<section class="section" id="all-vocabulary-cards"><h2>'+copy('Complete vocabulary card index','全部词汇卡片','Toutes les fiches de vocabulaire')+'</h2><p>'+copy(mergedGroups.length+' merged headword cards; original full research cards above keep their independent status.','共 '+mergedGroups.length+' 个合并词头卡片；上方完整研究卡片保留独立状态。',mergedGroups.length+' fiches regroupées ; fiches de recherche distinctes ci-dessus.')+'</p>'+
