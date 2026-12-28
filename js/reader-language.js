@@ -340,6 +340,7 @@
     if (language === "fr") localizeFrench(document);
     if (scriptModes.has(language)) localizeScript(document);
     showScriptNotice();
+    document.querySelectorAll("[data-reader-historical-ii]").forEach(element => { element.hidden = language !== "ii" || !scriptLocalePreview; });
     document.querySelectorAll("[data-reader-historical-bo]").forEach(element => { element.hidden = language !== "bo" || !scriptLocalePreview; });
     translatedText.forEach(updateTranslatedText);
     if (language === traditionalMode) localizeTraditional(document);
