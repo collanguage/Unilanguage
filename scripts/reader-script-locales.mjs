@@ -1001,7 +1001,9 @@ const historicalIi = {
   "4283": ["venir", "venir，来", "Come"],
   "22082": ["ville", "ville，城市", "City"],
   "16230": ["visage", "visage，脸", "face"],
-  "14440": ["voir", "voir，看见", "see"]
+  "14440": ["voir", "voir，看见", "see"],
+  "4508": ["repas", "repas，膳食", "meal"],
+  "36353": ["soupe", "soupe，湯", "soup"]
 };
 export function historicalYiGloss(record, context = process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context) || record.pending?.length || record.decision === "quotation-held") return null;
