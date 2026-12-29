@@ -266,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,676);
+ assert.equal(matches.length,760);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,113);
+ assert.equal(matches.length,152);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -333,4 +333,48 @@ test('Script editions: phase nineteen garments and pending Yunnan research porta
  const portal=catalog.locales['yi-yunnan'].researchResources.find(r=>r.source.includes('/1335.htm'));
  assert.equal(portal.status,'reference-only'); assert.match(portal.access,/内容更新中/);
  assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: independent production readiness never promotes the other editions',async()=>{
+ const {scriptEnabledModes,integrateScriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const ready={status:'ready',coverageComplete:true,siteTestsPassed:true,onlinePreviewVerified:true,evidenceRevision:'a'.repeat(40)};
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ assert.deepEqual(scriptEnabledModes('production',{bo:ready}),['bo']);
+ assert.deepEqual(scriptEnabledModes('production',{ii:ready}),['ii']);
+ assert.deepEqual(scriptEnabledModes('production',{bo:ready,ii:ready,'yi-yunnan':ready}),['ii','bo']);
+ for(const key of ['coverageComplete','siteTestsPassed','onlinePreviewVerified']) assert.deepEqual(scriptEnabledModes('production',{bo:{...ready,[key]:false}}),[]);
+ assert.deepEqual(scriptEnabledModes('production',{bo:{...ready,evidenceRevision:'invalid'}}),[]);
+ assert.deepEqual(scriptEnabledModes('deploy-preview'),['ii','yi-yunnan','bo']);
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ const actual=integrateScriptLocales(source,'production');
+ assert.match(actual,/const scriptLocaleEnabledModes = \[\];/);
+ assert.match(actual,/const scriptLocalePhrases = \{\};/);
+ assert.match(integrateScriptLocales(source,'deploy-preview'),/const scriptLocaleEnabledModes = \["ii","yi-yunnan","bo"\];/);
+});
+
+test('Script editions: exact-source batch import is atomic, deduplicated and never grants release',async()=>{
+ const {prepareScriptBatch,applyScriptBatch,scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-batch-'));
+ try {
+  fs.writeFileSync(path.join(root,'index.html'),'<nav data-reader-navigation><span data-reader-en="Batch test source">Batch test source</span></nav>');
+  fs.writeFileSync(path.join(root,'book.html'),'<nav data-reader-navigation><span data-reader-en="Batch test source">Batch test source</span><span data-reader-en="Another source">Another source</span></nav>');
+  const {queue}=scriptRouteInventory(root);
+  const batch=prepareScriptBatch(queue,'bo',1);
+  assert.equal(batch.units.length,1); assert.equal(batch.units[0].source,'Batch test source');
+  assert.equal(batch.units[0].pages.length,2);
+  const original=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+  const row={id:batch.units[0].id,source:batch.units[0].source,text:'དཔེ།'};
+  const next=applyScriptBatch(original,batch,[row]);
+  assert.equal(next.locales.bo.entries.length,original.locales.bo.entries.length+1);
+  assert.equal(next.locales.bo.entries.at(-1).status,'ai-draft');
+  assert.deepEqual(next.releaseReadiness,original.releaseReadiness);
+  assert.deepEqual(next.locales.ii,original.locales.ii);
+  assert.throws(()=>applyScriptBatch(next,batch,[row]),/already translated/);
+  assert.throws(()=>applyScriptBatch(original,batch,[row,{...row,text:'གཞན།'}]),/duplicate/);
+  assert.throws(()=>applyScriptBatch(original,batch,[{...row,source:'changed'}]),/stale/);
+  assert.throws(()=>applyScriptBatch(original,batch,[{...row,text:'ꀃꈈ'}]),/wrong|Invalid/);
+  assert.throws(()=>prepareScriptBatch(queue,'yi-yunnan',10),/Unsupported/);
+  assert.throws(()=>prepareScriptBatch(queue,'bo',501),/Invalid batch size/);
+  assert.equal(original.locales.bo.entries.some(e=>e.en===row.source),false);
+ } finally {fs.rmSync(root,{recursive:true,force:true});}
 });
