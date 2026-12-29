@@ -1095,3 +1095,15 @@ main[data-reader-layout] pre {
 
 [data-reader-language="ii"] [data-script-translation="ii"][data-script-prose],
 [data-reader-language="bo"] [data-script-translation="bo"][data-script-prose] { display: block !important; }
+
+/* Display localized prose in the chosen edition; do not remove stored source text.
+   Only hide a source paragraph when that same paragraph has a translation. */
+[data-reader-language="bo"] [data-script-prose-translated~="bo"],
+[data-reader-language="ii"] [data-script-prose-translated~="ii"] { display: none !important; }
+
+/* The home hero has a known two-column, explicitly bilingual introduction.
+   Collapse the source-language column only when all its prose is translated. */
+[data-reader-language="bo"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="bo"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="bo"]))) > .label,
+[data-reader-language="ii"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="ii"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="ii"]))) > .label,
+[data-reader-language="bo"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="bo"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="bo"]))) + div[lang="zh-Hans"],
+[data-reader-language="ii"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="ii"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="ii"]))) + div[lang="zh-Hans"] { display: none !important; }
