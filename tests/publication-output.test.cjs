@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,152);
+ assert.equal(matches.length,153);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -377,4 +377,19 @@ test('Script editions: exact-source batch import is atomic, deduplicated and nev
   assert.throws(()=>prepareScriptBatch(queue,'bo',501),/Invalid batch size/);
   assert.equal(original.locales.bo.entries.some(e=>e.en===row.source),false);
  } finally {fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('Script editions: live queue main-page additions and source-safe display',async()=>{
+ const {scriptLocales,scriptLocaleMetadata}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.bo['Open the Mapper'],'དོན་སྦྱོར་ལག་ཆ་ཁ་ཕྱེ།');
+ assert.equal(m.bo['Open the Mapper'].status,'ai-draft');
+ assert.equal(m.bo['JavaScript is required'].nativeReview,'pending');
+ assert.equal(p.ii.shoes,'ꑬꅮ'); assert.match(m.ii.shoes.sourceDetail,/12359/);
+ assert.equal(p.ii.soup,'ꒉ'); assert.match(m.ii.soup.sourceDetail,/12404/);
+ const css=fs.readFileSync(path.join(__dirname,'../css/reader-interface.css'),'utf8');
+ assert.match(css,/\[data-reader-language="bo"\] \[data-script-prose-translated~="bo"\]/);
+ assert.match(css,/\[data-reader-language="ii"\] \[data-script-prose-translated~="ii"\]/);
+ assert.match(css,/\.hero \.pair > div:first-child:has/);
+ assert.deepEqual(p['yi-yunnan'],{});
 });
