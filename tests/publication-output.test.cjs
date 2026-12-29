@@ -266,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,890);
+ assert.equal(matches.length,1019);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,160);
+ assert.equal(matches.length,169);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -412,5 +412,16 @@ test('Script editions: main-page batch 23 and household lexical provenance',asyn
  assert.equal(p.ii.bridge,'ꋒ');assert.match(m.ii.bridge.sourceDetail,/12584/);
  assert.equal(p.ii.scissors,'ꑐꄉ');assert.equal(m.ii.scissors.status,'attested');
  assert.equal(historicalYiGloss({id:'5094',word:'chair',original_title:'chair，肉。骸hai'},'deploy-preview'),'ꎸ');
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: batch 24 submission and review text, lexical provenance',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(m.bo['Confirm private review'].status,'ai-draft');
+ assert.equal(m.bo['Allow anonymous publication after review'].nativeReview,'pending');
+ assert.equal(p.ii['written character'],'ꁱꂷ');assert.match(m.ii['written character'].sourceDetail,/12605/);
+ assert.equal(p.ii['error'],'ꆹꑽ');assert.equal(m.ii.error.status,'attested');
+ assert.equal(historicalYiGloss({id:'9890',word:'son',original_title:'son，仔。仔zai'},'deploy-preview'),'ꌺ');
  assert.deepEqual(p['yi-yunnan'],{});
 });
