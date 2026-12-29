@@ -58,3 +58,46 @@ export function writeScriptRouteInventory(out) {
   console.log("Script translation preview route inventory:",report.routeCount,"pages;",queue.length,"marked source units; no draft edition is complete.");
 }
 
+
+// Batches are exact-source keyed and intentionally limited to public reader copy.
+// Translation runs outside the build. Applying a batch never changes release flags.
+export function prepareScriptBatch(queue, language, limit = 100) {
+  if (!["bo","ii"].includes(language)) throw Error("Unsupported batch language");
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) throw Error("Invalid batch size");
+  if (!Array.isArray(queue)) throw Error("Missing reader queue");
+  const seen = new Set();
+  const units = [];
+  for (const unit of [...queue].sort((a,b)=>a.priority-b.priority||a.source.localeCompare(b.source))) {
+    if (typeof unit.source !== "string" || unit.id !== createHash("sha256").update(unit.source).digest("hex") ||
+        !Array.isArray(unit.pages) || !unit.pages.length || seen.has(unit.id)) throw Error("Invalid or duplicate source unit");
+    seen.add(unit.id);
+    if (unit.locales?.[language] !== "pending") continue;
+    if (units.length < limit) units.push({id:unit.id,source:unit.source,pages:unit.pages,priority:unit.priority});
+  }
+  return {version:1,language,units};
+}
+export function applyScriptBatch(catalog, batch, results) {
+  if (batch?.version !== 1 || !["bo","ii"].includes(batch.language) || !Array.isArray(batch.units) ||
+      !Array.isArray(results) || !results.length) throw Error("Invalid translation batch");
+  const language=batch.language, native=language==="bo"?/[\u0F00-\u0FFF]/u:/[\uA000-\uA48F]/u;
+  const allowed=new Map();
+  for (const unit of batch.units) {
+    if (typeof unit.source!=="string" || !unit.source.trim() || unit.id!==createHash("sha256").update(unit.source).digest("hex") || allowed.has(unit.id))
+      throw Error("Invalid batch source identity");
+    allowed.set(unit.id,unit.source);
+  }
+  const next=structuredClone(catalog), additions=next.locales[language].entries;
+  const keys=new Set(additions.map(x=>x.en)), used=new Set();
+  for (const row of results) {
+    const source=allowed.get(row.id);
+    if (!source || source!==row.source || used.has(row.id) || keys.has(source) ||
+        typeof row.text!=="string" || !native.test(row.text) || row.text===source ||
+        /[<>]/.test(row.text) || (language==="ii" && /[\u0F00-\u0FFF]/u.test(row.text)) ||
+        (language==="bo" && /[\uA000-\uA48F]/u.test(row.text)))
+      throw Error("Invalid, stale, duplicate or already translated result");
+    used.add(row.id); keys.add(source);
+    additions.push({en:source,text:row.text.trim(),status:"ai-draft",source:null,nativeReview:"pending",sourceDetail:"Exact-source batch translation of public reader copy; contextual and native review pending."});
+  }
+  next.version++;
+  return next;
+}
