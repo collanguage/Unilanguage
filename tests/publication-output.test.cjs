@@ -266,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,760);
+ assert.equal(matches.length,787);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,153);
+ assert.equal(matches.length,154);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -391,5 +391,15 @@ test('Script editions: live queue main-page additions and source-safe display',a
  assert.match(css,/\[data-reader-language="bo"\] \[data-script-prose-translated~="bo"\]/);
  assert.match(css,/\[data-reader-language="ii"\] \[data-script-prose-translated~="ii"\]/);
  assert.match(css,/\.hero \.pair > div:first-child:has/);
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: phase twenty-two reader drafts and tool senses',async()=>{
+ const {scriptLocales,scriptLocaleMetadata}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(m.bo['From shape to semantic unit'].status,'ai-draft');
+ assert.equal(m.bo['Language Book search'].nativeReview,'pending');
+ assert.equal(p.ii.hammer,'ꇁꄵ');assert.match(m.ii.hammer.sourceDetail,/12449/);
+ assert.equal(p.ii.rope,'ꏣꀨ');assert.equal(m.ii.rope.status,'attested');
  assert.deepEqual(p['yi-yunnan'],{});
 });
