@@ -835,7 +835,34 @@ const historicalBo = {
   "13985": ["wake", "wake，唤醒", "སད་དུ་འཇུག་པ།"],
   "3270": ["worry", "worry，担心", "སེམས་ཁྲལ།"],
   "30349": ["worship", "worship，崇拜", "གུས་བཀུར་བྱེད་པ།"],
-  "36247": ["year of the ox", "Year of the Ox，牛年", "གླང་གི་ལོ།"]
+  "36247": ["year of the ox", "Year of the Ox，牛年", "གླང་གི་ལོ།"],
+  "5756": ["abash", "abash，惊讶", "ཧ་ལས་པ།"],
+  "32741": ["abetissant", "abetissant，笨", "བླུན་དུ་འགྲོ་བ།"],
+  "1306": ["aboutissment", "aboutissment，完成", "མཇུག་སྒྲིལ་བ།"],
+  "1184": ["aider", "aider，借助", "རོགས་བྱེད་པ།"],
+  "1007": ["aircraft", "aircraft，飞船", "མཁའ་གྲུ།"],
+  "15885": ["alignement", "alignement，结盟", "གྲལ་སྒྲིག"],
+  "11293": ["amphibious", "amphibious，两用", "ས་ཆུ་གཉིས་ཀར་སྤྱོད་ཐུབ་པ།"],
+  "14352": ["aménager", "aménager，发展", "བཀོད་སྒྲིག་བྱེད་པ།"],
+  "8285": ["animist", "animist，万有灵论者", "དངོས་པོ་ཀུན་ལ་བླ་ཡོད་པར་འདོད་མཁན།"],
+  "18568": ["anode", "anode，阳极", "ཕོ་སྣེ།"],
+  "32464": ["antecedence", "antecedence，先例", "སྔོན་དུ་བྱུང་བ།"],
+  "11344": ["antenna", "antenna，天线", "མཁའ་སྐུད།"],
+  "11357": ["aperture", "aperture，隙縫", "ཁུང་བུ།"],
+  "1422": ["apport", "apport，提供", "ཕན་འདེབས།"],
+  "12168": ["apporter", "apporter，提供", "འཁྱེར་ཡོང་བ།"],
+  "11206": ["appropriate", "appropriate，适应", "འཚམ་པ།"],
+  "1498": ["ascendant", "ascendant，升sheng", "ཡར་འགྲོ་བ།"],
+  "12581": ["asepsis", "asepsis，无菌", "ནད་འབུ་མེད་པ།"],
+  "1511": ["asphyxiant", "asphyxiant，窒息", "དབུགས་འགག་པ།"],
+  "12447": ["assimilate", "assimilate，相似", "འདྲ་བར་བྱེད་པ།"],
+  "5813": ["assurer", "assurer，必须", "ཁག་ཐེག་བྱེད་པ།"],
+  "18752": ["astuce", "astuce，奇妙", "ཐབས་ཤེས།"],
+  "1585": ["atmospheric", "atmospheric，空气", "རླུང་ཁམས་ཀྱི།"],
+  "1635": ["aviateur", "aviateur，飞行", "གནམ་གྲུ་གཏོང་མཁན།"],
+  "14192": ["baign", "baign，洗澡", "ཁྲུས་བྱེད་པ།"],
+  "15109": ["blazon", "blazon，纹章", "རྟགས་རིས།"],
+  "11846": ["blow", "blow，打击", "རྡེག་པ།"]
 };
 export function historicalTibetanGloss(record, context = process.env.CONTEXT) {
   if (!scriptLocaleEnabled("bo",context) || record.pending?.length || record.decision === "quotation-held") return null;
@@ -1003,7 +1030,8 @@ const historicalIi = {
   "16230": ["visage", "visage，脸", "face"],
   "14440": ["voir", "voir，看见", "see"],
   "4508": ["repas", "repas，膳食", "meal"],
-  "36353": ["soupe", "soupe，湯", "soup"]
+  "36353": ["soupe", "soupe，湯", "soup"],
+  "20500": ["rope", "rope，绳索", "rope"]
 };
 export function historicalYiGloss(record, context = process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context) || record.pending?.length || record.decision === "quotation-held") return null;
