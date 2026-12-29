@@ -266,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,787);
+ assert.equal(matches.length,890);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,154);
+ assert.equal(matches.length,160);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -401,5 +401,16 @@ test('Script editions: phase twenty-two reader drafts and tool senses',async()=>
  assert.equal(m.bo['Language Book search'].nativeReview,'pending');
  assert.equal(p.ii.hammer,'ꇁꄵ');assert.match(m.ii.hammer.sourceDetail,/12449/);
  assert.equal(p.ii.rope,'ꏣꀨ');assert.equal(m.ii.rope.status,'attested');
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: main-page batch 23 and household lexical provenance',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(m.bo['Try the Symbol Creation Lab'].status,'ai-draft');
+ assert.equal(m.bo['Vocabulary suggestions awaiting review'].nativeReview,'pending');
+ assert.equal(p.ii.bridge,'ꋒ');assert.match(m.ii.bridge.sourceDetail,/12584/);
+ assert.equal(p.ii.scissors,'ꑐꄉ');assert.equal(m.ii.scissors.status,'attested');
+ assert.equal(historicalYiGloss({id:'5094',word:'chair',original_title:'chair，肉。骸hai'},'deploy-preview'),'ꎸ');
  assert.deepEqual(p['yi-yunnan'],{});
 });
