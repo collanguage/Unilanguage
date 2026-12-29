@@ -31,12 +31,29 @@ export function scriptPreviewEnabled(context = process.env.CONTEXT) {
   // Draft editions stay in preview until the translation work is ready for public release.
   return context === "deploy-preview";
 }
+// Each edition has independent release evidence. Preview success alone does not imply complete translation.
+export function scriptEnabledModes(context = process.env.CONTEXT, readiness = catalog.releaseReadiness) {
+  if (scriptPreviewEnabled(context)) return ["ii","yi-yunnan","bo"];
+  if (context !== "production") return [];
+  return ["ii","bo"].filter(lang=>{
+    const decision=readiness?.[lang];
+    return decision?.status==="ready" && decision.coverageComplete===true &&
+      decision.siteTestsPassed===true && decision.onlinePreviewVerified===true &&
+      /^[0-9a-f]{40}$/.test(decision.evidenceRevision??"");
+  });
+}
+export function scriptLocaleEnabled(lang,context=process.env.CONTEXT) {
+  return scriptEnabledModes(context).includes(lang);
+}
 export function integrateScriptLocales(source, context) {
   const marker = "const scriptLocalePhrases = {};";
   const gate = "const scriptLocalePreview = false;";
-  if (!source.includes(marker) || !source.includes(gate)) throw Error("Script locale integration markers changed");
-  return source.replace(marker, () => "const scriptLocalePhrases = " + JSON.stringify(scriptLocales()) + ";")
-    .replace(gate, () => "const scriptLocalePreview = " + scriptPreviewEnabled(context) + ";");
+  const modesMarker = "const scriptLocaleEnabledModes = [];";
+  if (!source.includes(marker) || !source.includes(gate) || !source.includes(modesMarker)) throw Error("Script locale integration markers changed");
+  const modes=scriptEnabledModes(context), phrases=scriptLocales();
+  return source.replace(marker, () => "const scriptLocalePhrases = " + JSON.stringify(Object.fromEntries(modes.map(lang=>[lang,phrases[lang]]))) + ";")
+    .replace(gate, () => "const scriptLocalePreview = " + scriptPreviewEnabled(context) + ";")
+    .replace(modesMarker, () => "const scriptLocaleEnabledModes = " + JSON.stringify(modes) + ";");
 }
 
 
@@ -733,10 +750,95 @@ const historicalBo = {
   "4030": ["client", "client，顾客", "ཚོང་མགྲོན།"],
   "14759": ["club", "club，俱乐部", "ཚོགས་པ།"],
   "2873": ["colour", "colour，颜色", "ཁ་དོག"],
-  "12629": ["commemorate", "commemorate，纪念", "དྲན་གསོ་བྱེད་པ།"]
+  "12629": ["commemorate", "commemorate，纪念", "དྲན་གསོ་བྱེད་པ།"],
+  "342": ["abasouridi", "abasouridi，震惊", "ཧ་ལས་པར་བྱེད་པ།"],
+  "1410": ["apparition", "apparition，出现", "མངོན་པ།"],
+  "14152": ["assay", "assay，分析", "དབྱེ་ཞིབ།"],
+  "1563": ["assorti", "assorti，分类", "རིགས་སྒྲིག"],
+  "10837": ["by", "by，通过", "བརྒྱུད་པ།"],
+  "22421": ["clude", "clude，包括", "ཚུད་པ།"],
+  "4810": ["content", "content，高兴", "དགའ་སྤྲོ་ལྡན་པ།"],
+  "3069": ["contrast", "contrast，对比", "བསྡུར་བ།"],
+  "1083": ["couleur", "couleur，颜色", "ཁ་དོག"],
+  "3906": ["debut", "debut，开始", "འགོ་འཛུགས་པ།"],
+  "4798": ["deja", "deja，已经", "སྔོན་ནས།"],
+  "725": ["dormir", "dormir，睡觉", "གཉིད་ཁུག་པ།"],
+  "11600": ["drink", "drink，喝水", "འཐུང་བ།"],
+  "14790": ["débuter", "débuter，开始", "འགོ་འཛུགས་པ།"],
+  "3248": ["each", "each，每个", "རེ་རེར།"],
+  "3842": ["ecouter", "ecouter，听", "ཉན་པ།"],
+  "14615": ["embarcation", "embarcation，船", "གྲུ།"],
+  "11547": ["end", "end，结束", "མཇུག"],
+  "3510": ["enough", "Enough，足够", "འདང་ངེས།"],
+  "14681": ["envisager", "envisager，考虑", "བསམ་ཞིབ།"],
+  "1241": ["existe", "existe，存在", "ཡོད་པ།"],
+  "36369": ["felling", "felling，砍伐", "གཅོད་པ།"],
+  "19446": ["feu", "feu，火", "མེ།"],
+  "3362": ["flash", "flash，闪现", "འོད་ཆེམ་ཆེམ་འཕྲོ་བ།"],
+  "11644": ["flatten", "flatten，平坦", "སྙོམས་པོ་བཟོ་བ།"],
+  "4112": ["frere", "frere，兄弟", "སྤུན་མཆེད།"],
+  "16154": ["garantir", "garantir，保证", "ཁས་ལེན།"],
+  "5707": ["garçon", "garçon，男孩", "བུ་ཆུང་།"],
+  "22153": ["good", "good，好", "ལེགས་པོ།"],
+  "24555": ["général", "général，一般", "སྤྱིར་བཏང་།"],
+  "5817": ["harmonieuse", "harmonieuse，和谐", "མཐུན་འགྲིག"],
+  "2977": ["harmony", "harmony，和谐", "མཐུན་འགྲིག"],
+  "16445": ["honoré", "honoré，自豪", "སྤོབས་པ་ལྡན་པ།"],
+  "16252": ["hot", "hot，热", "ཚ་པོ།"],
+  "7086": ["hunt", "hunt，寻找", "འཚོལ་བ།"],
+  "12712": ["inclure", "inclure，包括", "ཚུད་པ།"],
+  "4589": ["jolie", "jolie，美丽", "མཛེས་པ།"],
+  "4718": ["jouer", "jouer，玩", "རྩེ་བ།"],
+  "3170": ["know", "know，知道", "ཤེས་པ།"],
+  "36530": ["know", "know，知道", "ཤེས་པ།"],
+  "25162": ["lower", "lower，降低", "མར་འབེབས་པ།"],
+  "14784": ["maire", "maire，市长", "གྲོང་སྤྱི།"],
+  "1159": ["meat", "meat，肉", "ཤ།"],
+  "5884": ["mille", "mille，千", "སྟོང་།"],
+  "33135": ["mix", "mix，混合", "བསྲེ་བ།"],
+  "5466": ["monter", "monter，升", "ཡར་འཛེག་པ།"],
+  "5984": ["naissance", "naissance，出生", "སྐྱེ་བ།"],
+  "3325": ["north", "north，北方", "བྱང་ཕྱོགས།"],
+  "483": ["office", "office, 办公室", "ལས་ཁུངས།"],
+  "552": ["oiseau", "oiseau，鸟", "བྱ།"],
+  "13906": ["on", "on，上面", "སྟེང་དུ།"],
+  "4047": ["ouvrir", "ouvrir，开", "ཁ་ཕྱེ་བ།"],
+  "5143": ["par", "par，通过", "བརྒྱུད་པ།"],
+  "5518": ["pense", "pense，想", "བསམ་པ།"],
+  "22257": ["pense", "pense，想", "བསམ་པ།"],
+  "4887": ["porte", "porte，门", "སྒོ།"],
+  "36292": ["poursuite", "poursuite，追逐", "རྗེས་འདེད་བྱེད་པ།"],
+  "2029": ["pronunciation", "pronunciation，发音", "སྒྲ་འབྱིན་པ།"],
+  "17306": ["propel", "propel，推进", "མདུན་དུ་བསྐྱོད་པ།"],
+  "9703": ["quiet", "quiet，安静", "ཞི་འཇམ།"],
+  "15144": ["quote", "quote，引用", "ལུང་འདྲེན།"],
+  "11746": ["retard", "retard，迟缓", "འགོར་བ།"],
+  "4813": ["savoir", "savoir，知道", "ཤེས་པ།"],
+  "36403": ["search", "search，寻找", "འཚོལ་བ།"],
+  "14380": ["sentier", "sentier，小路", "ལམ་ཆུང་།"],
+  "5625": ["similitude", "similitude，相似", "འདྲ་མཚུངས།"],
+  "5825": ["soutenir", "soutenir，支持", "རྒྱབ་སྐྱོར།"],
+  "14402": ["soutien", "soutien，支持", "རྒྱབ་སྐྱོར།"],
+  "20393": ["start", "start，开始", "འགོ་འཛུགས་པ།"],
+  "1251": ["stop", "stop，停止", "མཚམས་འཇོག་པ།"],
+  "11538": ["stun", "stun，震惊", "ཧ་ལས་པར་བྱེད་པ།"],
+  "4694": ["terre", "terre，地", "ས་གཞི།"],
+  "10041": ["today", "today，今天", "དེ་རིང་།"],
+  "14300": ["travers", "travers，通过", "བརྒྱུད་པ།"],
+  "17445": ["vessels", "vessels，船", "གྲུ།"],
+  "10839": ["via", "via，通过", "བརྒྱུད་པ།"],
+  "22082": ["ville", "ville，城市", "གྲོང་ཁྱེར།"],
+  "16230": ["visage", "visage，脸", "གདོང་།"],
+  "36397": ["vitesse", "vitesse，速度", "མགྱོགས་ཚད།"],
+  "14440": ["voir", "voir，看见", "མཐོང་བ།"],
+  "3662": ["voler", "voler，飞", "འཕུར་བ།"],
+  "13985": ["wake", "wake，唤醒", "སད་དུ་འཇུག་པ།"],
+  "3270": ["worry", "worry，担心", "སེམས་ཁྲལ།"],
+  "30349": ["worship", "worship，崇拜", "གུས་བཀུར་བྱེད་པ།"],
+  "36247": ["year of the ox", "Year of the Ox，牛年", "གླང་གི་ལོ།"]
 };
 export function historicalTibetanGloss(record, context = process.env.CONTEXT) {
-  if (!scriptPreviewEnabled(context) || record.pending?.length || record.decision === "quotation-held") return null;
+  if (!scriptLocaleEnabled("bo",context) || record.pending?.length || record.decision === "quotation-held") return null;
   const cue = historicalBo[String(record.id)];
   if (!cue || cue[0] !== record.word || !record.original_title?.startsWith(cue[1])) return null;
   return cue[2];
@@ -858,10 +960,51 @@ const historicalIi = {
   "4289": ["chapeau", "chapeau，帽子", "hat"],
   "36553": ["manche", "manche袖子", "sleeve"],
   "22186": ["sleeve", "sleeve，袖子", "sleeve"],
-  "16368": ["vêtement", "vêtement，衣装", "clothes"]
+  "16368": ["vêtement", "vêtement，衣装", "clothes"],
+  "1271": ["abeille", "abeille，蜜蜂", "Bee"],
+  "15939": ["accomplir", "accomplir，完成", "Complete"],
+  "11594": ["achieve", "achieve，完成", "Complete"],
+  "11198": ["achievement", "achievement，完成", "Complete"],
+  "1450": ["arbre", "arbre，树", "tree"],
+  "1470": ["arrive", "arrive，来", "Come"],
+  "1468": ["arriver", "arriver，来", "Come"],
+  "16424": ["aujourd", "aujourd，今天", "Today"],
+  "4971": ["bien", "bien，好", "Good"],
+  "524": ["boire", "boire, 喝水", "Drink"],
+  "36493": ["boréale", "boréale，北方", "North"],
+  "5094": ["chair", "chair，肉", "Meat"],
+  "8691": ["cherche", "cherche，寻找", "search"],
+  "36477": ["dream", "dream，梦", "Dream"],
+  "3842": ["ecouter", "ecouter，听", "listen"],
+  "4691": ["ecrit", "ecrit，写", "Write"],
+  "19446": ["feu", "feu，火", "fire"],
+  "4763": ["glace", "glace，冰", "Ice"],
+  "4718": ["jouer", "jouer，玩", "play"],
+  "4298": ["lac", "lac，湖", "Lake"],
+  "2917": ["little", "little，小", "Small"],
+  "2254": ["lune", "lune，月", "Moon"],
+  "22646": ["manches", "manches，袖子", "sleeve"],
+  "4331": ["mer", "mer，海", "Sea"],
+  "4727": ["monde", "monde，世界", "world"],
+  "15919": ["neuf", "neuf，新的", "New"],
+  "16161": ["neuve", "neuve，新的", "New"],
+  "14558": ["nombreu", "nombreu，许多", "Many"],
+  "13906": ["on", "on，上面", "Above"],
+  "5561": ["regard", "regard，看", "Look"],
+  "1080": ["rêver", "rêver，梦", "Dream"],
+  "3268": ["suivre", "suivre，跟随", "Follow"],
+  "4197": ["temp", "temp，时间", "time"],
+  "4694": ["terre", "terre，地", "ground"],
+  "14709": ["travail", "travail，工作", "Work"],
+  "5684": ["un", "un，一", "One"],
+  "36452": ["un", "un，一", "One"],
+  "4283": ["venir", "venir，来", "Come"],
+  "22082": ["ville", "ville，城市", "City"],
+  "16230": ["visage", "visage，脸", "face"],
+  "14440": ["voir", "voir，看见", "see"]
 };
 export function historicalYiGloss(record, context = process.env.CONTEXT) {
-  if (!scriptPreviewEnabled(context) || record.pending?.length || record.decision === "quotation-held") return null;
+  if (!scriptLocaleEnabled("ii",context) || record.pending?.length || record.decision === "quotation-held") return null;
   const cue = historicalIi[String(record.id)];
   if (!cue || cue[0] !== record.word || !record.original_title?.startsWith(cue[1])) return null;
   const entry = catalog.locales.ii.entries.find(e=>e.en === cue[2] && e.status === "attested");
