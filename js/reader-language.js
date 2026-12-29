@@ -15,11 +15,13 @@
   const citationNotices = {};
   const scriptLocalePhrases = {};
   const scriptLocalePreview = false;
+  const scriptLocaleEnabledModes = [];
+  const enabledScriptModes = new Set(scriptLocaleEnabledModes);
   const scriptModes = new Set(["ii", "yi-yunnan", "bo"]);
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
-  if (scriptLocalePreview) for (const mode of scriptModes) validLanguages.add(mode);
+  for (const mode of enabledScriptModes) validLanguages.add(mode);
   function scriptTranslation(en, mode = language) {
-    if (!scriptLocalePreview || !scriptModes.has(mode)) return;
+    if (!enabledScriptModes.has(mode)) return;
     const dictionary = scriptLocalePhrases[mode];
     const key = en?.trim().replace(/\s+/g, " ");
     return dictionary && Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
@@ -340,8 +342,8 @@
     if (language === "fr") localizeFrench(document);
     if (scriptModes.has(language)) localizeScript(document);
     showScriptNotice();
-    document.querySelectorAll("[data-reader-historical-ii]").forEach(element => { element.hidden = language !== "ii" || !scriptLocalePreview; });
-    document.querySelectorAll("[data-reader-historical-bo]").forEach(element => { element.hidden = language !== "bo" || !scriptLocalePreview; });
+    document.querySelectorAll("[data-reader-historical-ii]").forEach(element => { element.hidden = language !== "ii" || !enabledScriptModes.has("ii"); });
+    document.querySelectorAll("[data-reader-historical-bo]").forEach(element => { element.hidden = language !== "bo" || !enabledScriptModes.has("bo"); });
     translatedText.forEach(updateTranslatedText);
     if (language === traditionalMode) localizeTraditional(document);
     for (const element of ariaLabels) {
@@ -502,7 +504,7 @@
   if (initialLanguage === traditionalMode) select(initialLanguage, false);
   revealFragment();
   if (picker) picker.hidden = false;
-  if (scriptLocalePreview) document.querySelectorAll("[data-script-preview]").forEach(element => { element.hidden = false; });
+  document.querySelectorAll("[data-script-preview][data-reader-language]").forEach(element => { element.hidden = !enabledScriptModes.has(element.dataset.readerLanguage); });
   enableReadingNavigation();
 })();
 
