@@ -127,7 +127,7 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  const {renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
  const resources=catalog.locales['yi-yunnan'].researchResources;
- assert.equal(resources.length,8);
+ assert.equal(resources.length,9);
  assert.ok(resources.every(r=>r.status==='reference-only'&&r.source.startsWith('https://')));
  assert.match(resources[2].scope,/not provincial standard/);
  assert.match(resources[3].scope,/Hangul/);
@@ -139,6 +139,7 @@ test('Script editions: dictionary and historical glyph leads are reference only'
  assert.match(page,/滇南古彝文在线字词典/);
  assert.match(page,/并非字表正文/);
  assert.match(page,/民语有声词典/);
+ assert.match(page,/云南民族大学：民族语言专业词典库/);
  assert.match(page,/京都大学人文科学研究所/);
  assert.match(page,/古彝文提案仍待评议/);
  assert.match(page,/OFL 1.1 开源字库/);
@@ -265,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,620);
+ assert.equal(matches.length,676);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -283,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,109);
+ assert.equal(matches.length,113);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -317,5 +318,19 @@ test('Script editions: phase eighteen source senses and research drafts',async()
  assert.equal(historicalYiGloss({id:'31593',word:'bat',original_title:'bat，球棒'},'deploy-preview'),null);
  assert.equal(m.bo['Bagua and binary coding'].status,'ai-draft');
  assert.equal(m.bo['Bagua and binary coding'].nativeReview,'pending');
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: phase nineteen garments and pending Yunnan research portal',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii.hat,'ꀎꇓ'); assert.match(m.ii.hat.sourceDetail,/12323/);
+ assert.equal(p.ii.sleeve,'ꀂꄁꇇ'); assert.equal(m.ii.sleeve.status,'attested');
+ assert.equal(historicalYiGloss({id:'3297',word:'cap',original_title:'cap，帽子'},'deploy-preview'),p.ii.hat);
+ assert.equal(historicalYiGloss({id:'3297',word:'cap',original_title:'cap，上限'},'deploy-preview'),null);
+ assert.equal(m.bo['Adding a letter or syllable can yield unrelated words; these examples serve as a counterexample control set.'].status,'ai-draft');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const portal=catalog.locales['yi-yunnan'].researchResources.find(r=>r.source.includes('/1335.htm'));
+ assert.equal(portal.status,'reference-only'); assert.match(portal.access,/内容更新中/);
  assert.deepEqual(p['yi-yunnan'],{});
 });
