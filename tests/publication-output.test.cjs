@@ -265,7 +265,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,376);
+ assert.equal(matches.length,503);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -283,7 +283,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,87);
+ assert.equal(matches.length,93);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -294,4 +294,16 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  assert.deepEqual(scriptLocales()['yi-yunnan'],{});
  assert.equal(scriptLocaleMetadata().bo['Set-to-set mapping'].status,'ai-draft');
  assert.equal(scriptLocaleMetadata().bo['Open the Chinese coinage tool'].nativeReview,'pending');
+});
+
+test('Script editions: new lexical recordings and bilingual research drafts preserve provenance',async()=>{
+ const {scriptLocaleMetadata,scriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const m=scriptLocaleMetadata(),p=scriptLocales();
+ assert.equal(p.ii.rabbit,'ꀋꆪ');
+ assert.match(m.ii.rabbit.sourceDetail,/11581/);
+ assert.equal(m.ii.rabbit.status,'attested');
+ assert.equal(m.ii.rabbit.nativeReview,'pending');
+ assert.equal(m.bo['A/U transformation is a design proposal, not alphabet history.'].status,'ai-draft');
+ assert.match(p.bo['A/U transformation is a design proposal, not alphabet history.'],/ལོ་རྒྱུས་མིན/);
+ assert.deepEqual(p['yi-yunnan'],{});
 });
