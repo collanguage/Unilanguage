@@ -265,7 +265,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,503);
+ assert.equal(matches.length,620);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -283,7 +283,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,93);
+ assert.equal(matches.length,109);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -305,5 +305,17 @@ test('Script editions: new lexical recordings and bilingual research drafts pres
  assert.equal(m.ii.rabbit.nativeReview,'pending');
  assert.equal(m.bo['A/U transformation is a design proposal, not alphabet history.'].status,'ai-draft');
  assert.match(p.bo['A/U transformation is a design proposal, not alphabet history.'],/ལོ་རྒྱུས་མིན/);
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: phase eighteen source senses and research drafts',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii.door,'ꀃꈈ'); assert.match(m.ii.door.sourceDetail,/12273/);
+ assert.equal(p.ii['bat (animal)'],'ꉌꇑ'); assert.match(m.ii['bat (animal)'].sourceDetail,/11657/);
+ assert.equal(historicalYiGloss({id:'31593',word:'bat',original_title:'bat，蝙蝠。蝙bian'},'deploy-preview'),p.ii['bat (animal)']);
+ assert.equal(historicalYiGloss({id:'31593',word:'bat',original_title:'bat，球棒'},'deploy-preview'),null);
+ assert.equal(m.bo['Bagua and binary coding'].status,'ai-draft');
+ assert.equal(m.bo['Bagua and binary coding'].nativeReview,'pending');
  assert.deepEqual(p['yi-yunnan'],{});
 });
