@@ -266,7 +266,7 @@ test('Script editions: historical Tibetan glosses respect source identity, revie
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalTibetanGloss(r,'deploy-preview'));
  assert.equal(rows.length,2573);
- assert.equal(matches.length,1157);
+ assert.equal(matches.length,1472);
  assert.ok(matches.every(r=>/[\u0F00-\u0FFF]/u.test(historicalTibetanGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalTibetanGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,184);
+ assert.equal(matches.length,200);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -435,5 +435,17 @@ test('Script editions: batch 25 Tibetan heritage and historical lexical sense pr
  assert.equal(historicalTibetanGloss({id:'3337',word:'lotus',original_title:'lotus，莲花'},'production'),null);
  assert.equal(historicalYiGloss({id:'5434',word:'lait',original_title:'lait，奶。奶nai'},'deploy-preview'),p.ii.Milk);
  assert.equal(historicalYiGloss({id:'5434',word:'lait',original_title:'lait，奶。奶nai',pending:['review']},'deploy-preview'),null);
+ assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: batch 26 historical senses and script-resource labels preserve preview boundaries',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,historicalTibetanGloss,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(m.bo['Yunnan dictionary reference register'].status,'ai-draft');
+ assert.equal(m.bo['Yunnan dictionary reference register'].nativeReview,'pending');
+ assert.equal(historicalTibetanGloss({id:'2232',word:'impermanence',original_title:'Impermanence，无常。常有'},'deploy-preview'),'མི་རྟག་པ།');
+ assert.equal(historicalTibetanGloss({id:'2232',word:'impermanence',original_title:'Impermanence，无常。常有'},'production'),null);
+ assert.equal(historicalYiGloss({id:'14202',word:'droit',original_title:'droit，右。堕duo'},'deploy-preview'),p.ii.Right);
+ assert.equal(historicalYiGloss({id:'14202',word:'droit',original_title:'droit，右。堕duo',pending:['review']},'deploy-preview'),null);
  assert.deepEqual(p['yi-yunnan'],{});
 });
