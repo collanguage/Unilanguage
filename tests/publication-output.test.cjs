@@ -514,6 +514,39 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/443 项有出处/);assert.match(html,/28 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/445 项有出处/);assert.match(html,/50 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
+});
+
+test('Script editions: batch 29 exact UI draft terms and independent lexical evidence',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii['Protocol Book'],'ꏤꄯꒉ');
+ assert.equal(m.ii['Protocol Book'].status,'ai-draft');
+ assert.equal(m.ii['Protocol Book'].nativeReview,'pending');
+ assert.match(m.ii['Protocol Book'].sourceDetail,/Rule, Book/);
+ assert.equal(p.ii['Black'],'ꀉꆈ');
+ assert.equal(m.ii.Black.status,'attested');
+ assert.match(m.ii.Black.source,/wiktionary/);
+ assert.equal(p.ii['Search and compare'],'ꎹꌋꆀꏣ');
+ assert.deepEqual(p['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {scriptRouteInventory,prepareScriptBatch,applyScriptBatch}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui29-'));
+ try{
+  const page=s=>'<nav data-reader-navigation><span data-reader-en="'+s+'">'+s+'</span></nav>';
+  fs.writeFileSync(path.join(root,'index.html'),page('Black')+page('Protocol Book'));
+  fs.writeFileSync(path.join(root,'book.html'),page('Protocol Book')+page('Pending example'));
+  fs.writeFileSync(path.join(root,'dictionary.html'),page('Pending example')+page('Another missing item'));
+  const r=scriptRouteInventory(root);
+  assert.equal(r.summary.ii.translatedUniqueUnits,2);
+  assert.equal(r.summary.ii.pendingUniqueUnits,2);
+  assert.equal(r.summary.ii.matchedPageUnits,3);
+  assert.equal(r.summary.ii.status,'incomplete');
+  const batch=prepareScriptBatch(r.queue,'ii',1);
+  assert.equal(batch.units[0].source,'Pending example');
+  const original=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+  const existing=r.queue.find(x=>x.source==='Black');
+  assert.throws(()=>applyScriptBatch(original,{version:1,language:'ii',units:[existing]},[{id:existing.id,source:'Black',text:'ꀉꆈ'}]),/already translated/);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
 });

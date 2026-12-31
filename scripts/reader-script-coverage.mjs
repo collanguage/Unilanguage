@@ -49,7 +49,15 @@ export function scriptRouteInventory(out) {
   }
   walk(out);
   const queue=[...units.values()].sort((a,b)=>a.priority-b.priority||a.source.localeCompare(b.source));
-  return {scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
+  const summary = Object.fromEntries(Object.keys(locales).map(lang => [lang, {
+    translatedUniqueUnits: queue.filter(unit => unit.locales[lang] === "seed-available").length,
+    pendingUniqueUnits: queue.filter(unit => unit.locales[lang] === "pending").length,
+    matchedPageUnits: routes.reduce((n,route) => n + route.locales[lang].matchedMarkedUnits, 0),
+    pendingPageUnits: routes.reduce((n,route) => n + route.locales[lang].pendingMarkedUnits, 0),
+    pagesWithMarkedCoverage: routes.filter(route => route.locales[lang].matchedMarkedUnits > 0).length,
+    status: "incomplete", nativeReview: "pending"
+  }]));
+  return {summary,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
 }
 export function writeScriptRouteInventory(out) {
   const {queue,...report}=scriptRouteInventory(out);
@@ -67,7 +75,7 @@ export function prepareScriptBatch(queue, language, limit = 100) {
   if (!Array.isArray(queue)) throw Error("Missing reader queue");
   const seen = new Set();
   const units = [];
-  for (const unit of [...queue].sort((a,b)=>a.priority-b.priority||a.source.localeCompare(b.source))) {
+  for (const unit of [...queue].sort((a,b)=>a.priority-b.priority||(b.pages?.length??0)-(a.pages?.length??0)||a.source.localeCompare(b.source))) {
     if (typeof unit.source !== "string" || unit.id !== createHash("sha256").update(unit.source).digest("hex") ||
         !Array.isArray(unit.pages) || !unit.pages.length || seen.has(unit.id)) throw Error("Invalid or duplicate source unit");
     seen.add(unit.id);
@@ -87,7 +95,7 @@ export function applyScriptBatch(catalog, batch, results) {
     allowed.set(unit.id,unit.source);
   }
   const next=structuredClone(catalog), additions=next.locales[language].entries;
-  const keys=new Set(additions.map(x=>x.en)), used=new Set();
+  const keys=new Set([...additions.map(x=>x.en),...Object.keys(scriptLocales()[language])]), used=new Set();
   for (const row of results) {
     const source=allowed.get(row.id);
     if (!source || source!==row.source || used.has(row.id) || keys.has(source) ||

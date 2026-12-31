@@ -1,5 +1,14 @@
 import { readFileSync } from "node:fs";
 const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
+// Append-only interface batch; lexical and historical source catalogue remains unchanged.
+const yiInterfaceBatch = JSON.parse(readFileSync(new URL("../data/reader-yi-interface-batch29.json", import.meta.url), "utf8"));
+if (yiInterfaceBatch.version !== 1 || yiInterfaceBatch.language !== "ii" || !Array.isArray(yiInterfaceBatch.entries))
+  throw Error("Invalid Liangshan interface batch");
+for (const entry of yiInterfaceBatch.entries) {
+  if (typeof entry.text !== "string" || /[\u0F00-\u0FFF\uE000-\uF8FF<>]/u.test(entry.text) || !entry.sourceDetail)
+    throw Error("Invalid Liangshan interface glyphs or missing provenance");
+}
+catalog.locales.ii.entries.push(...yiInterfaceBatch.entries);
 export function scriptLocales() {
   const result = {};
   for (const [lang, locale] of Object.entries(catalog.locales)) {

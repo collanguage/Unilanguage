@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
-import { scriptLocaleEnabled } from "./reader-script-locales.mjs";
+import { scriptLocaleEnabled, scriptLocaleMetadata } from "./reader-script-locales.mjs";
 
-const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
-const yiEntries = catalog.locales.ii.entries;
+const yiEntries = Object.values(scriptLocaleMetadata().ii);
 const attestedCount = yiEntries.filter(e => e.status === "attested").length;
 const draftCount = yiEntries.filter(e => e.status === "ai-draft").length;
 
@@ -95,7 +94,9 @@ export function renderYiPreparation(copy, escapeHtml) {
       <p>${copy(`The working catalogue contains ${attestedCount} source-linked lexical or interface records and ${draftCount} AI-draft records. These counts are records, not unique words. Native-speaker review remains pending; historical archive glosses are available only in the draft reader edition.`,
         `工作目录已有 ${attestedCount} 项有出处的词汇或界面记录及 ${draftCount} 项 AI 初稿记录（记录数，不等于独立词数）。母语者审校仍待完成；历史词汇释义仅在阅读初稿版提供。`,
         `Le catalogue de travail contient ${attestedCount} entrées lexicales ou d’interface avec source et ${draftCount} brouillons IA. Il s’agit d’entrées, non de mots uniques. La révision par une personne de langue maternelle reste nécessaire ; les gloses historiques sont réservées à la version provisoire.`)}</p>
-      ${scriptLocaleEnabled("ii") ? `<p><a href="legacy-language-book.html?ui=ii">${copy("Browse the historical vocabulary (draft edition)", "浏览历史词汇（初稿版）", "Consulter le vocabulaire historique (version provisoire)")}</a></p>` : ""}
+      ${scriptLocaleEnabled("ii") ? `<p><a href="legacy-language-book.html?ui=ii">${copy("Browse the historical vocabulary (draft edition)", "浏览历史词汇（初稿版）", "Consulter le vocabulaire historique (version provisoire)")}</a></p>
+      <p><a href="data/reader-script-coverage-preview.json">${copy("Page-by-page translation coverage", "逐页翻译覆盖报告", "Couverture de traduction par page")}</a> · <a href="data/reader-script-queue-preview.json">${copy("Pending translation queue", "待译原文清单", "File des textes à traduire")}</a></p>
+      <p>${copy("The inventory counts only marked source strings. Nested content, dynamic interfaces, historical notes and native review still need separate work.", "覆盖报告仅统计已标记的原文片段。嵌套内容、动态界面、历史原稿及母语者审校仍需另行处理。", "Le rapport ne compte que les segments sources balisés. Les contenus imbriqués, les interfaces dynamiques, les notes historiques et la révision native restent à traiter.")}</p>` : ""}
     </section>
     <section aria-labelledby="yi-queue-title">
       <h2 id="yi-queue-title">${copy("Translation register", "待译目录", "Registre de traduction")}</h2>
