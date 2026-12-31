@@ -2001,13 +2001,19 @@ const historicalIi = {
   "813": ["sun","sun，太阳","Sun"],
   "5784": ["sous","sous，下面","Below"],
   "3104": ["under","under，下面","Below"],
-  "10968": ["fault","fault，错误","Mistake"]
+  "10968": ["fault","fault，错误","Mistake"],
+  "984": ["goose","Goose，大雁","goose"],
+  "6310": ["language","language，语言","Language"],
+  "16447": ["enseignant","enseignant，老师","Teacher"]
 };
-export function historicalYiGloss(record, context = process.env.CONTEXT) {
+export function historicalYiEvidence(record, context = process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context) || record.pending?.length || record.decision === "quotation-held") return null;
   const cue = historicalIi[String(record.id)];
   if (!cue || cue[0] !== record.word || !record.original_title?.startsWith(cue[1])) return null;
   const entry = catalog.locales.ii.entries.find(e=>e.en === cue[2] && e.status === "attested");
   if (!entry) throw Error("Missing source-backed Liangshan historical gloss: " + cue[2]);
-  return entry.text;
+  return {text:entry.text, key:entry.en, source:entry.source, sourceDetail:entry.sourceDetail ?? "", status:entry.status, nativeReview:entry.nativeReview};
+}
+export function historicalYiGloss(record, context = process.env.CONTEXT) {
+  return historicalYiEvidence(record, context)?.text ?? null;
 }

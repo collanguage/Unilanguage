@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,208);
+ assert.equal(matches.length,211);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -498,4 +498,22 @@ test('Script editions: compact reading menu keeps regional choices gated and her
  const {scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
  assert.deepEqual(scriptEnabledModes('production'),[]);
  assert.deepEqual(scriptEnabledModes('deploy-preview'),['ii','yi-yunnan','bo']);
+});
+
+test('Script editions: batch 28 source-linked Yi glosses retain distinct evidence and original sense',async()=>{
+ const {historicalYiEvidence,historicalYiGloss}=await import('../scripts/reader-script-locales.mjs');
+ const examples=[['984','goose','Goose，大雁。鸿鹄hu','goose'],['6310','language','language，语言。朗lang','Language'],['16447','enseignant','enseignant，老师。神shen士','Teacher']];
+ for(const [id,word,original_title,key] of examples){
+  const r={id,word,original_title},e=historicalYiEvidence(r,'deploy-preview');
+  assert.equal(e.key,key);assert.equal(e.status,'attested');assert.equal(e.nativeReview,'pending');assert.match(e.source,/^https:\/\//);
+  assert.ok(e.sourceDetail);assert.equal(historicalYiGloss(r,'deploy-preview'),e.text);
+  assert.equal(historicalYiEvidence({...r,original_title:'unrelated'},'deploy-preview'),null);
+  assert.equal(historicalYiEvidence(r,'production'),null);
+ }
+ const source=fs.readFileSync(path.join(__dirname,'../scripts/reader-language-book-unified.mjs'),'utf8');
+ assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
+ assert.match(html,/443 项有出处/);assert.match(html,/28 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });

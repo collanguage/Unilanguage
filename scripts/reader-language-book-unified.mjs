@@ -1,5 +1,5 @@
 import {readFileSync} from 'node:fs';
-import {historicalTibetanGloss,historicalYiGloss} from './reader-script-locales.mjs';
+import {historicalTibetanGloss,historicalYiEvidence} from './reader-script-locales.mjs';
 import {renderArchiveMapping,archiveLexicalCues,archiveRecoveredCues,book3GroupsFor,book1Original,recoveredBook3} from './reader-author-mapping.mjs';
 import {languageBook1Notes,renderLanguageBook1} from './reader-language-book-1.mjs';
 import {languageBook2Notes,renderLanguageBook2} from './reader-language-book-2.mjs';
@@ -45,7 +45,7 @@ if(new Set(unifiedRows.map(r=>r.id)).size!==unifiedRows.length) throw Error('Dup
 
 // Archive and supplement records remain separate sources. Only the reading headword is merged.
 const historicalGlossMarkup=gloss=>gloss?'<p hidden data-reader-historical-bo class="small"><span lang="bo">ཚིག་དོན་གྱི་འགྱུར་ཟིན། (ཞིབ་བཤེར་མ་བྱས་པ།) · '+esc(gloss)+'</span></p>':'';
-const historicalYiMarkup=gloss=>gloss?'<p hidden data-reader-historical-ii class="small"><span lang="zh-Hans">四川彝文词义（待核）</span> · <span lang="ii">'+esc(gloss)+'</span></p>':'';
+const historicalYiMarkup=evidence=>evidence?'<p hidden data-reader-historical-ii class="small"><span lang="zh-Hans">四川彝文词义（有来源，待母语者审校）</span> · <span lang="ii">'+esc(evidence.text)+'</span> · <a href="'+esc(evidence.source)+'" lang="zh-Hans">词形来源</a> <span lang="en">'+esc(evidence.key)+(evidence.sourceDetail?' — '+esc(evidence.sourceDetail):'')+'</span></p>':'';
 const archiveTargets=new Map(archivePages.flatMap(p=>p.entries.map(e=>[e.id,p.name+'#legacy-entry-'+e.id])));
 export const historicalRows=archiveRecords.map(e=>{
  const target=archiveTargets.get(e.id);
@@ -55,9 +55,9 @@ export const historicalRows=archiveRecords.map(e=>{
   e.pending.length?copy('Original pending / empty','原稿待核或正文为空','Original en attente ou vide'):
   e.decision==='author-excerpt'?copy('Author excerpt · unverified','作者摘录 · 未经验证','Extrait de l’auteur · non vérifié'):
   copy('Early author note · unverified','作者早期探索 · 未经验证','Note ancienne · non vérifiée');
- const historicalGloss=historicalTibetanGloss(e),historicalYi=historicalYiGloss(e);
+ const historicalGloss=historicalTibetanGloss(e),yiEvidence=historicalYiEvidence(e),historicalYi=yiEvidence?.text ?? null;
  const card='<div class="legacy-source" id="'+esc(id)+'"><p class="legacy-credit">'+copy('Historical archive','历史原稿','Archive historique')+' · '+status+'</p>'+
-  historicalGlossMarkup(historicalGloss)+historicalYiMarkup(historicalYi)+renderArchiveMapping(e)+
+  historicalGlossMarkup(historicalGloss)+historicalYiMarkup(yiEvidence)+renderArchiveMapping(e)+
   '<p>'+link(target,'Read original note and research limits','查看原文及研究说明','Lire la note et ses limites')+
   (e.research_page?' · '+link(e.research_page,'Separate research entry and evidence','独立研究词条与证据','Entrée de recherche et preuves'):'')+'</p></div>';
  // Search only the already displayed word, title and lexical cues, never the complete archive body.

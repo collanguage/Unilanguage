@@ -1,4 +1,10 @@
 import { readFileSync } from "node:fs";
+import { scriptLocaleEnabled } from "./reader-script-locales.mjs";
+
+const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
+const yiEntries = catalog.locales.ii.entries;
+const attestedCount = yiEntries.filter(e => e.status === "attested").length;
+const draftCount = yiEntries.filter(e => e.status === "ai-draft").length;
 
 const register = JSON.parse(readFileSync(new URL("../data/yi-reader-preparation.json", import.meta.url), "utf8"));
 
@@ -86,9 +92,10 @@ export function renderYiPreparation(copy, escapeHtml) {
     </section>
     <section aria-labelledby="yi-vocabulary-title">
       <h2 id="yi-vocabulary-title">${copy("Yi vocabulary in preparation","彝文词汇准备","Vocabulaire yi en préparation")}</h2>
-      <p>${copy("There are no verified Yi word forms in this index yet. The samples above illustrate Unicode encoding. Word forms and meanings will require sources and review by a speaker familiar with the relevant variety.",
-        "本站索引暂时没有已核实的彝文词形。上方示例用于说明 Unicode 编码。词形及释义须有出处，并请熟悉相关方言的使用者审校。",
-        "Cet index ne contient encore aucune forme yi vérifiée. Les exemples ci-dessus illustrent le codage Unicode. Les formes et les sens nécessitent des sources et la révision d’une personne connaissant la variété concernée.")}</p>
+      <p>${copy(`The working catalogue contains ${attestedCount} source-linked lexical or interface records and ${draftCount} AI-draft records. These counts are records, not unique words. Native-speaker review remains pending; historical archive glosses are available only in the draft reader edition.`,
+        `工作目录已有 ${attestedCount} 项有出处的词汇或界面记录及 ${draftCount} 项 AI 初稿记录（记录数，不等于独立词数）。母语者审校仍待完成；历史词汇释义仅在阅读初稿版提供。`,
+        `Le catalogue de travail contient ${attestedCount} entrées lexicales ou d’interface avec source et ${draftCount} brouillons IA. Il s’agit d’entrées, non de mots uniques. La révision par une personne de langue maternelle reste nécessaire ; les gloses historiques sont réservées à la version provisoire.`)}</p>
+      ${scriptLocaleEnabled("ii") ? `<p><a href="legacy-language-book.html?ui=ii">${copy("Browse the historical vocabulary (draft edition)", "浏览历史词汇（初稿版）", "Consulter le vocabulaire historique (version provisoire)")}</a></p>` : ""}
     </section>
     <section aria-labelledby="yi-queue-title">
       <h2 id="yi-queue-title">${copy("Translation register", "待译目录", "Registre de traduction")}</h2>
