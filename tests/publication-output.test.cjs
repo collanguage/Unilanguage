@@ -469,3 +469,33 @@ test('Script editions: batch 27 historical glosses remain source-bound and previ
  assert.equal(historicalYiGloss({id:'817',word:'alcohol',original_title:'alcohol，酒jiou'},'deploy-preview'),null);
  assert.deepEqual(p['yi-yunnan'],{});
 });
+
+test('Script editions: compact reading menu keeps regional choices gated and heritage links separate',async()=>{
+ const nav=fs.readFileSync(path.join(__dirname,'../scripts/integrate-site-interface.mjs'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ const css=fs.readFileSync(path.join(__dirname,'../css/reader-interface.css'),'utf8');
+ const options=nav.slice(nav.indexOf('const scriptOptions ='),nav.indexOf('const readingLabel ='));
+ assert.match(options,/data-script-fallback="yi"/);
+ assert.match(options,/data-script-yi-picker hidden/);
+ assert.match(options,/data-reader-yi aria-pressed="false">彝文/);
+ assert.match(options,/class="reader-yi-variants"[^>]* hidden/);
+ for(const mode of ['ii','yi-yunnan','bo']){
+  assert.equal(options.split('data-reader-language="'+mode+'"').length-1,1);
+  assert.match(options,new RegExp('data-script-preview hidden data-reader-language="'+mode+'"'));
+ }
+ assert.match(options,/data-script-fallback="bo"/);
+ assert.match(options,/data-reader-language="bo"[^>]*>.*tibetanLabel/);
+ const menu=nav.slice(nav.indexOf("'<span class=\"reader-language\" role="),nav.indexOf(" + readerAppearance()",nav.indexOf("'<span class=\"reader-language\" role=")));
+ assert.match(menu,/scriptOptions \+ '<\/span><noscript>/);
+ assert.doesNotMatch(menu.slice(0,menu.indexOf('<noscript>')),/yiRegions/);
+ assert.match(source,/if \(yiVariants\) yiVariants.hidden = !isYi \|\| enabledYiModes.length < 2/);
+ assert.match(source,/if \(yiPicker\) yiPicker.hidden = enabledYiModes.length === 0/);
+ assert.match(source,/element.dataset.scriptFallback === "yi" \? enabledYiModes.length > 0 : enabledScriptModes.has\("bo"\)/);
+ assert.match(source,/if \(lastYiMode\) select\(lastYiMode\)/);
+ assert.match(source,/resource.href = readerUrl\(/);
+ assert.match(css,/\.reader-language \[data-script-fallback\]\[hidden\]/);
+ assert.match(css,/\.reader-language \.reader-yi-variants\[hidden\]/);
+ const {scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ assert.deepEqual(scriptEnabledModes('deploy-preview'),['ii','yi-yunnan','bo']);
+});

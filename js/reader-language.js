@@ -4,6 +4,9 @@
   const buttons = document.querySelectorAll("button[data-reader-language]");
   const chineseButton = document.querySelector("[data-reader-chinese]");
   const chineseVariants = document.querySelector(".reader-chinese-variants");
+  const yiPicker = document.querySelector("[data-script-yi-picker]");
+  const yiButton = document.querySelector("[data-reader-yi]");
+  const yiVariants = document.querySelector(".reader-yi-variants");
   const picker = document.querySelector(".reader-language");
   const appearance = document.querySelector("[data-reader-theme-picker]");
   const root = document.documentElement;
@@ -18,6 +21,8 @@
   const scriptLocaleEnabledModes = [];
   const enabledScriptModes = new Set(scriptLocaleEnabledModes);
   const scriptModes = new Set(["ii", "yi-yunnan", "bo"]);
+  const enabledYiModes = ["ii", "yi-yunnan"].filter(mode => enabledScriptModes.has(mode));
+  let lastYiMode = enabledYiModes[0];
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
   for (const mode of enabledScriptModes) validLanguages.add(mode);
   function scriptTranslation(en, mode = language) {
@@ -257,7 +262,10 @@
     const chinese = document.createElement("span");
     chinese.lang = "zh-Hans";
     chinese.textContent = " · " + (language === "yi-yunnan" ? "云南规范彝文：字形与编码资料待取得，当前保留中文或原文，不以四川彝文代替。 " : "") + "本版本所有页面未经审校，可能存在翻译错误。未译内容保留原文。";
-    notice.replaceChildren(english, chinese);
+    const resource = document.createElement("a");
+    resource.href = readerUrl(({ii:"/yi-preparation.html","yi-yunnan":"/yunnan-yi.html",bo:"/tibetan-preparation.html"})[language]);
+    resource.textContent = "文字资料 · Script resources";
+    notice.replaceChildren(english, chinese, document.createTextNode(" · "), resource);
   }
 
   // Only explicitly localized reader copy participates. Unmatched source text is untouched.
@@ -355,6 +363,10 @@
     const isChinese = language === "zh-Hans" || language === traditionalMode;
     if (chineseButton) chineseButton.setAttribute("aria-pressed", String(isChinese));
     if (chineseVariants) chineseVariants.hidden = !isChinese;
+    const isYi = enabledYiModes.includes(language);
+    if (isYi) lastYiMode = language;
+    if (yiButton) yiButton.setAttribute("aria-pressed", String(isYi));
+    if (yiVariants) yiVariants.hidden = !isYi || enabledYiModes.length < 2;
     updateLinks(document);
     document.dispatchEvent(new Event("reader-language-change"));
   }
@@ -468,6 +480,9 @@
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
   chineseButton?.addEventListener("click", () => select("zh-Hans"));
+  yiButton?.addEventListener("click", () => {
+    if (lastYiMode) select(lastYiMode);
+  });
   window.addEventListener("hashchange", revealFragment);
   function restore() {
     revealFragment();
@@ -503,8 +518,12 @@
   apply();
   if (initialLanguage === traditionalMode) select(initialLanguage, false);
   revealFragment();
-  if (picker) picker.hidden = false;
   document.querySelectorAll("[data-script-preview][data-reader-language]").forEach(element => { element.hidden = !enabledScriptModes.has(element.dataset.readerLanguage); });
+  if (yiPicker) yiPicker.hidden = enabledYiModes.length === 0;
+  document.querySelectorAll("[data-script-fallback]").forEach(element => {
+    element.hidden = element.dataset.scriptFallback === "yi" ? enabledYiModes.length > 0 : enabledScriptModes.has("bo");
+  });
+  if (picker) picker.hidden = false;
   enableReadingNavigation();
 })();
 
