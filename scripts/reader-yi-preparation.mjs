@@ -30,6 +30,8 @@ export function renderYiPreparation(copy, escapeHtml) {
     ["Feedback and contribution", "译文建议与投稿", "Suggestions et contributions"],
   ];
   const sources = [
+    ["STEDT: index of Ma, Walters & Walters (2008), Nuosu Yi–Chinese–English Glossary (IPA; inferred written forms are drafts)", "STEDT：马林英等（2008）《彝汉英常用词词汇》索引（原始音标；推导字形属于初稿）", "STEDT : index du glossaire nuosu–chinois–anglais (2008 ; API, graphies déduites provisoires)", "https://stedtdb.johnblowe.com/gnis?lexicon.lgid=1962"],
+    ["Liangshan Yi Lessons: phonetic and romanization guide", "凉山彝语课程：语音与拼音对照", "Cours de yi du Liangshan : phonétique et romanisation", "https://www.minzuyuyan.com/sites/default/files/pdfs/LiangshanYiLessonsUnicode.pdf"],
     ["Liangshan Yi–Chinese electronic lexicon (community entries)", "凉山规范彝文彝汉电子词典（含网友贡献词条）", "Lexique électronique yi du Liangshan–chinois (contributions)", "https://www.yixueyanjiu.com/dict/"],
     ["Standardized Yunnan Yi guide", "云南规范彝文专栏", "Guide du yi normalisé du Yunnan", "yunnan-yi.html"],
     ["History of the Yi script standardization plan (Chinese)", "中国民族文化资源库：《彝文规范方案》诞生的历史过程", "Histoire de la normalisation de l’écriture yi (en chinois)", "https://www.minwang.com.cn/mzwhzyk/674771/682248/682251/730974/index.html"],

@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/445 项有出处/);assert.match(html,/50 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/66 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -548,5 +548,36 @@ test('Script editions: batch 29 exact UI draft terms and independent lexical evi
   const original=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
   const existing=r.queue.find(x=>x.source==='Black');
   assert.throws(()=>applyScriptBatch(original,{version:1,language:'ii',units:[existing]},[{id:existing.id,source:'Black',text:'ꀉꆈ'}]),/already translated/);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 30 source IPA drafts and exact case aliases',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii['Appearance'],'ꐛꄟ');
+ assert.equal(p.ii['Research analysis'],'ꎥꃪ');
+ assert.equal(p.ii['egg'],p.ii['Egg']);
+ assert.equal(m.ii.egg.status,'attested');
+ assert.equal(m.ii.egg.source,m.ii.Egg.source);
+ for(const key of ['Research','Meaning','Choose','Translate','Other','Blue','Light blue','Appearance','Idea','Send']){
+  assert.equal(m.ii[key].status,'ai-draft');
+  assert.equal(m.ii[key].nativeReview,'pending');
+  assert.match(m.ii[key].sourceDetail,/STEDT record \d+; source IPA/);
+  assert.match(m.ii[key].sourceDetail,/not a directly attested written form/);
+ }
+ assert.match(p.ii['Jinkai Liu’s Language, Vocabulary & Ideas'],/^Jinkai Liu · /);
+ assert.deepEqual(p['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui30-'));
+ try{
+  const page=s=>'<nav data-reader-navigation><span data-reader-en="'+s+'">'+s+'</span></nav>';
+  fs.writeFileSync(path.join(root,'index.html'),page('Appearance')+page('Submit research'));
+  fs.writeFileSync(path.join(root,'book.html'),page('Appearance')+page('Untranslated example'));
+  const result=scriptRouteInventory(root).summary.ii;
+  assert.equal(result.translatedUniqueUnits,2);
+  assert.equal(result.matchedPageUnits,3);
+  assert.equal(result.pendingUniqueUnits,1);
+  assert.equal(result.status,'incomplete');
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
