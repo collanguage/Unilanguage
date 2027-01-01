@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/228 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/253 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -716,4 +716,52 @@ test('Script editions: batch 34 source-preserving archive and reader drafts',asy
   const {summary}=scriptRouteInventory(root);assert.equal(summary.ii.matchedPageUnits,2);
   assert.equal(summary.ii.partialPageUnits,1);assert.equal(summary.ii.nonPartialMatchedPageUnits,1);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 35 volume-specific source senses and card-index provenance',async()=>{
+ const {volumeYiEvidence,renderVolumeYiGloss}=await import('../scripts/reader-yi-volume-glosses.mjs');
+ const reg=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-volume-glosses-batch35.json'),'utf8'));
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch35.json'),'utf8'));
+ const {scriptLocaleMetadata,scriptLocales,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const m=scriptLocaleMetadata(),p=scriptLocales();
+ assert.equal(reg.entries.length,56);
+ assert.equal(batch.entries.length,25);
+ assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,14);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].status,'ai-draft');
+  if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ for(const cue of reg.entries){
+  const e=volumeYiEvidence(cue.volume,cue,'deploy-preview');
+  assert.equal(e.key,cue.key);assert.equal(e.text,p.ii[cue.key]);assert.equal(e.status,'attested');
+  assert.equal(e.nativeReview,'pending');assert.match(e.source,/^https:\/\//);
+  assert.equal(volumeYiEvidence(cue.volume,{...cue,en:'different'},'deploy-preview'),null);
+  assert.equal(volumeYiEvidence(cue.volume,{...cue,zh:'不同义项'},'deploy-preview'),null);
+  assert.equal(volumeYiEvidence(cue.volume,cue,'production'),null);
+  assert.equal(renderVolumeYiGloss(cue.volume,cue,'production'),'');
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ // Exercise actual volume renderers and both aggregate views under independent build contexts.
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import {unifiedRows,historicalRows,renderVocabularyCardCatalog,renderUnifiedLanguageBook} from './scripts/reader-language-book-unified.mjs';
+ import {renderLanguageBook1} from './scripts/reader-language-book-1.mjs';
+ import {renderLanguageBook2} from './scripts/reader-language-book-2.mjs';
+ import {renderLanguageBook3Vocabulary} from './scripts/reader-language-book-3-vocabulary.mjs';
+ import {renderLanguageBook4} from './scripts/reader-language-book-4.mjs';
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const n=html=>(html.match(/data-reader-volume-yi=/g)||[]).length;
+ const volumes=[renderLanguageBook1('legacy-language-book-1.html'),renderLanguageBook2('legacy-language-book-2.html'),renderLanguageBook3Vocabulary(),renderLanguageBook4('legacy-language-book-4.html')];
+ assert.deepEqual(volumes.map(n),preview?[24,4,23,5]:[0,0,0,0]);
+ assert.equal(unifiedRows.filter(r=>r.volumeYiEvidence).length,preview?56:0);
+ const book=renderUnifiedLanguageBook(),catalog=renderVocabularyCardCatalog();
+ assert.equal(n(book),preview?56:0);assert.equal(n(catalog),preview?56:0);
+ assert.ok(!catalog.includes('href="undefined"'));
+ if(preview){assert.ok(historicalRows.filter(r=>r.historicalYiEvidence).length===219);assert.match(catalog,/对应义项/);assert.match(catalog,/词形来源/);}
+ `;
+ for(const context of ['deploy-preview','production']){
+  const result=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(result.status,0,result.stderr||result.stdout);
+ }
 });

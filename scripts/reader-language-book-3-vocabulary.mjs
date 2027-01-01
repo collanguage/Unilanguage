@@ -1,3 +1,4 @@
+import {renderVolumeYiGloss} from './reader-yi-volume-glosses.mjs';
 import {renderBookMapping,bookMappingText,book3MappingStats,book3AuthorGroups} from './reader-author-mapping.mjs';
 import {readFileSync} from 'node:fs';
 
@@ -32,7 +33,7 @@ export function renderLanguageBook3Vocabulary(){
     const card=r=>{
         const value=[r.head,r.en,r.fr,r.zh,bookMappingText(3,r)].join(' ');
         return '<article class="legacy-card" data-legacy-search="'+esc(search(value)+' '+plain(value))+'"><h3 id="'+esc(r.id)+'" tabindex="-1" data-reader-original-copy>'+esc(r.head)+'</h3>'+
-            '<p>'+copy(r.en,r.zh,r.fr)+'</p>'+renderBookMapping(3,r)+'</article>';
+            '<p>'+copy(r.en,r.zh,r.fr)+'</p>'+renderVolumeYiGloss(3,r)+renderBookMapping(3,r)+'</article>';
     };
     return '<article class="legacy-vocabulary" data-legacy-vocabulary><header><p><a href="legacy-vocabulary.html">'+copy('Concise reading','简洁阅读','Lecture concise')+'</a></p>'+
         '<h1>'+copy('Language Book 3 · Vocabulary','语言书3 · 词汇简洁阅读','Livre des langues 3 · Vocabulaire')+'</h1>'+
