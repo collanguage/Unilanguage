@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/99 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/141 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -615,5 +615,44 @@ test('Script editions: batch 31 source-bound navigation drafts and historical gl
   const r=scriptRouteInventory(root).summary.ii;
   assert.equal(r.matchedPageUnits,4);assert.equal(r.translatedUniqueUnits,3);
   assert.equal(r.status,'incomplete');
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 32 navigation labels, source-specific region and short body drafts',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii.Yunnan,'ꒊꆈ');
+ assert.match(m.ii.Yunnan.sourceDetail,/STEDT record 464766; source IPA/);
+ assert.match(m.ii.Yunnan.sourceDetail,/not a Yunnan standardized Yi glyph mapping/);
+ assert.match(p.ii['Yunnan Yi'],/云南彝文/);
+ assert.equal(m.ii['Yunnan Yi'].coverageKind,'partial');
+ assert.equal(p.ii['Semantic Mapper'],'ꄜꐨꏣꌬꅍ');
+ assert.equal(m.ii.App.coverageKind,'partial');
+ assert.match(p.ii['Original title (may contain ordinary meanings and proposed correspondences)'],/may contain ordinary meanings and proposed correspondences/);
+ assert.equal(m.ii['Original title (may contain ordinary meanings and proposed correspondences)'].coverageKind,'partial');
+ for(const key of ['Where to start','Read the original archived entry','Browse all 2,573 archive records','Browse Jinkai Liu’s vocabulary collection from A to Z and read the original entries.']){
+  assert.equal(m.ii[key].status,'ai-draft');
+  assert.equal(m.ii[key].nativeReview,'pending');
+  assert.equal(m.ii[key].contentKind,'body-draft');
+ }
+ assert.match(p.ii['Browse all 2,573 archive records'],/2,573/);
+ assert.deepEqual(p['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui32-'));
+ try{
+  const page=s=>'<nav data-reader-navigation><span data-reader-en="'+s+'">'+s+'</span></nav>';
+  fs.writeFileSync(path.join(root,'index.html'),page('App')+page('Where to start'));
+  fs.writeFileSync(path.join(root,'book.html'),page('App')+page('Not yet translated'));
+  const {summary,queue}=scriptRouteInventory(root),r=summary.ii;
+  assert.equal(r.translatedUniqueUnits,2);
+  assert.equal(r.matchedPageUnits,3);
+  assert.equal(r.partialUniqueUnits,1);
+  assert.equal(r.partialPageUnits,2);
+  assert.equal(r.bodyDraftUniqueUnits,1);
+  assert.equal(r.bodyDraftPageUnits,1);
+  assert.equal(queue.find(x=>x.source==='App').provenance.ii.coverageKind,'partial');
+  assert.equal(r.status,'incomplete');
+  assert.equal(summary['yi-yunnan'].matchedPageUnits,0);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });

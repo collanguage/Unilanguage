@@ -42,6 +42,8 @@ export function scriptRouteInventory(out) {
           matchedMarkedUnits:sources.filter(key=>Object.hasOwn(locales[lang],key)).length,
           attestedUnits:sources.filter(key=>metadata[lang][key]?.status==="attested").length,
           aiDraftUnits:sources.filter(key=>metadata[lang][key]?.status==="ai-draft").length,
+          partialMarkedUnits:sources.filter(key=>metadata[lang][key]?.coverageKind==="partial").length,
+          bodyDraftMarkedUnits:sources.filter(key=>metadata[lang][key]?.contentKind==="body-draft").length,
           pendingMarkedUnits:sources.filter(key=>!Object.hasOwn(locales[lang],key)).length,
           status:"incomplete",nativeReview:"pending"
         }]))});
@@ -52,12 +54,16 @@ export function scriptRouteInventory(out) {
   const summary = Object.fromEntries(Object.keys(locales).map(lang => [lang, {
     translatedUniqueUnits: queue.filter(unit => unit.locales[lang] === "seed-available").length,
     pendingUniqueUnits: queue.filter(unit => unit.locales[lang] === "pending").length,
+    partialUniqueUnits: queue.filter(unit => unit.provenance[lang]?.coverageKind === "partial").length,
+    partialPageUnits: routes.reduce((n,route) => n + route.locales[lang].partialMarkedUnits, 0),
+    bodyDraftUniqueUnits: queue.filter(unit => unit.provenance[lang]?.contentKind === "body-draft").length,
+    bodyDraftPageUnits: routes.reduce((n,route) => n + route.locales[lang].bodyDraftMarkedUnits, 0),
     matchedPageUnits: routes.reduce((n,route) => n + route.locales[lang].matchedMarkedUnits, 0),
     pendingPageUnits: routes.reduce((n,route) => n + route.locales[lang].pendingMarkedUnits, 0),
     pagesWithMarkedCoverage: routes.filter(route => route.locales[lang].matchedMarkedUnits > 0).length,
     status: "incomplete", nativeReview: "pending"
   }]));
-  return {summary,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
+  return {summary,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Matched units include drafts and explicitly partial labels; partial and tagged body drafts are separately counted. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
 }
 export function writeScriptRouteInventory(out) {
   const {queue,...report}=scriptRouteInventory(out);

@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
 // Append-only interface batch; lexical and historical source catalogue remains unchanged.
-for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json"]) {
+for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json", "reader-yi-interface-batch32.json"]) {
   const batch = JSON.parse(readFileSync(new URL("../data/" + filename, import.meta.url), "utf8"));
   if (batch.version !== 1 || batch.language !== "ii" || !Array.isArray(batch.entries))
     throw Error("Invalid Liangshan interface batch: " + filename);
   for (const entry of batch.entries) {
-    if (typeof entry.text !== "string" || /[\u0F00-\u0FFF\uE000-\uF8FF<>]/u.test(entry.text) || !entry.sourceDetail)
+    if (typeof entry.text !== "string" || /[\u0F00-\u0FFF\uE000-\uF8FF<>]/u.test(entry.text) || !entry.sourceDetail || (entry.coverageKind && (entry.status !== "ai-draft" || entry.coverageKind !== "partial")) || (entry.contentKind && entry.contentKind !== "body-draft"))
       throw Error("Invalid Liangshan interface glyphs or missing provenance");
   }
   catalog.locales.ii.entries.push(...batch.entries);
@@ -34,8 +34,8 @@ export function scriptLocales() {
 export function scriptLocaleMetadata() {
   scriptLocales(); // validate catalog before exporting metadata
   return Object.fromEntries(Object.entries(catalog.locales).map(([lang, locale]) => [lang,
-    Object.fromEntries(locale.entries.map(({en,status,nativeReview,source,sourceDetail}) => [en,
-      {status,nativeReview,...(source ? {source} : {}),...(sourceDetail ? {sourceDetail} : {})}]))
+    Object.fromEntries(locale.entries.map(({en,status,nativeReview,source,sourceDetail,coverageKind,contentKind}) => [en,
+      {status,nativeReview,...(source ? {source} : {}),...(sourceDetail ? {sourceDetail} : {}),...(coverageKind ? {coverageKind} : {}),...(contentKind ? {contentKind} : {})}]))
   ]));
 }
 export function scriptPreviewEnabled(context = process.env.CONTEXT) {
