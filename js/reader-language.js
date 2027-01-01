@@ -187,6 +187,24 @@
     }
   }
 
+  // Exact-source partial glosses retain the English text as a separately tagged
+  // language span. Do not label the English fallback as Liangshan Yi.
+  function appendPartialDraft(element, translation, source) {
+    const normalized = source?.trim().replace(/\s+/g, " ");
+    const suffix = " · " + normalized;
+    if(language !== "ii" || !normalized || !translation?.endsWith(suffix) ||
+       element.matches("title, option, input, textarea")) return false;
+    const gloss = document.createElement("span");
+    gloss.lang = "ii";
+    gloss.textContent = translation.slice(0, -suffix.length);
+    const original = document.createElement("span");
+    original.lang = "en";
+    original.textContent = normalized;
+    element.replaceChildren(gloss, document.createTextNode(" · "), original);
+    element.dataset.scriptPartial = "true";
+    return true;
+  }
+
   function updateTranslatedText(element) {
     const { readerEn: en, readerZh: zh } = element.dataset;
     const titleSuffix = element.matches("title") ? en.match(/^(.*?)( [|·] Unilanguage)$/) : null;
@@ -195,6 +213,11 @@
         titleSuffix[1].slice(0, -"Language Book".length) + french("Language Book")));
     const fr = element.dataset.readerFr || (translatedTitle ? translatedTitle + titleSuffix[2] : french(en));
     const label = text(en, zh, fr);
+    delete element.dataset.scriptPartial;
+    if (appendPartialDraft(element, scriptTranslation(en), en)) {
+      element.removeAttribute("lang");
+      return;
+    }
     if (element.matches("input")) {
       element.placeholder = label;
     } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
@@ -235,7 +258,11 @@
       if (!inline && element.dataset.scriptProseTranslated?.split(" ").includes(language)) continue;
       const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
       alternative.lang = language;
-      alternative.textContent = translation;
+      if (appendPartialDraft(alternative, translation, english.textContent)) {
+        alternative.removeAttribute("lang");
+      } else {
+        alternative.textContent = translation;
+      }
       alternative.dataset.scriptTranslation = language;
       if (inline) element.append(alternative);
       else {
@@ -282,7 +309,11 @@
       if (!translation) continue;
       const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
       alternative.lang = "fr";
-      alternative.textContent = translation;
+      if (appendPartialDraft(alternative, translation, english.textContent)) {
+        alternative.removeAttribute("lang");
+      } else {
+        alternative.textContent = translation;
+      }
       alternative.setAttribute("data-reader-fr-copy", "");
       element.setAttribute("data-reader-has-fr", "");
       if (inline) {

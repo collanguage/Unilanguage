@@ -59,6 +59,7 @@ export function scriptRouteInventory(out) {
     bodyDraftUniqueUnits: queue.filter(unit => unit.provenance[lang]?.contentKind === "body-draft").length,
     bodyDraftPageUnits: routes.reduce((n,route) => n + route.locales[lang].bodyDraftMarkedUnits, 0),
     matchedPageUnits: routes.reduce((n,route) => n + route.locales[lang].matchedMarkedUnits, 0),
+    nonPartialMatchedPageUnits: routes.reduce((n,route) => n + route.locales[lang].matchedMarkedUnits - route.locales[lang].partialMarkedUnits, 0),
     pendingPageUnits: routes.reduce((n,route) => n + route.locales[lang].pendingMarkedUnits, 0),
     pagesWithMarkedCoverage: routes.filter(route => route.locales[lang].matchedMarkedUnits > 0).length,
     status: "incomplete", nativeReview: "pending"

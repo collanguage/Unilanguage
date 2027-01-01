@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,216);
+ assert.equal(matches.length,219);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/188 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/228 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -682,5 +682,38 @@ test('Script editions: batch 33 core reader drafts retain exact partial source a
   assert.equal(summary.ii.partialPageUnits,1);
   assert.equal(summary.ii.bodyDraftPageUnits,2);
   assert.equal(summary['yi-yunnan'].matchedPageUnits,0);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 34 source-preserving archive and reader drafts',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes,historicalYiEvidence}=await import('../scripts/reader-script-locales.mjs');
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch34.json'),'utf8'));
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(batch.entries.length,40);
+ assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,31);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);
+  assert.equal(m.ii[e.en].status,'ai-draft');assert.equal(m.ii[e.en].nativeReview,'pending');
+  assert.equal(m.ii[e.en].contentKind,'body-draft');assert.ok(e.sourceDetail);
+  if(e.coverageKind==='partial') assert.ok(e.text.endsWith(' · '+e.en),e.en);
+ }
+ const archive=fs.readdirSync(path.join(__dirname,'../data/legacy-archive')).filter(f=>/^part-.*json$/.test(f)).flatMap(f=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data/legacy-archive',f),'utf8')));
+ for(const [id,key] of [['5613','road'],['17445','boat'],['14376','Foot']]){
+  const r=archive.find(e=>e.id===id);assert.ok(r);
+  const e=historicalYiEvidence(r,'deploy-preview');
+  assert.equal(e.text,p.ii[key]);assert.equal(e.status,'attested');assert.ok(e.sourceDetail);
+  assert.equal(historicalYiEvidence({...r,original_title:'unrelated'},'deploy-preview'),null);
+  assert.equal(historicalYiEvidence({...r,decision:'quotation-held'},'deploy-preview'),null);
+  assert.equal(historicalYiEvidence(r,'production'),null);
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ assert.match(source,/function appendPartialDraft/);assert.match(source,/original.lang = "en"/);assert.match(source,/gloss.lang = "ii"/);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui34-'));
+ try{
+  fs.writeFileSync(path.join(root,'index.html'),'<nav data-reader-navigation></nav><p data-reader-copy lang="en">No music selected yet.</p><p data-reader-copy lang="en">Painting and visual art</p>');
+  const {summary}=scriptRouteInventory(root);assert.equal(summary.ii.matchedPageUnits,2);
+  assert.equal(summary.ii.partialPageUnits,1);assert.equal(summary.ii.nonPartialMatchedPageUnits,1);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
