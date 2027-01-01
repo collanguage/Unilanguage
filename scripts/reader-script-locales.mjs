@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
 // Append-only interface batch; lexical and historical source catalogue remains unchanged.
-for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json"]) {
+for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json"]) {
   const batch = JSON.parse(readFileSync(new URL("../data/" + filename, import.meta.url), "utf8"));
   if (batch.version !== 1 || batch.language !== "ii" || !Array.isArray(batch.entries))
     throw Error("Invalid Liangshan interface batch: " + filename);
@@ -2015,7 +2015,13 @@ const historicalIi = {
   "10968": ["fault","fault，错误","Mistake"],
   "984": ["goose","Goose，大雁","goose"],
   "6310": ["language","language，语言","Language"],
-  "16447": ["enseignant","enseignant，老师","Teacher"]
+  "16447": ["enseignant","enseignant，老师","Teacher"],
+  // Batch 31: explicit archive IDs and source-title sense cues; no author-note translation.
+  "5247": ["description","description，描述","Description"],
+  "22875": ["god","God，上帝","God"],
+  "15990": ["black","black，黑色","Black"],
+  "1167": ["nom","nom，名字","Name"],
+  "605": ["chien","chien，犬","Dog"]
 };
 export function historicalYiEvidence(record, context = process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context) || record.pending?.length || record.decision === "quotation-held") return null;

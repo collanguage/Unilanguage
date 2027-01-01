@@ -284,7 +284,7 @@ test('Script editions: historical Liangshan senses use attested keys, not Yunnan
  const reviews=new Map(manifest.reviews.flatMap(read).map(r=>[r.id,r]));
  const rows=manifest.parts.flatMap(read).map(r=>({...r,...reviews.get(r.id)}));
  const matches=rows.filter(r=>historicalYiGloss(r,'deploy-preview'));
- assert.equal(matches.length,211);
+ assert.equal(matches.length,216);
  assert.ok(matches.every(r=>/[\uA000-\uA48F]/u.test(historicalYiGloss(r,'deploy-preview'))));
  assert.ok(rows.every(r=>historicalYiGloss(r,'production')===null));
  const source=matches.find(r=>r.id==='2075');
@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/66 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/99 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -579,5 +579,41 @@ test('Script editions: batch 30 source IPA drafts and exact case aliases',async(
   assert.equal(result.matchedPageUnits,3);
   assert.equal(result.pendingUniqueUnits,1);
   assert.equal(result.status,'incomplete');
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 31 source-bound navigation drafts and historical glossary',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes,historicalYiEvidence}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(p.ii.Clear,'ꍀ');
+ assert.equal(p.ii['Participate and create'],'ꐊꌋꆀꁧꀿ');
+ assert.match(m.ii.Clear.sourceDetail,/STEDT record 463959; source IPA/);
+ for(const key of ['Clear','Previous','Next','Participate and create','Historical library','Articles','Concise reading','Source record']){
+  assert.equal(m.ii[key].status,'ai-draft');
+  assert.equal(m.ii[key].nativeReview,'pending');
+ }
+ for(const key of ['Historical archive · unverified','Historical original text · unverified']){
+  assert.match(p.ii[key],/ · unverified$/);
+  assert.match(m.ii[key].sourceDetail,/warning is deliberately retained/);
+ }
+ const entries=[['5247','description','description，描述','Description'],['22875','god','God，上帝','God'],['15990','black','black，黑色','Black'],['1167','nom','nom，名字','Name'],['605','chien','chien，犬','Dog']];
+ for(const [id,word,original_title,key] of entries){
+  const r={id,word,original_title},e=historicalYiEvidence(r,'deploy-preview');
+  assert.equal(e.key,key);assert.equal(e.status,'attested');assert.ok(e.source);
+  assert.equal(historicalYiEvidence({...r,original_title:'unrelated'},'deploy-preview'),null);
+  assert.equal(historicalYiEvidence({...r,pending:['source']},'deploy-preview'),null);
+  assert.equal(historicalYiEvidence(r,'production'),null);
+ }
+ assert.deepEqual(p['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui31-'));
+ try{
+  const page=s=>'<nav data-reader-navigation><span data-reader-en="'+s+'">'+s+'</span></nav>';
+  fs.writeFileSync(path.join(root,'book.html'),page('Next')+page('Previous'));
+  fs.writeFileSync(path.join(root,'index.html'),page('Participate and create')+page('Next'));
+  const r=scriptRouteInventory(root).summary.ii;
+  assert.equal(r.matchedPageUnits,4);assert.equal(r.translatedUniqueUnits,3);
+  assert.equal(r.status,'incomplete');
  }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
