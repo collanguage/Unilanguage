@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/268 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/320 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -785,4 +785,29 @@ test('Script editions: batch 36 group senses and historical notice partial gloss
   assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].status,'ai-draft');assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].coverageKind,'partial');assert.ok(e.text.endsWith(' · '+e.en));
  }
  assert.deepEqual(p['yi-yunnan'],{});
+});
+
+test('Script editions: batch 37 core reader prose retains exact source and review boundaries',async()=>{
+ const {scriptLocaleMetadata,scriptLocales,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const {scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch37.json'),'utf8'));
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(batch.entries.length,52);assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,49);
+ assert.equal(new Set(batch.entries.map(e=>e.en)).size,52);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);
+  assert.equal(m.ii[e.en].status,'ai-draft');assert.equal(m.ii[e.en].nativeReview,'pending');
+  assert.equal(m.ii[e.en].contentKind,'body-draft');assert.match(e.sourceDetail,/Previously registered Liangshan terms/);
+  if(e.coverageKind==='partial'){assert.ok(e.text.endsWith(' · '+e.en));assert.match(e.sourceDetail,/not a continuous translation/);}
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-ui37-'));
+ try{
+  fs.writeFileSync(path.join(root,'index.html'),'<nav data-reader-navigation></nav><p lang="en" data-script-source>Unilanguage builds rules, validated data and evaluation standards for cross-language semantic mapping.</p><p data-reader-copy lang="en">Cultural meaning</p>');
+  const {summary}=scriptRouteInventory(root);
+  assert.equal(summary.ii.matchedPageUnits,2);
+  assert.equal(summary.ii.partialPageUnits,1);
+  assert.equal(summary.ii.nonPartialMatchedPageUnits,1);
+  assert.equal(summary.ii.bodyDraftPageUnits,2);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
 });
