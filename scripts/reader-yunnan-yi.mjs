@@ -1,7 +1,21 @@
 import { readFileSync } from "node:fs";
 const yunnanCatalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8")).locales["yi-yunnan"];
 const yunnanReferences = yunnanCatalog.referenceRecords ?? [];
-const standardTableReferences = yunnanCatalog.standardTableReferences ?? [];
+const extra = JSON.parse(readFileSync(new URL("../data/yunnan-yi-reference-batch43.json", import.meta.url), "utf8"));
+const originals = yunnanCatalog.standardTableReferences ?? [];
+if (extra.version !== 1 || !Array.isArray(extra.entries)) throw Error("Invalid Yunnan reference batch");
+const ids = new Set(originals.map(record => record.id));
+for (const record of extra.entries) {
+  if (!/^YN2020-\d{4}$/.test(record.id) || ids.has(record.id) || !record.reading || !record.meaningZh || !record.meaningEn || !record.meaningFr ||
+      record.status !== "reference-only" || record.glyphEncoding !== "pending" || record.glyphVisualReview !== "pending" ||
+      !/^https:\/\/www\.ynmyw\.cn\/temp\/1703583102168003615\.pdf#page=\d+$/.test(record.source) ||
+      !record.sourceDetail?.includes("indexed text only") || /[\uA000-\uA4CF\uE000-\uF8FF]|[<>]/u.test([record.reading,record.meaningZh,record.meaningEn,record.meaningFr].join(" ")))
+    throw Error("Invalid or duplicated Yunnan reference: " + record.id);
+  ids.add(record.id);
+}
+export const standardTableReferences = [...originals, ...extra.entries].sort((a,b)=>a.id.localeCompare(b.id));
+const escapeAttribute = text => String(text).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const searchKey = record => escapeAttribute([record.id,record.reading,record.meaningZh,record.meaningEn,record.meaningFr].join(" "));
 
 export const yunnanYiTitle = ["Standardized Yunnan Yi", "云南规范彝文", "Écriture yi normalisée du Yunnan"];
 
@@ -58,7 +72,15 @@ export function renderYunnanYi(copy) {
     <section aria-labelledby="yunnan-standard-table">
       <h2 id="yunnan-standard-table">${copy("Provincial standard table: reading and meaning index","云南规范字表：读音与释义索引","Table provinciale : index des lectures et des sens")}</h2>
       <p>${copy("Selected identifiers from the 2020 revision of the scheme, indexed on the Yunnan minority language and culture portal. The indexed text provides readings and glosses, but the original glyphs were not visually verified. These reference identifiers are not font mappings or website translations.","云南少数民族语言文化网索引的2020年修订方案提供了部分字表序号、读音与释义。本次尚未能直接查看原始字形；下列编号不是字库编码，也不是网站彝文译文。","Sélection de numéros du projet révisé en 2020, indexé sur le portail des langues et cultures minoritaires du Yunnan. Les lectures et les sens sont indexés, mais les glyphes originaux ne sont pas vérifiés visuellement. Ces identifiants ne sont ni des codes de police ni des traductions du site.")}</p>
-      <ul>${standardTableReferences.map(record => `<li><a href="${record.source}" data-reader-original-copy><code>${record.id}</code></a> · <span data-reader-original-copy>${record.reading}</span> · ${copy(record.meaningEn,record.meaningZh,record.meaningFr)} · ${copy("Glyph pending","字形待核","Glyphe à vérifier")}</li>`).join("")}</ul>
+      <p>${copy("Indexed references: "+standardTableReferences.length+"; verified digital glyphs: 0.", "字表参考记录："+standardTableReferences.length+" 条；已核实数字字形：0。", "Références indexées : "+standardTableReferences.length+" ; glyphes numériques vérifiés : 0.")}</p>
+      <div data-yunnan-reference-search hidden>
+        <label for="yunnan-reference-query">${copy("Search by meaning, IPA reading or table ID","按词义、国际音标读音或字表编号查询","Rechercher par sens, lecture API ou identifiant")}</label>
+        <input id="yunnan-reference-query" type="search" autocomplete="off" aria-controls="yunnan-reference-list" style="max-width:100%;width:22rem">
+        <button type="button" data-yunnan-search-clear>${copy("Clear","清除","Effacer")}</button>
+        <p role="status" aria-live="polite">${copy("Matching references","匹配参考记录","Références correspondantes")} : <span data-yunnan-search-count>${standardTableReferences.length}</span> / ${standardTableReferences.length}</p>
+      </div>
+      <ul id="yunnan-reference-list">${standardTableReferences.map(record => `<li data-yunnan-ref="${searchKey(record)}"><a href="${record.source}" data-reader-original-copy><code>${record.id}</code></a> · <span data-reader-original-copy>${record.reading}</span> · ${copy(record.meaningEn,record.meaningZh,record.meaningFr)} · ${copy("Glyph pending","字形待核","Glyphe à vérifier")}</li>`).join("")}</ul>
+      <script defer src="js/yunnan-yi-references.js"></script>
     </section>
     <section aria-labelledby="yunnan-font-preflight">
       <h2 id="yunnan-font-preflight">${copy("Digital font candidates and encoding validation","候选字库与编码验证","Polices candidates et validation du codage")}</h2>

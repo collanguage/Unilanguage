@@ -1036,3 +1036,38 @@ test('Script editions: gap audit separately counts unmarked reader text and excl
   assert.ok(!r.queue.some(unit=>unit.source==='Actual prose.'));
  }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
+
+test('Script editions: batch 43 extends only independent Yunnan references and supports local search',async()=>{
+ const {standardTableReferences,renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
+ const {scriptLocales,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-script-locales.json'),'utf8'));
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/yunnan-yi-reference-batch43.json'),'utf8'));
+ assert.equal(batch.entries.length,52);
+ assert.equal(standardTableReferences.length,87);
+ assert.equal(new Set(standardTableReferences.map(r=>r.id)).size,87);
+ assert.equal(catalog.locales['yi-yunnan'].entries.length,0);
+ assert.deepEqual(scriptLocales()['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ for(const record of batch.entries){
+  assert.equal(record.status,'reference-only');
+  assert.equal(record.glyphEncoding,'pending');
+  assert.equal(record.glyphVisualReview,'pending');
+  assert.match(record.sourceDetail,/indexed text only/);
+  assert.ok(!/[\uA000-\uA4CF\uE000-\uF8FF]/u.test(record.reading));
+ }
+ const page=renderYunnanYi((_en,zh)=>zh);
+ assert.match(page,/字表参考记录：87 条；已核实数字字形：0/);
+ assert.match(page,/按词义、国际音标读音或字表编号查询/);
+ assert.match(page,/YN2020-0098/);
+ assert.match(page,/js\/yunnan-yi-references\.js/);
+ assert.equal((page.match(/<li data-yunnan-ref=/g)||[]).length,87);
+ assert.doesNotMatch(page,/@font-face|[\uE000-\uF8FF]/u);
+ const {matches}=require('../js/yunnan-yi-references.js');
+ const example='YN2020-0098 me²¹ 山 mountain montagne';
+ assert.ok(matches(example,'山'));
+ assert.ok(matches(example,'ME21'));
+ assert.ok(matches(example,'YN2020-0098 mountain'));
+ assert.ok(matches(example,''));
+ assert.ok(!matches(example,'water'));
+ assert.ok(!matches(example,'me55'));
+});
