@@ -1,3 +1,4 @@
+import {renderVolumeYiGloss} from './reader-yi-volume-glosses.mjs';
 import {renderBookMapping,bookMappingText} from './reader-author-mapping.mjs';
 import {readFileSync} from 'node:fs';
 
@@ -68,7 +69,7 @@ export function renderLanguageBook4(name) {
     const note = renderBookMapping(4,r);
     const evid = r.refs.length ? '<p>'+copy('Specific French lexical point checked (2026-12-16)','特定法语词义/词源已核查（2026-12-16）')+' · '+r.refs.map(key=>'<a href="'+esc(sources[key][1])+'">'+esc(sources[key][0])+'</a>').join(' · ')+'</p>' : '<p class="small">'+copy('Dictionary/etymology review pending','辞书/词源待核','Sources à vérifier')+'</p>';
     const existing = r.existing ? '<p>'+link('words/'+r.existing+'.html','Related existing Language Book entry (separate evidence)','相关既有语言书词条（证据独立）','Entrée existante distincte')+'</p>' : '';
-    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+note+
+    return '<article class="legacy-card" data-legacy-search="'+esc(match)+'">'+identity+titleLine+renderVolumeYiGloss(4,r)+note+
       (legacy ? related+'<p>'+link(target,'Read separate analysis','查看独立语言书分析','Voir l’analyse')+'</p>' :
       '<p class="boundary">'+copy(...category[r.track])+' · '+copy('Candidate / draft; historical relation not claimed','候选/初稿；不主张历史同源')+'</p>'+related+
        '<h4>'+copy('Mapping justification / limitation','映射依据与限制','Justification et limites')+'</h4>'+p(r.analysisEn,r.analysisZh)+evid+

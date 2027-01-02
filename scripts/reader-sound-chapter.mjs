@@ -1,6 +1,7 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Reader editions of protocol/protocol.sound.html. Its original body is
 // retained separately by the publication build.
-export const soundChapter = `
+const soundChapterSource = `
 <article lang="en" data-reader-copy>
   <header class="hero"><p class="eyebrow">Protocol Book · Chapter 01</p><h1>Sound Protocol</h1><p class="subtitle">Sound structure</p></header>
   <section class="section"><h2>Sound</h2>
@@ -51,3 +52,5 @@ export const soundChapter = `
     <p><a href="../protocol.html">返回协议目录</a></p>
   </section>
 </article>`;
+
+export const soundChapter = soundChapterSource.replace(/(<article lang="en" data-reader-copy>)([\s\S]*?)(<\/article>)/, (_, open, body, close) => open + markProtocolScriptLeaves(body) + close);

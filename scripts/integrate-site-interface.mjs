@@ -10,6 +10,7 @@ import { artTitle, renderArtOverview, renderWordArt } from "./reader-art-associa
 import { inspirationCategoryLink, inspirationTitle, renderInspiration } from "./reader-inspiration.mjs";
 import { contributionTitle, renderContributionPage } from "./reader-contribution.mjs";
 import { frenchPhrases } from "./reader-french.mjs";
+import { integrateScriptLocales } from "./reader-script-locales.mjs";
 import { skyWordEdition } from "./reader-sky-word-edition.mjs";
 import { hasResearchWordEdition, researchWordEdition } from "./reader-research-word-editions.mjs";
 import { localizeDiachronicReader } from "./reader-diachronic-edition.mjs";
@@ -365,8 +366,8 @@ export function integrateReaderRoutes(source, publishedFiles) {
       if (!files.has(alias)) routes.add(alias);
     }
   }
-  return source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");")
-    .replace("const frenchPhrases = {};", () => "const frenchPhrases = " + JSON.stringify(frenchPhrases) + ";");
+  return integrateScriptLocales(source.replace(marker, () => "const readerRoutes = new Set(" + JSON.stringify([...routes].sort()) + ");")
+    .replace("const frenchPhrases = {};", () => "const frenchPhrases = " + JSON.stringify(frenchPhrases) + ";"));
 }
 
 export function integrateCitationDestinations(source) {
@@ -469,11 +470,14 @@ function repairArchiveLinks(name, html) {
 // Add the reader interface to the publication copy without editing frozen research HTML.
 export function integrateSiteInterface(name, html, readerStylesheet = "css/reader-interface.css") {
   if (name === "chinese-choice.html" || name === "yi.html") return html;
-  if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance());
+  if (name === "app/index.html") return html.replace("<!-- reader appearance -->", readerAppearance())
+    .replace('<button type="button" data-reader-language="bilingual"', '<button type="button" data-script-preview hidden data-reader-language="ii" aria-pressed="false"><span lang="ii">ꆈꌠꉙ</span> · 四川彝文</button><button type="button" data-script-preview hidden data-reader-language="yi-yunnan" aria-pressed="false">云南彝文 · 译文待补</button><button type="button" data-script-preview hidden data-reader-language="bo" aria-pressed="false"><span lang="bo">བོད་ཡིག་</span> · 藏文</button><button type="button" data-reader-language="bilingual"');
   if (!name.endsWith(".html") || name.startsWith("templates/") || html.includes("data-reader-navigation")) return html;
   html = repairCitationLinks(repairArchiveLinks(name, localizeReaderPage(name, html)));
   html = applyReaderCollections(name, html, collectionViews);
   if (name === "index.html") html = html.replace("<!-- home browse guide -->", () => homeBrowseGuide() + homeSiteDirectory() + homeParticipation());
+  if (name === "index.html") html = html.replace(/<p>(\s*Unilanguage builds rules, validated data and evaluation standards\s+for cross-language semantic mapping\.\s*)<\/p>/, '<p lang="en" data-script-source>$1</p>');
+  if (name === "tibetan-preparation.html") html = html.replace('<div class="tibetan-hanzi" lang="zh-Hans"><span>藏</span><span>文</span></div>', '<svg class="tibetan-hanzi" viewBox="0 0 212 120" role="img" aria-label="藏文" lang="zh-Hans" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><path d="M4 12H100L96 20H4Z M25 5L34 8L31 29L26 37Z M67 5L76 8L72 29L65 34Z M12 35H91L85 42H22V75L14 98L5 105L12 77Z M28 44H61L57 50H36V80H62L58 87H28Z M37 54H60V69H37V63H53V59H37Z M44 48H49V56H44Z M44 68H50V81H44Z M63 25L73 28L72 47L78 70L89 86L97 90L101 77L103 94L98 116L91 98L78 88L69 70L63 49Z M83 44L91 49L80 70L56 92L46 96L70 72Z M81 26L91 30L87 35L79 30Z"/><path d="M152 5L165 12L159 24L151 17Z M113 25H207L200 33H113Z M137 34L146 36L153 50L166 65L184 77L204 83L196 92L183 87L164 76L147 58L139 45Z M175 34L185 37L176 55L163 70L144 84L115 96L120 88L142 76L158 62Z M119 82L126 80L124 100L120 113Z M194 86L201 84L198 103L194 116Z"/></g></svg>');
   if (name === "art-associations.html") {
     const [en, zh, fr] = artTitle.map(title => escapeHtml(title + " | Unilanguage"));
     html = html.replace("<!-- art associations -->", () => renderArtOverview(artEntries, artCopy, escapeHtml))
@@ -532,15 +536,24 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
   const navLink = ([href, en, zh, fr], current = currentPage(href)) =>
     '<a href="' + base + href + '"' + current + '>' + bilingual(en, zh, escapeHtml, fr) + '</a>';
   const yiEntry = navLink(["yi-preparation.html", "Yi", "彝文", "Yi"], "");
+  const tibetanLabel = '<span class="tibetan-real" lang="bo">བོད་ཡིག་</span><svg class="tibetan-hanzi" viewBox="0 0 212 120" aria-hidden="true" lang="zh-Hans" xmlns="http://www.w3.org/2000/svg"><g fill="currentColor"><path d="M4 12H100L96 20H4Z M25 5L34 8L31 29L26 37Z M67 5L76 8L72 29L65 34Z M12 35H91L85 42H22V75L14 98L5 105L12 77Z M28 44H61L57 50H36V80H62L58 87H28Z M37 54H60V69H37V63H53V59H37Z M44 48H49V56H44Z M44 68H50V81H44Z M63 25L73 28L72 47L78 70L89 86L97 90L101 77L103 94L98 116L91 98L78 88L69 70L63 49Z M83 44L91 49L80 70L56 92L46 96L70 72Z M81 26L91 30L87 35L79 30Z"/><path d="M152 5L165 12L159 24L151 17Z M113 25H207L200 33H113Z M137 34L146 36L153 50L166 65L184 77L204 83L196 92L183 87L164 76L147 58L139 45Z M175 34L185 37L176 55L163 70L144 84L115 96L120 88L142 76L158 62Z M119 82L126 80L124 100L120 113Z M194 86L201 84L198 103L194 116Z"/></g></svg>';
   const tibetanEntry = '<a class="reader-tibetan-link" href="' + base + 'tibetan-preparation.html"' + currentPage("tibetan-preparation.html") +
     ' aria-label="Tibetan script · 藏文" data-reader-aria-en="Tibetan script" data-reader-aria-zh="藏文" data-reader-aria-fr="Écriture tibétaine">' +
-    '<span class="tibetan-real" lang="bo">བོད་ཡིག་</span><span class="tibetan-hanzi" lang="zh-Hans" aria-hidden="true"><span>藏</span><span>文</span></span></a>';
-  const yiRegions = name === "yi-preparation.html" || name === "yunnan-yi.html"
-    ? '<span class="reader-yi-regions" role="group" aria-label="Yi regional resources · 彝文地区资料" ' +
+    tibetanLabel + '</a>';
+  const yiRegions = '<span class="reader-yi-regions" role="group" aria-label="Yi regional resources · 彝文地区资料" ' +
       'data-reader-aria-en="Yi regional resources" data-reader-aria-zh="彝文地区资料" data-reader-aria-fr="Ressources régionales yi">' +
-      navLink(["yi-preparation.html", "Sichuan", "四川", "Sichuan"]) +
-      navLink(["yunnan-yi.html", "Yunnan", "云南", "Yunnan"]) + '</span>'
-    : "";
+      navLink(["yi-preparation.html", "Sichuan Yi", "四川彝文", "Yi du Sichuan"]) +
+      navLink(["yunnan-yi.html", "Yunnan Yi", "云南彝文", "Yi du Yunnan"]) + '</span>';
+  // One visible language entry per script; the active Yi family reveals regional modes like Chinese variants.
+  const scriptOptions = '<span class="reader-yi-preparation-link" data-script-fallback="yi">' + yiEntry + '</span>' +
+    '<span class="reader-language-option reader-yi-picker" data-script-yi-picker hidden>' +
+    '<button type="button" lang="zh-Hans" data-reader-yi aria-pressed="false">彝文</button>' +
+    '<span class="reader-yi-variants" role="group" aria-label="彝文地区" hidden>' +
+    '<button type="button" data-script-preview hidden data-reader-language="ii" aria-pressed="false">四川彝文</button>' +
+    '<button type="button" data-script-preview hidden data-reader-language="yi-yunnan" aria-pressed="false">云南彝文</button>' +
+    '</span></span>' +
+    '<span data-script-fallback="bo">' + tibetanEntry + '</span>' +
+    '<button type="button" class="reader-tibetan-link" data-script-preview hidden data-reader-language="bo" aria-label="藏文 · Tibetan" aria-pressed="false">' + tibetanLabel + '</button>';
   const readingLabel = bilingual("Reading navigation", "阅读导航", escapeHtml, "Navigation de lecture");
   const navigation = '<nav class="reader-navigation" data-reader-navigation aria-labelledby="reader-navigation-label">' +
     '<span id="reader-navigation-label" class="reader-visually-hidden">' +
@@ -571,8 +584,7 @@ export function integrateSiteInterface(name, html, readerStylesheet = "css/reade
     '<button type="button" lang="zh-Hant" data-reader-language="zh-Hant" aria-pressed="false">繁體</button>' +
     '</span></span>' +
     '<button type="button" lang="fr" data-reader-language="fr" aria-pressed="false">Français</button>' +
-    '<span class="reader-language-option"><span class="reader-yi-preparation-link">' + yiEntry + '</span>' + yiRegions +
-    '</span>' + tibetanEntry + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
+    scriptOptions + '</span><noscript><p class="reader-yi-preparation-link">' + yiEntry +
     '</p>' + yiRegions + '<p>' + tibetanEntry + '</p></noscript>' + readerAppearance() + '</div></nav>' +
     '<p class="reader-original" lang="zh-Hant" data-reader-traditional-only>繁體模式轉換已本地化的介面與指定譯文。研究原文、詞形及來源名稱保留原樣。</p>' +
     (["book.html", "recommend-art.html"].includes(name) ? "" :
@@ -926,4 +938,5 @@ export function integrateSpecialDictionaryCard(source, engine) {
 export function integrateDiachronicReader(source) {
   return localizeDiachronicReader(source, bilingual);
 }
+
 

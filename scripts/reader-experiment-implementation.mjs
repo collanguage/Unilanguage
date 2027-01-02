@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Parallel reading editions of experiments/002/implementation-status.html.
 const editions = [
   {
@@ -60,8 +61,8 @@ const editions = [
   },
 ];
 
-export const implementationRecord = editions.map(edition =>
-  '<article lang="' + edition.lang + '" data-reader-copy class="section"><header class="hero compact">' +
+export const implementationRecord = editions.map(edition => {
+  const body = '<header class="hero compact">' +
   '<p class="eyebrow">UNI-EXP-002 · ' + edition.label + "</p><h1>" + edition.title + "</h1><p>" +
   edition.introduction + '</p></header><h2>' + edition.controls + '</h2><p>' + edition.checksummed + "</p>" +
   edition.sections.map(([title, text, items]) =>
@@ -69,5 +70,6 @@ export const implementationRecord = editions.map(edition =>
     items.map(item => "<li>" + item + "</li>").join("") + "</ul></section>").join("") +
   "<h2>" + edition.manifest + "</h2><dl>" +
   edition.phases.map(([title, description]) => "<dt>" + title + "</dt><dd>" + description + "</dd>").join("") +
-  '</dl><p class="boundary">' + edition.boundary + "</p><p>" + edition.update + "</p></article>"
-).join("\n");
+  '</dl><p class="boundary">' + edition.boundary + "</p><p>" + edition.update + "</p>";
+  return '<article lang="' + edition.lang + '" data-reader-copy class="section">' + (edition.lang === "en" ? markProtocolScriptLeaves(body) : body) + "</article>";
+}).join("\n");

@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Public aggregate data only. All source records and downloadable assets stay unchanged.
 const released = [
   ["AI Blind Annotation Protocol v1.0", "AI 盲标协议 v1.0"],
@@ -94,5 +95,7 @@ ${workflow.map(([en,zh,text,translated]) => "<h3>"+t(en,zh)+"</h3><p>"+t(text,tr
 ${downloads.map(([href,en,zh]) => '<li><a href="public-record/'+href+'" download>'+t(en,zh)+"</a></li>").join("")}</ul>
 <p class="boundary">${t("The exploratory result is public. The reusable key and row-level mappings remain private. Future preregistered human annotation is pending and must retain its blind procedure.",
 "探索性结果已公开。可复用密钥和逐行映射仍为私有。预注册真人标注待进行，并须维持盲法。")}</p></section>`;
-export const aiAnnotationEdition = ["en","zh-Hans"].map((lang,i) =>
-  '<article class="section" lang="'+lang+'" data-reader-copy>'+render((en,zh)=>i?zh:en)+"</article>").join("\n");
+export const aiAnnotationEdition = ["en","zh-Hans"].map((lang,i) => {
+  const body = render((en,zh)=>i?zh:en);
+  return '<article class="section" lang="'+lang+'" data-reader-copy>' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
+}).join("\n");

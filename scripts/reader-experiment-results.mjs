@@ -1,7 +1,8 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Editorial reading editions of the frozen result and public release pages.
 const articles = (english, chinese) =>
   [english, chinese].map((content, i) =>
-    '<article lang="' + (i ? "zh-Hans" : "en") + '" class="section" data-reader-copy>' + content + "</article>"
+    '<article lang="' + (i ? "zh-Hans" : "en") + '" class="section" data-reader-copy>' + (i ? content : markProtocolScriptLeaves(content)) + "</article>"
   ).join("\n");
 
 export const resultRecord = articles(`

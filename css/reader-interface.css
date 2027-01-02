@@ -733,7 +733,7 @@ main[data-reader-layout] pre {
   outline-offset: 3px;
 }
 /* Navigation controls are text actions; forms and the app retain their controls. */
-:root body .reader-navigation :is(.reader-language button:is([data-reader-language], [data-reader-chinese]), .reader-submission-menu summary, .reader-appearance select) {
+:root body .reader-navigation :is(.reader-language button:is([data-reader-language], [data-reader-chinese], [data-reader-yi]), .reader-submission-menu summary, .reader-appearance select) {
   background: transparent;
   border: 0;
   border-radius: 0;
@@ -1020,6 +1020,7 @@ main[data-reader-layout] pre {
 
 .reader-language-option,
 .reader-chinese-variants:not([hidden]),
+.reader-yi-variants:not([hidden]),
 .reader-yi-regions {
   display: flex;
   flex-wrap: wrap;
@@ -1028,6 +1029,7 @@ main[data-reader-layout] pre {
 }
 
 .reader-navigation .reader-chinese-variants button,
+.reader-navigation .reader-yi-variants button,
 .reader-navigation .reader-yi-regions a {
   min-inline-size: 44px;
   padding-inline: .35rem;
@@ -1043,6 +1045,33 @@ main[data-reader-layout] pre {
 
 .reader-language-option .reader-yi-preparation-link {
   margin: 0;
+}
+
+/* Match the compact, single-column language picker; regional choices appear only when selected. */
+.reader-navigation .reader-language:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.reader-language [data-script-fallback][hidden],
+.reader-language [data-script-yi-picker][hidden],
+.reader-language .reader-yi-variants[hidden] {
+  display: none !important;
+}
+.reader-yi-picker {
+  max-width: 100%;
+  align-items: center;
+}
+.reader-yi-picker .reader-yi-variants:not([hidden]) {
+  flex-wrap: wrap;
+}
+.reader-navigation .reader-language .reader-tibetan-link {
+  min-height: 44px;
+  padding: .25rem .65rem;
+}
+.reader-navigation .reader-language button.reader-tibetan-link[aria-pressed="true"] .tibetan-real {
+  font-weight: 700;
 }
 
 /* Historic originals remain readable, bounded, and independent of old-site assets. */
@@ -1074,9 +1103,36 @@ main[data-reader-layout] pre {
 /* Tibetan heritage entry: keep native script distinct from the experimental Han lettering. */
 .reader-tibetan-link { display: inline-flex; align-items: center; flex-wrap: wrap; gap: .5rem; min-height: 44px; width: fit-content; }
 .tibetan-real { font-family: "Noto Serif Tibetan", "Jomolhari", "Microsoft Himalaya", "Tibetan Machine Uni", serif; font-size: 1.35em; line-height: 1.7; font-weight: normal; }
-.tibetan-hanzi { display: inline-flex; align-items: center; gap: .1em; font-family: "KaiTi", "STKaiti", "Noto Serif CJK SC", "Songti SC", serif; font-weight: 700; line-height: 1.15; font-size: 1.08em; letter-spacing: -.06em; }
-.tibetan-hanzi > span { display: inline-block; border-block-start: .09em solid currentColor; padding-block-start: .04em; transform: skewX(-9deg) scaleX(.88); transform-origin: center; }
+.tibetan-hanzi { display: inline-block; width: 2.1em; height: 1.2em; vertical-align: middle; flex-shrink: 0; }
 .tibetan-samples { display: flex; flex-wrap: wrap; gap: 1rem; margin-block: 1rem; }
 .tibetan-samples figure { flex: 1 1 12rem; margin: 0; padding: .9rem; border: 1px solid var(--reader-border); border-radius: .5rem; }
 .tibetan-samples .tibetan-real, .tibetan-samples .tibetan-hanzi { font-size: clamp(2rem, 6vw, 3.25rem); }
 .tibetan-samples figcaption { margin-top: .6rem; }
+
+/* Unfinished script editions: never show pilot buttons in production. */
+[data-script-preview][hidden], [data-script-translation] { display: none !important; }
+[data-reader-language="ii"] [data-script-translation="ii"],
+[data-reader-language="bo"] [data-script-translation="bo"] { display: inline !important; }
+[data-reader-language="ii"] :not([data-reader-en])[data-reader-text]:has(> [data-script-translation="ii"]) > :not([data-script-translation="ii"]),
+[data-reader-language="bo"] :not([data-reader-en])[data-reader-text]:has(> [data-script-translation="bo"]) > :not([data-script-translation="bo"]) { display: none !important; }
+[data-reader-language="ii"] [data-reader-text]:has(> [lang="en"]):not(:has(> [data-script-translation="ii"])) > :is([lang="zh-Hans"], .reader-separator),
+[data-reader-language="bo"] [data-reader-text]:has(> [lang="en"]):not(:has(> [data-script-translation="bo"])) > :is([lang="zh-Hans"], .reader-separator) { display: none; }
+[data-script-preview-notice] { margin-block: 1rem; padding: .8rem 1rem; border: 1px solid var(--reader-border); border-inline-start: 4px solid var(--reader-accent, #ffc578); border-radius: .35rem; }
+@font-face { font-family: "Yi Reader Existing Names"; src: url("../fonts/yi-interface-noto.ttf") format("truetype"); font-display: swap; unicode-range: U+A000-A48F; }
+:root [data-script-preview] [lang="ii"], :root[data-reader-language="ii"] [data-script-translation="ii"], :root[data-reader-language="ii"] [data-reader-en][lang="ii"] { font-family: "Yi Reader Existing Names", "Noto Sans Yi", "Nuosu SIL", "Microsoft Yi Baiti", sans-serif; }
+:root [data-script-preview] [lang="bo"], :root[data-reader-language="bo"] [data-script-translation="bo"], :root[data-reader-language="bo"] [data-reader-en][lang="bo"] { font-family: "Noto Serif Tibetan", "Jomolhari", "Microsoft Himalaya", serif; }
+
+[data-reader-language="ii"] [data-script-translation="ii"][data-script-prose],
+[data-reader-language="bo"] [data-script-translation="bo"][data-script-prose] { display: block !important; }
+
+/* Display localized prose in the chosen edition; do not remove stored source text.
+   Only hide a source paragraph when that same paragraph has a translation. */
+[data-reader-language="bo"] [data-script-prose-translated~="bo"],
+[data-reader-language="ii"] [data-script-prose-translated~="ii"] { display: none !important; }
+
+/* The home hero has a known two-column, explicitly bilingual introduction.
+   Collapse the source-language column only when all its prose is translated. */
+[data-reader-language="bo"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="bo"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="bo"]))) > .label,
+[data-reader-language="ii"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="ii"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="ii"]))) > .label,
+[data-reader-language="bo"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="bo"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="bo"]))) + div[lang="zh-Hans"],
+[data-reader-language="ii"] .hero .pair > div:first-child:has(> [data-script-prose-translated~="ii"]):not(:has(> p:not(.label):not([data-script-translation]):not([data-script-prose-translated~="ii"]))) + div[lang="zh-Hans"] { display: none !important; }

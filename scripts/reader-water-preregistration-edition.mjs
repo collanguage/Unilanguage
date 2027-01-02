@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Reuse the frozen English clauses verbatim and supply complete Chinese clauses.
 const chineseClauses = [
   "在同一冻结的现代英语词汇总体中，以正字法 W 开头的合格词汇家族，其直接命中目标的比例是否高于预注册的合格非 W 辅音首字母合并对照？",
@@ -38,7 +39,7 @@ export function waterPreregistrationEdition(source) {
   return ["en", "zh-Hans"].map((lang, i) => {
     const t = (en, zh) => i ? zh : en;
     const id = n => "reading-" + lang + "-s" + n;
-    return '<article lang="' + lang + '" data-reader-copy class="section"><header class="hero">' +
+    const body = '<header class="hero">' +
       '<p class="eyebrow">' + t("Unilanguage Hypothesis Lab", "Unilanguage 假说实验室 · 简体中文译文") +
       "</p><h1>" + t("Experiment 002 — Preregistration Design v1.0", "实验 002 · 预注册设计 v1.0") +
       "</h1><p>" + t("W → WATER / WETNESS / WAVE-FLOW semantic concentration", "W → 水／湿润／波动与流动语义集中") +
@@ -53,6 +54,7 @@ export function waterPreregistrationEdition(source) {
           (index === 0 ? '<p class="formula">P(目标｜W 组词族) &gt; P(目标｜对照组)</p>' : "") :
           body.replace(/<p class="zh" lang="zh-Hans">[\s\S]*?<\/p>/g, "");
         return '<section class="section" id="' + id(n) + '"><h2>' + heading + "</h2>" + contents + "</section>";
-      }).join("") + "</article>";
+      }).join("");
+    return '<article lang="' + lang + '" data-reader-copy class="section">' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
   }).join("\n");
 }

@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
+import { renderInternationalYi } from "./reader-yi-international.mjs";
+import { scriptLocaleEnabled, scriptLocaleMetadata } from "./reader-script-locales.mjs";
+
+const yiEntries = Object.values(scriptLocaleMetadata().ii);
+const attestedCount = yiEntries.filter(e => e.status === "attested").length;
+const draftCount = yiEntries.filter(e => e.status === "ai-draft").length;
 
 const register = JSON.parse(readFileSync(new URL("../data/yi-reader-preparation.json", import.meta.url), "utf8"));
 
-export const yiPreparationTitle = ["Yi reader preparation", "彝文阅读准备", "Préparation de la lecture en yi"];
+export const yiPreparationTitle = ["Sichuan Liangshan Yi", "四川规范凉山彝文", "Yi du Liangshan (Sichuan)"];
 export const yiAttestedName = register.attestedName;
 
 const groups = [
@@ -25,6 +31,9 @@ export function renderYiPreparation(copy, escapeHtml) {
     ["Feedback and contribution", "译文建议与投稿", "Suggestions et contributions"],
   ];
   const sources = [
+    ["STEDT: index of Ma, Walters & Walters (2008), Nuosu Yi–Chinese–English Glossary (IPA; inferred written forms are drafts)", "STEDT：马林英等（2008）《彝汉英常用词词汇》索引（原始音标；推导字形属于初稿）", "STEDT : index du glossaire nuosu–chinois–anglais (2008 ; API, graphies déduites provisoires)", "https://stedtdb.johnblowe.com/gnis?lexicon.lgid=1962"],
+    ["Liangshan Yi Lessons: phonetic and romanization guide", "凉山彝语课程：语音与拼音对照", "Cours de yi du Liangshan : phonétique et romanisation", "https://www.minzuyuyan.com/sites/default/files/pdfs/LiangshanYiLessonsUnicode.pdf"],
+    ["Liangshan Yi–Chinese electronic lexicon (community entries)", "凉山规范彝文彝汉电子词典（含网友贡献词条）", "Lexique électronique yi du Liangshan–chinois (contributions)", "https://www.yixueyanjiu.com/dict/"],
     ["Standardized Yunnan Yi guide", "云南规范彝文专栏", "Guide du yi normalisé du Yunnan", "yunnan-yi.html"],
     ["History of the Yi script standardization plan (Chinese)", "中国民族文化资源库：《彝文规范方案》诞生的历史过程", "Histoire de la normalisation de l’écriture yi (en chinois)", "https://www.minwang.com.cn/mzwhzyk/674771/682248/682251/730974/index.html"],
     ["Sichuan Yi indexing proposal (L2/24-096, §10)", "四川彝文索引提案（L2/24-096，第 10 节）", "Proposition d’indexation du yi du Sichuan (L2/24-096, §10)", "https://www.unicode.org/L2/L2024/24096-sichuan-yi-index.pdf"],
@@ -43,15 +52,19 @@ export function renderYiPreparation(copy, escapeHtml) {
       "上方是有出处的彝文名称。本页标题与各栏译文仍待核对。",
       "Nom attesté de l’écriture yi. Le titre et les rubriques restent à traduire.")}</p>
     <p id="yi-preparation-status">${copy(
-      "Translation pending. Yi is not an active reading mode. The five existing modes are available.",
-      "彝文待翻译，阅读模式尚未开放。现有五种阅读模式可继续使用。",
-      "Traduction en attente. Le mode de lecture en yi est indisponible. Les cinq modes actuels restent accessibles."
+      "The Sichuan Yi draft is incomplete. Existing reading modes remain available.",
+      "四川彝文初稿尚未完成。现有阅读模式可继续使用。",
+      "La version provisoire du yi du Sichuan est incomplète. Les modes actuels restent accessibles."
     )}</p>
     <p>${copy(
-      "The first target is Standard Liangshan Yi (Nuosu), language tag ii. The initial register covers navigation, the homepage and the art recommendation form. A native speaker must review any proposed translation before publication.",
-      "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。译文公开前须经母语者审校。",
-      "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Une personne de langue maternelle doit réviser toute traduction avant sa publication."
+      "The first target is Standard Liangshan Yi (Nuosu), language tag ii. The initial register covers navigation, the homepage and the art recommendation form. Draft translations may be read with a warning that they are unreviewed and may contain errors.",
+      "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。初稿可以在明确标注未经审校、可能存在错误的情况下供读者参考。",
+      "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Les traductions provisoires peuvent être lues avec un avertissement signalant leur absence de révision et les erreurs possibles."
     )}</p>
+    <section aria-labelledby="yi-edition-purpose">
+      <h2 id="yi-edition-purpose">${copy("Purpose of the Yi reading edition","彝文阅读版的目的","Objectif de l’édition de lecture en yi")}</h2>
+      <p>${copy("The Yi reading edition makes the author's English–Chinese semantic research accessible to Yi readers. Translation does not imply that Yi participates in every proposed mapping. Separately, regional Yi vocabulary and writing traditions are research resources for exploring future shared symbolic communication, including possible space applications. No space-language standard or historical relationship is asserted by the translation.","彝文阅读版旨在让彝文读者阅读作者关于英汉可能共通语义的研究。翻译不意味着彝文参与每一项原有映射。地区彝语词汇、文字与传统另作独立研究资料，供探索未来共通符号交流（包括可能的航天应用）参考。译文不构成历史同源或航天语言标准的证明。","L’édition en yi rend accessibles les recherches sémantiques anglais-chinois de l’auteur. La traduction n’implique pas que le yi participe à chaque rapprochement proposé. Les lexiques et écritures régionaux sont des ressources distinctes pour explorer une communication symbolique commune future, y compris d’éventuelles applications spatiales. La traduction ne prouve ni parenté historique ni norme spatiale.")}</p>
+    </section>
     <section id="yi-locale-names" aria-labelledby="yi-locale-names-title">
       <h2 id="yi-locale-names-title">${copy("Source-checked language names", "已核对来源的语言名称", "Noms de langues vérifiés dans la source")}</h2>
       <p>${copy("These three Yi names are recorded in Unicode CLDR locale data. They identify languages; they do not enable a complete Yi interface or provide translations for other headings.", "以下三个彝文名称已与 Unicode CLDR 本地化数据核对。它们表示语言名称，不代表完整彝文界面已经开放，也不用于推导其他栏目译文。", "Ces trois noms yi sont attestés dans les données Unicode CLDR. Ils désignent des langues et n’activent pas une interface complète en yi ni la traduction des autres rubriques.")}</p>
@@ -85,9 +98,12 @@ export function renderYiPreparation(copy, escapeHtml) {
     </section>
     <section aria-labelledby="yi-vocabulary-title">
       <h2 id="yi-vocabulary-title">${copy("Yi vocabulary in preparation","彝文词汇准备","Vocabulaire yi en préparation")}</h2>
-      <p>${copy("There are no verified Yi word forms in this index yet. The samples above illustrate Unicode encoding. Word forms and meanings will require sources and review by a speaker familiar with the relevant variety.",
-        "本站索引暂时没有已核实的彝文词形。上方示例用于说明 Unicode 编码。词形及释义须有出处，并请熟悉相关方言的使用者审校。",
-        "Cet index ne contient encore aucune forme yi vérifiée. Les exemples ci-dessus illustrent le codage Unicode. Les formes et les sens nécessitent des sources et la révision d’une personne connaissant la variété concernée.")}</p>
+      <p>${copy(`The working catalogue contains ${attestedCount} source-linked lexical or interface records and ${draftCount} AI-draft records. These counts are records, not unique words. Native-speaker review remains pending; historical archive glosses are available only in the draft reader edition.`,
+        `工作目录已有 ${attestedCount} 项有出处的词汇或界面记录及 ${draftCount} 项 AI 初稿记录（记录数，不等于独立词数）。母语者审校仍待完成；历史词汇释义仅在阅读初稿版提供。`,
+        `Le catalogue de travail contient ${attestedCount} entrées lexicales ou d’interface avec source et ${draftCount} brouillons IA. Il s’agit d’entrées, non de mots uniques. La révision par une personne de langue maternelle reste nécessaire ; les gloses historiques sont réservées à la version provisoire.`)}</p>
+      ${scriptLocaleEnabled("ii") ? `<p><a href="legacy-language-book.html?ui=ii">${copy("Browse the historical vocabulary (draft edition)", "浏览历史词汇（初稿版）", "Consulter le vocabulaire historique (version provisoire)")}</a></p>
+      <p><a href="data/reader-script-coverage-preview.json">${copy("Page-by-page translation coverage", "逐页翻译覆盖报告", "Couverture de traduction par page")}</a> · <a href="data/reader-script-queue-preview.json">${copy("Pending translation queue", "待译原文清单", "File des textes à traduire")}</a></p>
+      <p>${copy("The inventory counts only marked source strings. Nested content, dynamic interfaces, historical notes and native review still need separate work.", "覆盖报告仅统计已标记的原文片段。嵌套内容、动态界面、历史原稿及母语者审校仍需另行处理。", "Le rapport ne compte que les segments sources balisés. Les contenus imbriqués, les interfaces dynamiques, les notes historiques et la révision native restent à traiter.")}</p>` : ""}
     </section>
     <section aria-labelledby="yi-queue-title">
       <h2 id="yi-queue-title">${copy("Translation register", "待译目录", "Registre de traduction")}</h2>
@@ -107,6 +123,7 @@ export function renderYiPreparation(copy, escapeHtml) {
       </details>`).join("")}
       <p><a href="data/yi-reader-preparation.json">${copy("View the register as JSON", "查看 JSON 待译目录", "Consulter le registre JSON")}</a></p>
     </section>
+    ${renderInternationalYi(copy,escapeHtml)}
     <section aria-labelledby="yi-feedback-title">
       <h2 id="yi-feedback-title">${copy("Suggest wording or a correction", "提交译文或纠错建议", "Proposer une traduction ou une correction")}</h2>
       <p>${copy(
@@ -118,5 +135,6 @@ export function renderYiPreparation(copy, escapeHtml) {
     </section>
   </section>`;
 }
+
 
 

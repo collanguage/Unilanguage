@@ -1,5 +1,8 @@
-const article = render => ["en", "zh-Hans"].map((lang, i) =>
-  '<article lang="' + lang + '" data-reader-copy>' + render((en, zh) => i ? zh : en) + "</article>").join("\n");
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
+const article = (render, mark = false) => ["en", "zh-Hans"].map((lang, i) => {
+ const body = render((en, zh) => i ? zh : en);
+ return '<article lang="' + lang + '" data-reader-copy>' + (mark && !i ? markProtocolScriptLeaves(body) : body) + "</article>";
+}).join("\n");
 const p = text => "<p>" + text + "</p>";
 const link = (href, text) => '<a href="' + href + '">' + text + "</a>";
 const section = (title, body) => '<section class="section"><h2>' + title + "</h2>" + body + "</section>";
@@ -30,7 +33,7 @@ export const graphEdition = article(t =>
     card(t("Language · Core node", "语言 · 核心节点"), p(t("Language connects sound, symbol, meaning, culture and human cognition.", "语言联结声音、符号、意义、文化和人类认知。")) + link("words/language.html", t("Open →", "打开 →"))),
     card(t("Knowledge · Structured meaning", "知识 · 结构化意义"), p(t("Knowledge is organized meaning, connected through concepts and semantic fields.", "知识是有组织的意义，经由概念与语义场相互联结。"))),
     card(t("Protocol · Rule system", "协议 · 规则系统"), p(t("The protocol defines how meaning is encoded, connected and reconstructed.", "协议规定意义如何编码、连接与重构。")) + link("protocol.html", t("Open →", "打开 →"))),
-  ]) + "</section>");
+  ]) + "</section>", true);
 
 const dataSections = [
   ["Schema v1.0 · Four independent status axes", "词条架构 v1.0 · 四条独立状态维度", [
@@ -85,4 +88,4 @@ export const dataEdition = article(t => hero(t("Data Foundation", "数据基础"
     cards(rows.map(([label,translated,body,bodyZh]) => card(t(label,translated),p(t(body,bodyZh))))) +
     (rule ? boundary(t(...rule)) : "") + (links ? p(links.map(([href,en,zh]) => link(href,t(en,zh))).join(" · ")) : ""))).join("") +
   p(t("Unilanguage Language Book · Evidence → signed decision · Reviewed and Published are separate · Explicit release approval",
-    "Unilanguage 语言书 · 证据 → 签署决定 · 已审核与已发表分别记录 · 发布需明确批准")));
+    "Unilanguage 语言书 · 证据 → 签署决定 · 已审核与已发表分别记录 · 发布需明确批准")), true);

@@ -1,3 +1,5 @@
+import {writeScriptRouteInventory} from './reader-script-coverage.mjs';
+import {scriptPreviewEnabled} from './reader-script-locales.mjs';
 import {catalogScript,catalogCounts} from './research-catalog.mjs';
 import {integrateUnifiedLanguageBook} from './reader-language-book-unified.mjs';
 import {libraryPages} from './reader-legacy-library.mjs';
@@ -97,5 +99,6 @@ if (publishedFiles.includes('app/sw.js')) {
 }
 if (inspirationEnabled) fs.copyFileSync('server/inspiration-netlify-entry.mjs', inspirationFunction,
  fs.constants.COPYFILE_EXCL);
+if (scriptPreviewEnabled()) writeScriptRouteInventory(out);
 console.log(`Publication build passed: ${files.length} tracked files; schema + evidence/editorial gates.`);
 

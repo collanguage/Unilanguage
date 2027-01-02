@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Keep the paired prose and the numeric results from the archived overview.
 const labels = {
   "Unilanguage Experimental Research · UNI-EXP-001A-R2": "Unilanguage 实验研究 · UNI-EXP-001A-R2",
@@ -87,7 +88,7 @@ function renderEdition(original, locale) {
     if (!divider) return match;
     return ">" + (chinese ? value.slice(divider.index + 3) : value.slice(0, divider.index)) + "<";
   });
-  return '<div lang="' + locale + '" data-reader-copy>' + html + '</div>';
+  return '<div lang="' + locale + '" data-reader-copy>' + (chinese ? html : markProtocolScriptLeaves(html)) + '</div>';
 }
 
 export function humanExperimentEdition(source) {

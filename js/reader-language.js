@@ -4,6 +4,9 @@
   const buttons = document.querySelectorAll("button[data-reader-language]");
   const chineseButton = document.querySelector("[data-reader-chinese]");
   const chineseVariants = document.querySelector(".reader-chinese-variants");
+  const yiPicker = document.querySelector("[data-script-yi-picker]");
+  const yiButton = document.querySelector("[data-reader-yi]");
+  const yiVariants = document.querySelector(".reader-yi-variants");
   const picker = document.querySelector(".reader-language");
   const appearance = document.querySelector("[data-reader-theme-picker]");
   const root = document.documentElement;
@@ -13,7 +16,21 @@
   const frenchPhrases = {};
   const citationDestinations = {};
   const citationNotices = {};
+  const scriptLocalePhrases = {};
+  const scriptLocalePreview = false;
+  const scriptLocaleEnabledModes = [];
+  const enabledScriptModes = new Set(scriptLocaleEnabledModes);
+  const scriptModes = new Set(["ii", "yi-yunnan", "bo"]);
+  const enabledYiModes = ["ii", "yi-yunnan"].filter(mode => enabledScriptModes.has(mode));
+  let lastYiMode = enabledYiModes[0];
   const validLanguages = new Set(["bilingual", "en", "zh-Hans", "zh-Hant", "fr"]);
+  for (const mode of enabledScriptModes) validLanguages.add(mode);
+  function scriptTranslation(en, mode = language) {
+    if (!enabledScriptModes.has(mode)) return;
+    const dictionary = scriptLocalePhrases[mode];
+    const key = en?.trim().replace(/\s+/g, " ");
+    return dictionary && Object.hasOwn(dictionary, key) ? dictionary[key] : undefined;
+  }
   const preferenceKey = "unilanguage-reader-language";
   const validThemes = new Set(["navy", "light", "warm", "abstract", "black"]);
   const themeKey = "unilanguage-reader-theme";
@@ -84,6 +101,8 @@
   }
 
   function text(en, zh, fr) {
+    if (language === "yi-yunnan") return zh ?? en;
+    if (scriptModes.has(language)) return scriptTranslation(en) ?? en ?? zh;
     if (language === "fr") return fr ?? french(en) ?? en;
     if (language === traditionalMode) return convertTraditional(zh ?? en);
     if (language === "zh-Hans") return zh;
@@ -168,6 +187,24 @@
     }
   }
 
+  // Exact-source partial glosses retain the English text as a separately tagged
+  // language span. Do not label the English fallback as Liangshan Yi.
+  function appendPartialDraft(element, translation, source) {
+    const normalized = source?.trim().replace(/\s+/g, " ");
+    const suffix = " · " + normalized;
+    if(language !== "ii" || !normalized || !translation?.endsWith(suffix) ||
+       element.matches("title, option, input, textarea")) return false;
+    const gloss = document.createElement("span");
+    gloss.lang = "ii";
+    gloss.textContent = translation.slice(0, -suffix.length);
+    const original = document.createElement("span");
+    original.lang = "en";
+    original.textContent = normalized;
+    element.replaceChildren(gloss, document.createTextNode(" · "), original);
+    element.dataset.scriptPartial = "true";
+    return true;
+  }
+
   function updateTranslatedText(element) {
     const { readerEn: en, readerZh: zh } = element.dataset;
     const titleSuffix = element.matches("title") ? en.match(/^(.*?)( [|·] Unilanguage)$/) : null;
@@ -176,6 +213,11 @@
         titleSuffix[1].slice(0, -"Language Book".length) + french("Language Book")));
     const fr = element.dataset.readerFr || (translatedTitle ? translatedTitle + titleSuffix[2] : french(en));
     const label = text(en, zh, fr);
+    delete element.dataset.scriptPartial;
+    if (appendPartialDraft(element, scriptTranslation(en), en)) {
+      element.removeAttribute("lang");
+      return;
+    }
     if (element.matches("input")) {
       element.placeholder = label;
     } else if (language === "bilingual" && en !== zh && !element.matches("title, option, textarea")) {
@@ -194,9 +236,63 @@
     } else if (element.childElementCount || element.textContent !== label) {
       element.textContent = label;
     }
-    const englishFallback = (language === "fr" && !fr) ||
+    const englishFallback = (scriptModes.has(language) && !scriptTranslation(en)) || (language === "fr" && !fr) ||
       (language === traditionalMode && en === zh && !/\p{Script=Han}/u.test(en));
-    element.lang = englishFallback ? "en" : root.lang;
+    element.lang = language === "yi-yunnan" ? (zh ? "zh-Hans" : "en") : englishFallback ? "en" : scriptModes.has(language) ? language : root.lang;
+  }
+
+  // Pilot translations are opt-in, exact-source keyed, and never overwrite archived text.
+  function localizeScript(scope) {
+    if (!scriptModes.has(language)) return;
+    const selector = '[data-reader-text]:not([data-reader-en]), [data-reader-copy][lang="en"], [data-script-source][lang="en"]';
+    const nodes = scope.matches?.(selector) ? [scope, ...scope.querySelectorAll(selector)] : scope.querySelectorAll(selector);
+    for (const element of nodes) {
+      if (element.closest(originalContent)) continue;
+      const inline = element.hasAttribute("data-reader-text");
+      const english = inline ? element.querySelector(':scope > [lang="en"]') : element;
+      const translation = english && scriptTranslation(english.textContent);
+      if (!translation || (!inline && english.childElementCount)) continue;
+      const translated = inline ? element.querySelector(':scope > [data-script-translation="' + language + '"]') :
+        element.nextElementSibling?.matches('[data-script-translation="' + language + '"]') ? element.nextElementSibling : null;
+      if (translated) continue;
+      if (!inline && element.dataset.scriptProseTranslated?.split(" ").includes(language)) continue;
+      const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
+      alternative.lang = language;
+      if (appendPartialDraft(alternative, translation, english.textContent)) {
+        alternative.removeAttribute("lang");
+      } else {
+        alternative.textContent = translation;
+      }
+      alternative.dataset.scriptTranslation = language;
+      if (inline) element.append(alternative);
+      else {
+        alternative.dataset.scriptProse = "";
+        element.dataset.scriptProseTranslated = [element.dataset.scriptProseTranslated, language].filter(Boolean).join(" ");
+        element.after(alternative);
+      }
+    }
+  }
+
+  function showScriptNotice() {
+    let notice = document.querySelector("[data-script-preview-notice]");
+    if (!scriptModes.has(language)) { notice?.remove(); return; }
+    if (!notice) {
+      notice = document.createElement("aside");
+      notice.dataset.scriptPreviewNotice = "";
+      notice.setAttribute("role", "status");
+      (document.querySelector("main") || document.body).prepend(notice);
+    }
+    const english = document.createElement("span");
+    english.lang = "en";
+    english.textContent = ({"ii":"Sichuan Liangshan Yi","yi-yunnan":"Yunnan standardized Yi (source-language fallback; digital glyph resources pending)","bo":"Tibetan"}[language]) +
+      " — All pages in this draft edition are unreviewed and may contain errors. Untranslated text remains in its source language." + (language === "ii" ? " Partial glosses accompany complete source text; they are not full translations." : "");
+    const chinese = document.createElement("span");
+    chinese.lang = "zh-Hans";
+    chinese.textContent = " · " + (language === "yi-yunnan" ? "云南规范彝文：字形与编码资料待取得，当前保留中文或原文，不以四川彝文代替。 " : "") + "本版本所有页面未经审校，可能存在翻译错误。未译内容保留原文。" + (language === "ii" ? " 辅助释义与完整原文并列，不等于全文翻译。" : "");
+    const resource = document.createElement("a");
+    resource.href = readerUrl(({ii:"/yi-preparation.html","yi-yunnan":"/yunnan-yi.html",bo:"/tibetan-preparation.html"})[language]);
+    resource.textContent = "文字资料 · Script resources";
+    notice.replaceChildren(english, chinese, document.createTextNode(" · "), resource);
   }
 
   // Only explicitly localized reader copy participates. Unmatched source text is untouched.
@@ -213,7 +309,11 @@
       if (!translation) continue;
       const alternative = document.createElement(inline ? "span" : element.tagName.toLowerCase());
       alternative.lang = "fr";
-      alternative.textContent = translation;
+      if (appendPartialDraft(alternative, translation, english.textContent)) {
+        alternative.removeAttribute("lang");
+      } else {
+        alternative.textContent = translation;
+      }
       alternative.setAttribute("data-reader-fr-copy", "");
       element.setAttribute("data-reader-has-fr", "");
       if (inline) {
@@ -273,11 +373,16 @@
   }
 
   function apply() {
-    root.dataset.readerLanguage = language;
+    root.dataset.readerEdition = language;
+    root.dataset.readerLanguage = language === "yi-yunnan" ? "zh-Hans" : language;
     // English comes first in bilingual labels. Individual translations carry their own tags.
-    root.lang = language === "bilingual" ? "en" : language;
+    root.lang = language === "yi-yunnan" ? "zh-Hans" : language === "bilingual" || scriptModes.has(language) ? "en" : language;
     if (language !== traditionalMode) restoreSimplified();
     if (language === "fr") localizeFrench(document);
+    if (scriptModes.has(language)) localizeScript(document);
+    showScriptNotice();
+    document.querySelectorAll("[data-reader-historical-ii]").forEach(element => { element.hidden = language !== "ii" || !enabledScriptModes.has("ii"); });
+    document.querySelectorAll("[data-reader-historical-bo]").forEach(element => { element.hidden = language !== "bo" || !enabledScriptModes.has("bo"); });
     translatedText.forEach(updateTranslatedText);
     if (language === traditionalMode) localizeTraditional(document);
     for (const element of ariaLabels) {
@@ -289,6 +394,10 @@
     const isChinese = language === "zh-Hans" || language === traditionalMode;
     if (chineseButton) chineseButton.setAttribute("aria-pressed", String(isChinese));
     if (chineseVariants) chineseVariants.hidden = !isChinese;
+    const isYi = enabledYiModes.includes(language);
+    if (isYi) lastYiMode = language;
+    if (yiButton) yiButton.setAttribute("aria-pressed", String(isYi));
+    if (yiVariants) yiVariants.hidden = !isYi || enabledYiModes.length < 2;
     updateLinks(document);
     document.dispatchEvent(new Event("reader-language-change"));
   }
@@ -402,6 +511,9 @@
     button.addEventListener("click", () => select(button.dataset.readerLanguage));
   }
   chineseButton?.addEventListener("click", () => select("zh-Hans"));
+  yiButton?.addEventListener("click", () => {
+    if (lastYiMode) select(lastYiMode);
+  });
   window.addEventListener("hashchange", revealFragment);
   function restore() {
     revealFragment();
@@ -428,6 +540,7 @@
         if (node.nodeType === Node.ELEMENT_NODE) {
           updateLinks(node);
           if (language === "fr") localizeFrench(node);
+          if (scriptModes.has(language)) localizeScript(node);
         }
         if (language === traditionalMode) localizeTraditional(node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement);
       }
@@ -436,6 +549,12 @@
   apply();
   if (initialLanguage === traditionalMode) select(initialLanguage, false);
   revealFragment();
+  document.querySelectorAll("[data-script-preview][data-reader-language]").forEach(element => { element.hidden = !enabledScriptModes.has(element.dataset.readerLanguage); });
+  if (yiPicker) yiPicker.hidden = enabledYiModes.length === 0;
+  document.querySelectorAll("[data-script-fallback]").forEach(element => {
+    element.hidden = element.dataset.scriptFallback === "yi" ? enabledYiModes.length > 0 : enabledScriptModes.has("bo");
+  });
   if (picker) picker.hidden = false;
   enableReadingNavigation();
 })();
+

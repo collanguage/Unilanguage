@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "scope": "Yunnan regional research references only; no provincial character mapping or translation",
+  "provincialRepertoire": {
+    "edition": 2024,
+    "total": 2536,
+    "semantic": 2188,
+    "phonetic": 348,
+    "radicals": 99,
+    "source": "https://mzzj.yn.gov.cn/html/2024/weishudongtai_0119/52328.html",
+    "fontNotice": "https://mz.yn.gov.cn/html/2023/weishudongtai_0110/46340.html",
+    "fontVersion": "1.1",
+    "fontFile": "not-obtained",
+    "webRedistribution": "unverified",
+    "editionCrosswalk": "not-obtained"
+  },
+  "historicalSources": [
+    {"id":"BNF-FRBNF31569352","title":"Dictionnaire français-lolo, dialecte gni","region":"Sani / 撒尼","date":"1909","locator":"FRBNF31569352; Paul Vial","source":"https://catalogue.bnf.fr/ark:/12148/cb31569352v.public","kind":"dictionary","access":"catalogue-only","evidence":"bibliographic"},
+    {"id":"IRFA-510","title":"Dictionnaire français-lolo du P. Vial","region":"Sani / 撒尼","date":"1909","locator":"6A08/09-3, 510","source":"https://irfa.paris/archives/serie-a-archives-anciennes/","kind":"dictionary","access":"catalogue-only","evidence":"bibliographic"},
+    {"id":"BL-EAP081-2","title":"The Chuxiong Archives Collection of Yi Manuscripts","region":"Luquan, Wuding, Shuangbai / 禄劝、武定、双柏","date":"Historical manuscripts / 历史手稿","locator":"EAP081/2; 032-001616858","source":"https://searcharchives.bl.uk/catalog/032-001616858","kind":"manuscript","access":"research-only","evidence":"bibliographic"},
+    {"id":"BL-EAP081-6","title":"Yang Guangdao collection","region":"Luquan / 禄劝","date":"19th–20th century / 十九至二十世纪","locator":"EAP081/6; 032-001617065","source":"https://searcharchives.bl.uk/catalog/032-001617065","kind":"manuscript","access":"research-only","evidence":"bibliographic"},
+    {"id":"BL-EAP081-14","title":"Pu Heshun collection","region":"Guangming, Shuangbai / 双柏光明","date":"Historical manuscripts / 历史手稿","locator":"EAP081/14; 032-001617245","source":"https://searcharchives.bl.uk/catalog/032-001617245","kind":"manuscript","access":"research-only","evidence":"bibliographic"},
+    {"id":"BL-EAP081-22","title":"Pu Kaiwen Collection of Yi Manuscripts","region":"Xinhua, Xinping; Shuangbai dialect / 新平新华、双柏方言","date":"Historical manuscripts / 历史手稿","locator":"EAP081/22; 032-001617285","source":"https://searcharchives.bl.uk/catalog/032-001617285","kind":"manuscript","access":"research-only","evidence":"bibliographic"},
+    {"id":"IWASA-2023-8374673","title":"Geolinguistic Analysis of the Yi Script written in Hua-Yi Yiyu","region":"Yunnan–Sichuan–Guizhou border / 滇川黔交界","date":"2023","locator":"Kazue Iwasa; Zenodo 8374673","source":"https://zenodo.org/records/8374673","kind":"comparative-study","access":"reference-link","evidence":"bibliographic"}
+  ],
+  "regionalLexicalReferences":[
+    {"id":"SANI-STEDT-2786-A","variety":"Sani [Nyi]","reading":"ʐɒ⁵⁵","meaningZh":"右","meaningEn":"right (direction)","meaningFr":"droite (direction)","source":"https://larc-iu.github.io/stedt/etymon/2786/","sourceDetail":"STEDT etymon 2786; Wu 84; adjective","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"},
+    {"id":"SANI-STEDT-2786-B","variety":"Sani [Nyi]","reading":"ʐɒ⁵⁵le²¹","meaningZh":"右手","meaningEn":"right hand","meaningFr":"main droite","source":"https://larc-iu.github.io/stedt/etymon/2786/","sourceDetail":"STEDT etymon 2786; Wu 84","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"},
+    {"id":"SANI-STEDT-711-A","variety":"Sani [Nyi]","reading":"tu³³","meaningZh":"翅膀","meaningEn":"wing","meaningFr":"aile","source":"https://larc-iu.github.io/stedt/etymon/711/","sourceDetail":"STEDT etymon 711; Chen 86 CS: 43","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"},
+    {"id":"SANI-STEDT-711-B","variety":"Sani [Nyi]","reading":"tu³³le²²","meaningZh":"鸟翼","meaningEn":"bird wing","meaningFr":"aile d’oiseau","source":"https://larc-iu.github.io/stedt/etymon/711/","sourceDetail":"STEDT etymon 711; Chen 86 Yi: 6.1.9","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"},
+    {"id":"SANI-STEDT-615-A","variety":"Sani [Nyi]","reading":"tɕæ⁵⁵","meaningZh":"汗","meaningEn":"sweat","meaningFr":"sueur","source":"https://larc-iu.github.io/stedt/etymon/615/","sourceDetail":"STEDT etymon 615; Chen 86 Yi: 8.2.1","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"},
+    {"id":"SANI-STEDT-2473-A","variety":"Yi (Sani)","reading":"m̩¹¹tɕhæ³³","meaningZh":"在空中","meaningEn":"in the sky","meaningFr":"dans le ciel","source":"https://larc-iu.github.io/stedt/etymon/2473/","sourceDetail":"STEDT etymon 2473; Huang and Dai 92 TBL: 0726.39; preposition","evidence":"secondary-lexical-reference","glyphStatus":"unmapped"}
+  ]
+}

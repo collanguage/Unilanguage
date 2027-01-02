@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // The five frozen gates and their release conditions, in parallel reading editions.
 const gates = [
   ["Preregistration freeze", "预注册冻结", "Freeze the claim before outcomes exist.", "在结果产生前冻结主张。",
@@ -98,5 +99,7 @@ ${reviewRows.map(([en, zh, human, humanZh, ai, aiZh]) =>
 "变更历史至少记录版本、发布日期、作者或批准者、变更条款和模板、兼容性评估、迁移指引及加密哈希。旧页面、包和实验记录应可按原地址访问并保持原样。")}</p>
 <p><a href="blind-evaluation-pipeline-change-history.md">${t("Read change history →", "阅读变更历史 →")}</a></p>
 <p><a href="blind-evaluation-pipeline-v1.0-release.json">${t("Release manifest →", "发布清单 →")}</a></p></section>`;
-export const blindPipelineEdition = ["en", "zh-Hans"].map((lang, i) =>
-  '<article lang="' + lang + '" data-reader-copy>' + render((en, zh) => i ? zh : en) + "</article>").join("\n");
+export const blindPipelineEdition = ["en", "zh-Hans"].map((lang, i) => {
+  const body = render((en, zh) => i ? zh : en);
+  return '<article lang="' + lang + '" data-reader-copy>' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
+}).join("\n");
