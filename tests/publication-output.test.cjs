@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/742 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/763 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1156,7 +1156,7 @@ test('Script editions: batch 46 data and word readers preserve evidence; corpus 
  for(const e of b.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en))}
  assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
  const html=renderYiPreparation((_en,zh)=>zh,String);
- assert.equal((html.match(/data-yi-translation-source=/g)||[]).length,6);
+ assert.equal((html.match(/data-yi-translation-source=/g)||[]).length,9);
  assert.match(html,/测试集不用于译文训练/);
  const {spawnSync}=require('node:child_process');
  const code=`
@@ -1171,4 +1171,24 @@ test('Script editions: batch 46 data and word readers preserve evidence; corpus 
  assert.match(all,/light ↔ 籁 remains Candidate/);
  `;
  for(const context of ['deploy-preview','production']){const r=spawnSync(process.execPath,['--input-type=module','-e',code],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout)}
+});
+
+
+test('Script editions: batch 47 reader controls and supplementary learning resources remain provisional',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const {yiTranslationResearch}=await import('../scripts/reader-yi-translation-research.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch47.json'),'utf8'));
+ assert.equal(batch.entries.length,21);
+ assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,6);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of batch.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].status,'ai-draft');if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));}
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ assert.equal(yiTranslationResearch.entries.length,9);
+ assert.ok(yiTranslationResearch.entries.every(e=>e.usage==='research-reference-only'));
+ const html=renderYiPreparation((en,zh,fr)=>en,String);
+ assert.match(html,/600 Phrases in the Liangshan Yi Dialect/);
+ const files=['reader-yi-preparation.mjs','reader-yi-translation-research.mjs','reader-yi-international.mjs','reader-yunnan-yi.mjs','reader-protocol-editions.mjs'];
+ const source=files.map(f=>fs.readFileSync(path.join(__dirname,'../scripts',f),'utf8')).join('\n');
+ for(const e of batch.entries) assert.ok(source.includes('"'+e.en+'"'),e.en);
 });

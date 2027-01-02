@@ -1,5 +1,8 @@
 import {readFileSync} from "node:fs";
 export const yiTranslationResearch=JSON.parse(readFileSync(new URL("../data/yi-translation-research-batch46.json",import.meta.url),"utf8"));
+const supplemental=JSON.parse(readFileSync(new URL("../data/yi-translation-research-batch47.json",import.meta.url),"utf8"));
+if(supplemental.version!==1||!Array.isArray(supplemental.entries))throw Error("Invalid Yi research supplement");
+yiTranslationResearch.entries.push(...supplemental.entries);
 const ids=new Set();
 for(const r of yiTranslationResearch.entries){
  if(!r.id||ids.has(r.id)||!r.title||!/^https:\/\//.test(r.source)||!/^https:\/\//.test(r.resource)||r.usage!=="research-reference-only"||!r.rights||r.note?.length!==3)throw Error("Invalid Yi research reference");

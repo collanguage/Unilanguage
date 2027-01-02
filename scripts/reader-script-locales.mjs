@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
 // Append-only interface batch; lexical and historical source catalogue remains unchanged.
-for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json", "reader-yi-interface-batch32.json", "reader-yi-interface-batch33.json", "reader-yi-interface-batch34.json", "reader-yi-interface-batch35.json", "reader-yi-interface-batch36.json", "reader-yi-interface-batch37.json", "reader-yi-interface-batch38.json", "reader-yi-interface-batch39.json", "reader-yi-interface-batch40.json", "reader-yi-interface-batch41.json", "reader-yi-interface-batch42.json", "reader-yi-interface-batch45.json", "reader-yi-interface-batch46.json"]) {
+for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json", "reader-yi-interface-batch32.json", "reader-yi-interface-batch33.json", "reader-yi-interface-batch34.json", "reader-yi-interface-batch35.json", "reader-yi-interface-batch36.json", "reader-yi-interface-batch37.json", "reader-yi-interface-batch38.json", "reader-yi-interface-batch39.json", "reader-yi-interface-batch40.json", "reader-yi-interface-batch41.json", "reader-yi-interface-batch42.json", "reader-yi-interface-batch45.json", "reader-yi-interface-batch46.json", "reader-yi-interface-batch47.json"]) {
   const batch = JSON.parse(readFileSync(new URL("../data/" + filename, import.meta.url), "utf8"));
   if (batch.version !== 1 || batch.language !== "ii" || !Array.isArray(batch.entries))
     throw Error("Invalid Liangshan interface batch: " + filename);
@@ -9,7 +9,7 @@ for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface
     if (typeof entry.text !== "string" || /[\u0F00-\u0FFF\uE000-\uF8FF<>]/u.test(entry.text) || !entry.sourceDetail || (entry.coverageKind && (entry.status !== "ai-draft" || entry.coverageKind !== "partial")) || (entry.contentKind && entry.contentKind !== "body-draft"))
       throw Error("Invalid Liangshan interface glyphs or missing provenance");
   }
-  if (["reader-yi-interface-batch33.json", "reader-yi-interface-batch34.json", "reader-yi-interface-batch35.json", "reader-yi-interface-batch36.json", "reader-yi-interface-batch37.json", "reader-yi-interface-batch38.json", "reader-yi-interface-batch39.json", "reader-yi-interface-batch40.json", "reader-yi-interface-batch41.json", "reader-yi-interface-batch42.json", "reader-yi-interface-batch45.json", "reader-yi-interface-batch46.json"].includes(filename) && batch.entries.some(entry =>
+  if (["reader-yi-interface-batch33.json", "reader-yi-interface-batch34.json", "reader-yi-interface-batch35.json", "reader-yi-interface-batch36.json", "reader-yi-interface-batch37.json", "reader-yi-interface-batch38.json", "reader-yi-interface-batch39.json", "reader-yi-interface-batch40.json", "reader-yi-interface-batch41.json", "reader-yi-interface-batch42.json", "reader-yi-interface-batch45.json", "reader-yi-interface-batch46.json", "reader-yi-interface-batch47.json"].includes(filename) && batch.entries.some(entry =>
     entry.status !== "ai-draft" || entry.nativeReview !== "pending" || entry.contentKind !== "body-draft" ||
     (entry.coverageKind === "partial" && !entry.text.endsWith(" · " + entry.en))))
     throw Error("Reader prose batch must preserve full source in partial drafts");
