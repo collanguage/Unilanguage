@@ -285,10 +285,10 @@
     const english = document.createElement("span");
     english.lang = "en";
     english.textContent = ({"ii":"Sichuan Liangshan Yi","yi-yunnan":"Yunnan standardized Yi (source-language fallback; digital glyph resources pending)","bo":"Tibetan"}[language]) +
-      " — All pages in this draft edition are unreviewed and may contain errors. Untranslated text remains in its source language.";
+      " — All pages in this draft edition are unreviewed and may contain errors. Untranslated text remains in its source language." + (language === "ii" ? " Partial glosses accompany complete source text; they are not full translations." : "");
     const chinese = document.createElement("span");
     chinese.lang = "zh-Hans";
-    chinese.textContent = " · " + (language === "yi-yunnan" ? "云南规范彝文：字形与编码资料待取得，当前保留中文或原文，不以四川彝文代替。 " : "") + "本版本所有页面未经审校，可能存在翻译错误。未译内容保留原文。";
+    chinese.textContent = " · " + (language === "yi-yunnan" ? "云南规范彝文：字形与编码资料待取得，当前保留中文或原文，不以四川彝文代替。 " : "") + "本版本所有页面未经审校，可能存在翻译错误。未译内容保留原文。" + (language === "ii" ? " 辅助释义与完整原文并列，不等于全文翻译。" : "");
     const resource = document.createElement("a");
     resource.href = readerUrl(({ii:"/yi-preparation.html","yi-yunnan":"/yunnan-yi.html",bo:"/tibetan-preparation.html"})[language]);
     resource.textContent = "文字资料 · Script resources";

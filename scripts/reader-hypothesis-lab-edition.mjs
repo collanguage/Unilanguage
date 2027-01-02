@@ -1,3 +1,5 @@
+import {scriptLocaleEnabled} from "./reader-script-locales.mjs";
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 const localizedText = new Map([
   ["Hypothesis Lab", "假说实验室"],
   ["Engineering uncertainty into testable structures", "把不确定性转化为可检验的结构"],
@@ -124,7 +126,24 @@ function render(archive, locale) {
     (_, heading, description) => heading + splitPair(description, zh));
   for (const [en, chinese] of localizedText) if (zh) html = html.replaceAll('aria-label="' + en + '"', 'aria-label="' + chinese + '"');
   html = html.replace(/\bid="([^"]+)"/g, (_, id) => 'id="reading-' + locale + "-" + id + '"');
-  return '<article class="reader-hypothesis-lab" lang="' + locale + '" data-reader-copy>' + groupSoundRecords(html, locale) + "</article>";
+  let generated = groupSoundRecords(html, locale);
+  if (!zh && scriptLocaleEnabled("ii")) {
+    // Only these current responsibility/workflow descriptions are nested beside labels.
+    // Avoid wrapping authored notes, citations, and any unrecognized text.
+    const labels = [
+      "Defines rules and evidence structures.",
+      "Preserves word entries and documented cases.",
+      "Registers unsettled but testable hypotheses.",
+      "Tests mappings in real translation contexts.",
+    ];
+    for (const label of labels) {
+      const marked = '<span data-reader-text><span lang="en">' + label + '</span></span>';
+      for (const closing of ["</a>", "</div>"])
+        generated = generated.replace("</strong>" + label + closing, "</strong>" + marked + closing);
+    }
+    generated = generated.replace("<span>Evidence tracks and boundaries</span>", '<span data-reader-text><span lang="en">Evidence tracks and boundaries</span></span>');
+  }
+  return '<article class="reader-hypothesis-lab" lang="' + locale + '" data-reader-copy>' + (zh ? generated : markProtocolScriptLeaves(generated)) + "</article>";
 }
 
 export function hypothesisLabEdition(source) {

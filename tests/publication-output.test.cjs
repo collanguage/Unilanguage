@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/364 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/431 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -847,6 +847,42 @@ test('Script editions: batch 38 generated protocol leaves connect existing and n
   const inv=scriptRouteInventory(root), keys=new Set(inv.queue.map(u=>u.source));
   assert.equal(batch.entries.slice(29).filter(e=>keys.has(e.en)).length,process.env.CONTEXT==='deploy-preview'?19:0);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
+});
+
+test('Script editions: batch 39 dictionary and archive glosses plus paired research article integration',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch39.json'),'utf8'));
+ assert.equal(batch.entries.length,67);assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,59);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].status,'ai-draft');assert.equal(m.ii[e.en].nativeReview,'pending');
+  if(e.coverageKind==='partial') assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const js=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');assert.match(js,/Partial glosses accompany complete source text/);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import {dataEdition,graphEdition} from './scripts/reader-public-index-editions.mjs';
+ import {hypothesisLabEdition} from './scripts/reader-hypothesis-lab-edition.mjs';
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const has=(body,source)=>body.includes('<span lang="en">'+source+'</span>');
+ const source='hypothesis-lab.html';
+ const fixture='<main><article><h2>Operating Principles</h2><a href="protocol.html"><strong>Protocol Book</strong>Defines rules and evidence structures.</a>'+['uni-vowel-direction-001','uni-sound-gkh-001','uni-sound-m-001','uni-sound-mn-001','uni-sound-v-001','workflow'].map(id=>'<section class="section" id="'+id+'"><p>Source intact</p></section>').join('')+'</article></main>';
+ const hypothesis=hypothesisLabEdition(fs.existsSync(source)?fs.readFileSync(source,'utf8'):fixture);
+ assert.equal(has(hypothesis,'Operating Principles'),preview);
+ assert.equal(has(hypothesis,'Defines rules and evidence structures.'),preview);
+ assert.equal(has(dataEdition,'Mapping and hypothesis'),preview);
+ assert.equal(has(dataEdition,'Evidence and history'),preview);
+ assert.match(hypothesis,/lang="zh-Hans" data-reader-copy/);
+ assert.match(dataEdition,/lang="zh-Hans" data-reader-copy/);
+ assert.ok(!graphEdition.includes('data-reader-text'));
  `;
  for(const context of ['deploy-preview','production']){
   const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
