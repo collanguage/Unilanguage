@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "NUOSU-MT-1.7B",
+      "title": "Qwen3-1.7B Nuosu MT LoRA",
+      "source": "https://huggingface.co/NiceAsiv/Qwen3-1.7B-Nuosu-MT",
+      "resource": "https://github.com/NiceAsiv/nuosu-llm",
+      "kind": "translation-model-research",
+      "rights": "Model card: Apache-2.0; check upstream corpus and base terms before use",
+      "usage": "research-reference-only",
+      "note": [
+        "Wuhe Axi, 2026; adapter only, separate base and tokenizer required. The model card reports weak held-out performance. No weights, inference or corpus imported; use only after resource and rights checks.",
+        "伍合阿西，2026年；仅适配器，需独立底模及分词器。模型说明指出留出评测表现较弱。本项目未导入权重、语料或推理结果，须先核查资源和许可。",
+        "Adaptateur de recherche de 2026 ; base et tokenizer séparés. Évaluation limitée ; aucun poids, corpus ou résultat importé."
+      ]
+    },
+    {
+      "id": "WALTERS-PARTICLES",
+      "title": "Plenty of Post-verbal Particles in the Nuosu Yi Clause",
+      "source": "https://inter.payap.ac.th/wp-content/uploads/linguistics_workingpapers/Post-verbal_Particles_in_the_Nuosu_Yi_Clause.pdf",
+      "resource": "https://inter.payap.ac.th/wp-content/uploads/linguistics_workingpapers/Post-verbal_Particles_in_the_Nuosu_Yi_Clause.pdf",
+      "kind": "grammar",
+      "rights": "Research reference only; no text corpus imported",
+      "usage": "research-reference-only",
+      "note": [
+        "Susan Walters discusses clause-final particles and information source. Useful for reviewing continuous sentence drafts, not a source of automatic translations.",
+        "Susan Walters 讨论句末助词和信息来源，可帮助审校连续句子，不等于自动翻译工具。",
+        "Étude des particules finales et des sources d’information ; référence de révision, non un traducteur automatique."
+      ]
+    }
+  ]
+}

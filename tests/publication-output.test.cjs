@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/779 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/790 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1156,7 +1156,7 @@ test('Script editions: batch 46 data and word readers preserve evidence; corpus 
  for(const e of b.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en))}
  assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
  const html=renderYiPreparation((_en,zh)=>zh,String);
- assert.equal((html.match(/data-yi-translation-source=/g)||[]).length,9);
+ assert.equal((html.match(/data-yi-translation-source=/g)||[]).length,11);
  assert.match(html,/测试集不用于译文训练/);
  const {spawnSync}=require('node:child_process');
  const code=`
@@ -1184,7 +1184,7 @@ test('Script editions: batch 47 reader controls and supplementary learning resou
  const p=scriptLocales(),m=scriptLocaleMetadata();
  for(const e of batch.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].status,'ai-draft');if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));}
  assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
- assert.equal(yiTranslationResearch.entries.length,9);
+ assert.equal(yiTranslationResearch.entries.length,11);
  assert.ok(yiTranslationResearch.entries.every(e=>e.usage==='research-reference-only'));
  const html=renderYiPreparation((en,zh,fr)=>en,String);
  assert.match(html,/600 Phrases in the Liangshan Yi Dialect/);
@@ -1215,4 +1215,25 @@ test('Script editions: batch 48 sound chapter retains source and shows separate 
   assert.match(h,/index\.html\?ui=ii/);assert.match(h,/Non-partial/);assert.match(h,/不等于全文/);assert.doesNotMatch(h,/<!-- yi reader coverage summary -->/);
   assert.match(h,/<td>3<\/td><td>1<\/td><td>1<\/td><td>1<\/td><td>0<\/td>/);
  } finally{fs.rmSync(root,{recursive:true,force:true});}
+});
+
+
+test('Script editions: batch 49 aligns exact bilingual body units and excludes source archives, conflicts and already complete drafts',async()=>{
+ const {collectYiBodyPairs,buildYiBodyQueue,selectYiBodyBatch}=await import('../scripts/reader-yi-body-queue.mjs');
+ const {scriptLocales,scriptLocaleMetadata}=await import('../scripts/reader-script-locales.mjs');
+ const {unifiedRows}=await import('../scripts/reader-language-book-unified.mjs');
+ const {markProtocolScriptLeaves}=await import('../scripts/reader-protocol-editions.mjs');
+ const {createHash}=require('node:crypto');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch49.json'),'utf8'));
+ assert.equal(batch.entries.length,11);
+ for(const e of batch.entries){assert.ok(unifiedRows.some(r=>r.summaryEn===e.en));assert.equal(scriptLocales().ii[e.en],e.text);assert.equal(scriptLocaleMetadata().ii[e.en].nativeReview,'pending');}
+ const wrapped=(en,zh)=>'<p><span data-reader-text><span lang="en">'+en+'</span><span class="reader-separator"> · </span><span lang="zh-Hans">'+zh+'</span></span></p>';
+ const long='This is a complete English source sentence for the public reader.';
+ const html=wrapped(long,'这是公开阅读正文。')+wrapped('Short meaning','简短词义')+wrapped('Different meaning','一个含义')+wrapped('Different meaning','另一个含义')+'<section data-reader-original-copy>'+wrapped('Archived source','不翻译')+'</section><details data-reader-fragment-source>'+wrapped('Hidden source','保留')+'</details>';
+ const pairs=collectYiBodyPairs(html,'index.html');assert.equal(pairs.length,4);assert.deepEqual(collectYiBodyPairs(html,'archive/example.html'),[]);
+ const units=[long,'Short meaning','Different meaning'].map(source=>({source,pages:['index.html'],priority:1,locales:{ii:source==='Short meaning'?'seed-available':'pending'},provenance:{ii:source==='Short meaning'?{coverageKind:'partial'}:{}}}));
+ const q=buildYiBodyQueue(pairs,units);assert.equal(q.units.length,2);assert.equal(q.ambiguousSourcesExcluded,1);assert.equal(q.units[0].kind,'prose-candidate');assert.equal(q.units[1].state,'refine-partial');assert.equal(selectYiBodyBatch(q,1).units.length,1);
+ assert.throws(()=>selectYiBodyBatch({...q,units:[{...q.units[0],zh:'错误'}]},1),/Invalid Yi body source/);
+ assert.match(markProtocolScriptLeaves('<li>Document established phonetic and historical facts separately.</li>','deploy-preview'),/data-reader-text/);
+ assert.doesNotMatch(markProtocolScriptLeaves('<li>Document established phonetic and historical facts separately.</li>','production'),/data-reader-text/);
 });

@@ -3,6 +3,9 @@ export const yiTranslationResearch=JSON.parse(readFileSync(new URL("../data/yi-t
 const supplemental=JSON.parse(readFileSync(new URL("../data/yi-translation-research-batch47.json",import.meta.url),"utf8"));
 if(supplemental.version!==1||!Array.isArray(supplemental.entries))throw Error("Invalid Yi research supplement");
 yiTranslationResearch.entries.push(...supplemental.entries);
+const batch49=JSON.parse(readFileSync(new URL("../data/yi-translation-research-batch49.json",import.meta.url),"utf8"));
+if(batch49.version!==1||!Array.isArray(batch49.entries))throw Error("Invalid Yi research supplement");
+yiTranslationResearch.entries.push(...batch49.entries);
 const ids=new Set();
 for(const r of yiTranslationResearch.entries){
  if(!r.id||ids.has(r.id)||!r.title||!/^https:\/\//.test(r.source)||!/^https:\/\//.test(r.resource)||r.usage!=="research-reference-only"||!r.rights||r.note?.length!==3)throw Error("Invalid Yi research reference");
