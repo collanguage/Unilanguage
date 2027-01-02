@@ -1,9 +1,9 @@
 import { readFileSync } from "node:fs";
 import {renderYiTranslationResearch} from "./reader-yi-translation-research.mjs";
 import { renderInternationalYi } from "./reader-yi-international.mjs";
-import { scriptLocaleEnabled, scriptLocaleMetadata } from "./reader-script-locales.mjs";
+import { scriptLocaleEnabled, scriptReadingCatalog } from "./reader-script-locales.mjs";
 
-const yiEntries = Object.values(scriptLocaleMetadata().ii);
+const yiEntries = Object.values(scriptReadingCatalog().metadata.ii);
 const attestedCount = yiEntries.filter(e => e.status === "attested").length;
 const draftCount = yiEntries.filter(e => e.status === "ai-draft").length;
 

@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/790 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/792 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1236,4 +1236,51 @@ test('Script editions: batch 49 aligns exact bilingual body units and excludes s
  assert.throws(()=>selectYiBodyBatch({...q,units:[{...q.units[0],zh:'错误'}]},1),/Invalid Yi body source/);
  assert.match(markProtocolScriptLeaves('<li>Document established phonetic and historical facts separately.</li>','deploy-preview'),/data-reader-text/);
  assert.doesNotMatch(markProtocolScriptLeaves('<li>Document established phonetic and historical facts separately.</li>','production'),/data-reader-text/);
+});
+
+test('Script editions: batch 50 preview-only sentence drafts preserve exact bilingual originals and previous partial entries',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptReadingCatalog,applyYiSentenceDrafts,integrateScriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const {graphEdition}=await import('../scripts/reader-public-index-editions.mjs');
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const {scriptRouteInventory,renderYiReaderCoverage}=await import('../scripts/reader-script-coverage.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-sentence-drafts-batch50.json'),'utf8'));
+ const base=scriptLocales(),m=scriptLocaleMetadata(),reading=scriptReadingCatalog(),prod=scriptReadingCatalog('production');
+ const prep=renderYiPreparation((en,zh,fr)=>en+' | '+zh+' | '+fr,String);
+ const home=fs.readFileSync(path.join(__dirname,'../scripts/integrate-site-interface.mjs'),'utf8');
+ assert.equal(batch.entries.length,11);
+ assert.deepEqual(prod.phrases,base);
+ assert.deepEqual(reading.phrases['yi-yunnan'],{});
+ assert.deepEqual(reading.phrases.bo,base.bo);
+ assert.equal(Object.keys(reading.phrases.ii).length,Object.keys(base.ii).length+2);
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-sentence-preview-'));
+ try{
+  for(const e of batch.entries){
+   const source=e.page==='graph.html'?graphEdition:e.page==='index.html'?home:prep;
+   assert.ok(source.includes(e.en),e.en);
+   assert.ok(source.includes(e.zh),e.zh);
+   assert.equal(base.ii[e.en]??null,e.previous);
+   if(e.previous!==null)assert.equal(m.ii[e.en].coverageKind,'partial');
+   assert.equal(reading.phrases.ii[e.en],e.draft+' · '+e.en);
+   assert.equal(reading.metadata.ii[e.en].sentenceDraft,true);
+   assert.equal(reading.metadata.ii[e.en].coverageKind,'partial');
+   assert.equal(reading.metadata.ii[e.en].nativeReview,'pending');
+  }
+  for(const page of ['index.html','graph.html','yi-preparation.html']){
+   const html='<nav data-reader-navigation></nav>'+batch.entries.filter(e=>e.page===page).map(e=>'<p><span data-reader-text><span lang="en">'+e.en+'</span><span class="reader-separator"> · </span><span lang="zh-Hans">'+e.zh+'</span></span></p>').join('');
+   fs.writeFileSync(path.join(root,page),html);
+  }
+  const report=scriptRouteInventory(root);
+  assert.equal(report.summary.ii.sentenceDraftUniqueUnits,11);
+  assert.equal(report.summary.ii.partialPageUnits,11);
+  assert.equal(report.summary.ii.nonPartialMatchedPageUnits,0);
+  assert.match(renderYiReaderCoverage(report),/simplified sentence drafts: <strong>11</);
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
+ const altered=structuredClone(batch);altered.entries[0].zh+='变化';
+ assert.throws(()=>applyYiSentenceDrafts(scriptLocales(),scriptLocaleMetadata(),altered),/Invalid or stale/);
+ const stale=structuredClone(batch);stale.entries[0].previous=null;
+ assert.throws(()=>applyYiSentenceDrafts(scriptLocales(),scriptLocaleMetadata(),stale),/Invalid or stale/);
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ const preview=integrateScriptLocales(source,'deploy-preview');
+ assert.ok(preview.includes(batch.entries[0].draft));
+ assert.ok(!integrateScriptLocales(source,'production').includes(batch.entries[0].draft));
 });

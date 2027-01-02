@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 const catalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8"));
 // Append-only interface batch; lexical and historical source catalogue remains unchanged.
 for (const filename of ["reader-yi-interface-batch29.json", "reader-yi-interface-batch30.json", "reader-yi-interface-batch31.json", "reader-yi-interface-batch32.json", "reader-yi-interface-batch33.json", "reader-yi-interface-batch34.json", "reader-yi-interface-batch35.json", "reader-yi-interface-batch36.json", "reader-yi-interface-batch37.json", "reader-yi-interface-batch38.json", "reader-yi-interface-batch39.json", "reader-yi-interface-batch40.json", "reader-yi-interface-batch41.json", "reader-yi-interface-batch42.json", "reader-yi-interface-batch45.json", "reader-yi-interface-batch46.json", "reader-yi-interface-batch47.json", "reader-yi-interface-batch48.json", "reader-yi-interface-batch49.json"]) {
@@ -42,6 +43,42 @@ export function scriptLocaleMetadata() {
       {status,nativeReview,...(source ? {source} : {}),...(sourceDetail ? {sourceDetail} : {}),...(coverageKind ? {coverageKind} : {}),...(contentKind ? {contentKind} : {})}]))
   ]));
 }
+// Sentence paraphrases are an append-only preview overlay. The previous
+// catalogue records remain intact and a stale baseline is rejected.
+export function applyYiSentenceDrafts(phrases, metadata, batch) {
+  if(batch?.version!==1 || batch.language!=="ii" || !Array.isArray(batch.entries))
+    throw Error("Invalid Yi sentence supplement");
+  const seen=new Set();
+  for(const e of batch.entries){
+    if(!e.en || !e.zh || !/\p{Script=Han}/u.test(e.zh) ||
+      e.sourceId!==createHash("sha256").update(e.en+"\u0000"+e.zh).digest("hex") ||
+      !["graph.html","yi-preparation.html","index.html"].includes(e.page) ||
+      seen.has(e.en) || (phrases.ii[e.en]??null)!==e.previous ||
+      (e.previous!==null && metadata.ii[e.en]?.coverageKind!=="partial") ||
+      e.status!=="ai-draft" || e.nativeReview!=="pending" || e.coverageKind!=="partial" ||
+      e.contentKind!=="body-draft" || !e.sourceDetail || !e.source?.startsWith("https://") ||
+      !Array.isArray(e.grammarReferences) || e.grammarReferences.length<2 ||
+      e.grammarReferences.some(ref=>!ref.startsWith("https://")) ||
+      typeof e.draft!=="string" || !/[\uA000-\uA48F]/u.test(e.draft) ||
+      /[\u0F00-\u0FFF\uE000-\uF8FF<>]/u.test(e.draft) || !/[。！？]$/.test(e.draft))
+      throw Error("Invalid or stale Yi sentence supplement: "+e.en);
+    seen.add(e.en);
+  }
+  for(const e of batch.entries){
+    phrases.ii[e.en]=e.draft+" · "+e.en;
+    metadata.ii[e.en]={status:e.status,nativeReview:e.nativeReview,coverageKind:e.coverageKind,
+      contentKind:e.contentKind,source:e.source,sourceDetail:e.sourceDetail,
+      sentenceDraft:true,sourceId:e.sourceId,grammarReferences:e.grammarReferences,
+      previous:e.previous,page:e.page};
+  }
+  return {phrases,metadata};
+}
+export function scriptReadingCatalog(context="deploy-preview"){
+  const phrases=scriptLocales(),metadata=scriptLocaleMetadata();
+  if(context!=="deploy-preview")return {phrases,metadata};
+  const batch=JSON.parse(readFileSync(new URL("../data/reader-yi-sentence-drafts-batch50.json",import.meta.url),"utf8"));
+  return applyYiSentenceDrafts(phrases,metadata,batch);
+}
 export function scriptPreviewEnabled(context = process.env.CONTEXT) {
   // Draft editions stay in preview until the translation work is ready for public release.
   return context === "deploy-preview";
@@ -65,7 +102,7 @@ export function integrateScriptLocales(source, context) {
   const gate = "const scriptLocalePreview = false;";
   const modesMarker = "const scriptLocaleEnabledModes = [];";
   if (!source.includes(marker) || !source.includes(gate) || !source.includes(modesMarker)) throw Error("Script locale integration markers changed");
-  const modes=scriptEnabledModes(context), phrases=scriptLocales();
+  const modes=scriptEnabledModes(context), {phrases}=scriptReadingCatalog(context);
   return source.replace(marker, () => "const scriptLocalePhrases = " + JSON.stringify(Object.fromEntries(modes.map(lang=>[lang,phrases[lang]]))) + ";")
     .replace(gate, () => "const scriptLocalePreview = " + scriptPreviewEnabled(context) + ";")
     .replace(modesMarker, () => "const scriptLocaleEnabledModes = " + JSON.stringify(modes) + ";");
