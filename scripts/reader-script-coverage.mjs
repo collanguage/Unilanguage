@@ -9,8 +9,48 @@ const decode = text => text.replace(/&(?:amp|quot|apos|lt|gt|nbsp|#\d+|#x[\da-f]
   const n = Number.parseInt(entity.slice(hex ? 3 : 2,-1),hex ? 16 : 10);
   return Number.isInteger(n) && n >= 0 && n <= 0x10ffff ? String.fromCodePoint(n) : entity;
 }).trim().replace(/\s+/g," ");
+// A second, intentionally conservative inventory of unmarked English reader text.
+// Count candidate text fragments, not paragraphs or completed translations.
+// Exclude archived original details, marked wrappers, foreign-language spans,
+// code/equations, script/style content. No raw gap text is written to the report.
+export function unmarkedEnglishReaderFragments(html) {
+  const fragments = new Set(), stack = [];
+  const voids = new Set(["area","base","br","col","embed","hr","img","input","link","meta","param","source","track","wbr"]);
+  const textTags = new Set(["p","h1","h2","h3","h4","h5","h6","li","dt","dd","td","th","a","label","button","summary","figcaption","blockquote"]);
+  const exclude = new Set(["script","style","pre","code","svg","math","textarea","template","noscript"]);
+  const attr = (attrs,name) => new RegExp("(?:^|\\s)"+name+"(?=\\s|=|/|$)","i").test(attrs);
+  const document = html.replace(/<!--[^]*?-->|<(script|style|textarea|template|noscript)\b[^>]*>[^]*?<\/\1\s*>/gi,"");
+  const lex = /<\/?[a-z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>|<![^>]*>|[^<]+|</gi;
+  for (const [token] of document.matchAll(lex)) {
+    if (token.startsWith("<")) {
+      const tag = /^<(\/)?([a-z][\w:-]*)([^]*)>$/i.exec(token);
+      if (!tag) continue;
+      const [,closing,raw,attrs] = tag, name=raw.toLowerCase();
+      if (closing) {
+        const index=stack.findLastIndex(item=>item.name===name);
+        if(index>=0) stack.length=index;
+        continue;
+      }
+      if(voids.has(name)||/\/\s*$/.test(attrs))continue;
+      const parent=stack.at(-1);
+      const lang=/(?:^|\s)lang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(attrs);
+      const locale=(lang?.[1]??lang?.[2]??lang?.[3]??parent?.locale??"").toLowerCase();
+      const marked=parent?.marked||attr(attrs,"data-reader-text")||attr(attrs,"data-reader-en")||attr(attrs,"data-script-source");
+      const root=attr(attrs,"data-reader-copy")&&locale==="en";
+      const blocked=parent?.blocked||exclude.has(name)||(name==="details"&&attr(attrs,"data-reader-fragment-source"))||
+        /(?:^|\s)class\s*=\s*["'][^"']*\b(?:formula|equation)\b/i.test(attrs);
+      stack.push({name,locale,reader:root||parent?.reader,marked,blocked,text:textTags.has(name)||parent?.text});
+      continue;
+    }
+    const active=stack.at(-1);
+    if(!active?.reader||active.locale!=="en"||active.marked||active.blocked||!active.text)continue;
+    const source=decode(token);
+    if(/[A-Za-z]{2,}/.test(source))fragments.add(source);
+  }
+  return [...fragments];
+}
 export function scriptRouteInventory(out) {
-  const routes = [], units = new Map();
+  const routes = [], units = new Map(), unmarked = new Set();
   const locales = scriptLocales(), metadata = scriptLocaleMetadata();
   // Home first, then shared interfaces, then lexical/card archives, then research/ideas.
   const priority = name => name === "index.html" ? 1 :
@@ -28,6 +68,8 @@ export function scriptRouteInventory(out) {
       const direct = Array.from(html.matchAll(/\bdata-reader-en="([^"]+)"/g), m => decode(m[1]));
       const inline = Array.from(html.matchAll(/<span\b[^>]*\bdata-reader-text(?=[\s>])[^>]*>\s*<span\b[^>]*lang="en"[^>]*>([^<]+)<\/span>/g),m=>decode(m[1]));
       const prose = Array.from(html.matchAll(/<([a-z][a-z0-9]*)\b(?=[^>]*\bdata-(?:reader-copy|script-source)\b)(?=[^>]*\blang="en")[^>]*>([^<]+)<\/\1>/g),m=>decode(m[2]));
+      const gaps = unmarkedEnglishReaderFragments(html);
+      for (const gap of gaps) unmarked.add(gap);
       const labels = [...new Set(direct.filter(Boolean))];
       const sources = [...new Set([...labels,...inline,...prose].filter(Boolean))];
       for(const source of sources) {
@@ -37,6 +79,7 @@ export function scriptRouteInventory(out) {
         unit.priority=Math.min(unit.priority,priority(name));
       }
       routes.push({page:name,priority:priority(name),explicitAttributeKeys:labels.length,markedSourceUnits:sources.length,
+        unmarkedEnglishReaderFragments:gaps.length, unmarkedWithYiSeed:gaps.filter(gap=>Object.hasOwn(locales.ii,gap)).length,
         locales:Object.fromEntries(Object.keys(locales).map(lang=>[lang,{
           matchedAttributeKeys:labels.filter(key=>Object.hasOwn(locales[lang],key)).length,
           matchedMarkedUnits:sources.filter(key=>Object.hasOwn(locales[lang],key)).length,
@@ -64,7 +107,8 @@ export function scriptRouteInventory(out) {
     pagesWithMarkedCoverage: routes.filter(route => route.locales[lang].matchedMarkedUnits > 0).length,
     status: "incomplete", nativeReview: "pending"
   }]));
-  return {summary,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Matched units include drafts and explicitly partial labels; partial and tagged body drafts are separately counted. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
+  const gapAudit = {scope:"Distinct static English text fragments per page within explicitly English reader copies, including nested markup. This is a conservative review queue count, not a count of required translations: it can include proper names, citation labels and technical acronyms, and excludes non-reader regions, raw archives, code, formulas and dynamic content. No raw gap text is published.", pagesWithUnmarkedEnglish:routes.filter(r=>r.unmarkedEnglishReaderFragments>0).length, unmarkedPageFragments:routes.reduce((n,r)=>n+r.unmarkedEnglishReaderFragments,0), uniqueUnmarkedFragments:unmarked.size, unmarkedPageFragmentsWithYiSeed:routes.reduce((n,r)=>n+r.unmarkedWithYiSeed,0)};
+  return {summary,gapAudit,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Matched units include drafts and explicitly partial labels; partial and tagged body drafts are separately counted. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
 }
 export function writeScriptRouteInventory(out) {
   const {queue,...report}=scriptRouteInventory(out);

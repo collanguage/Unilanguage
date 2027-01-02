@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // The historical publication already contains a translation for each clause.
 // Select its complete text and restore the few equations and paragraphs that
 // appeared only on the English side of the original.
@@ -32,7 +33,7 @@ export function humanPreregistrationEdition(source) {
       .replace("Return to Experiment 001A · 返回实验主页", t("Return to Experiment 001A", "返回实验主页"))
       .replace(/(<p>(?:(?!<\/p>)[\s\S])*?<\/p>)\s*(<p class="zh" lang="zh-Hans">[\s\S]*?<\/p>)/g,
         (_,en,zh) => t(en,zh));
-    return '<article lang="'+lang+'" data-reader-copy class="section"><header class="hero"><p class="eyebrow">' +
+    const body = '<header class="hero"><p class="eyebrow">' +
       t("Unilanguage Hypothesis Lab","Unilanguage 假说实验室 · 简体中文阅读版") + "</p><h1>" +
       t("Experiment 001A — Round 2 Preregistration v1.0","实验 001A · 第二轮预注册 v1.0") + "</h1><p>" +
       t("M → HUMAN semantic association test","M → HUMAN 语义关联检验") + '</p><p class="boundary">' +
@@ -46,6 +47,7 @@ export function humanPreregistrationEdition(source) {
         const [,english,chinese] = body.split(labels);
         return '<section class="prereg-section section" id="'+id(n)+'"><h2>'+t(en,n+". "+zh)+"</h2>"+
           t(english,(supplement[n] || "")+chinese)+"</section>";
-      }).join("") + statusNote + "</article>";
+      }).join("") + statusNote;
+    return '<article lang="'+lang+'" data-reader-copy class="section">' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
   }).join("\n");
 }

@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/528 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/583 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -972,4 +972,67 @@ test('Script editions: batch 41 preserves public experiment results and Language
   const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
   assert.equal(r.status,0,r.stderr||r.stdout);
  }
+});
+
+test('Script editions: batch 42 marks only exact public research copy and preserves preregistration and result boundaries',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch42.json'),'utf8'));
+ assert.equal(batch.entries.length,55);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);
+  assert.equal(m.ii[e.en].status,'ai-draft');
+  assert.equal(m.ii[e.en].nativeReview,'pending');
+  assert.equal(m.ii[e.en].coverageKind,'partial');
+  assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import {humanPreregistrationEdition} from './scripts/reader-human-preregistration-edition.mjs';
+ import {waterPreregistrationEdition} from './scripts/reader-water-preregistration-edition.mjs';
+ import {aiAnnotationEdition} from './scripts/reader-ai-annotation-edition.mjs';
+ import {blindPipelineEdition} from './scripts/reader-blind-pipeline-edition.mjs';
+ import {implementationRecord} from './scripts/reader-experiment-implementation.mjs';
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const human=humanPreregistrationEdition(fs.readFileSync('experiments/001a/preregistration.html','utf8'));
+ const water=waterPreregistrationEdition(fs.readFileSync('experiments/002/preregistration.html','utf8'));
+ const bodies=[human,water,aiAnnotationEdition,blindPipelineEdition,implementationRecord];
+ for(const body of bodies){
+  assert.equal(body.includes('data-reader-text'),preview);
+  assert.match(body,/lang="zh-Hans"/);
+ }
+ assert.match(human,/reading-en-s31/);
+ assert.match(water,/reading-en-s20/);
+ assert.match(aiAnnotationEdition,/81\\.18%/);
+ assert.match(aiAnnotationEdition,/human annotation is pending/i);
+ assert.match(aiAnnotationEdition,/row-level mappings remain private/);
+ assert.match(implementationRecord,/20260827002/);
+ if(preview)for(const e of JSON.parse(fs.readFileSync('./data/reader-yi-interface-batch42.json','utf8')).entries)
+  assert.ok(bodies.some(b=>b.includes('<span lang="en">'+e.en+'</span>')),e.en);
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
+});
+
+test('Script editions: gap audit separately counts unmarked reader text and excludes archived and marked text',async()=>{
+ const {unmarkedEnglishReaderFragments,scriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const fixture='<main data-reader-navigation><article lang="en" data-reader-copy><h2>Language</h2><p>Missing <a href="source.html">source link</a> prose.</p><p>Missing</p><p><span data-reader-text><span lang="en">Covered text</span></span></p><p data-reader-en="Read">Marked attribute</p><details data-reader-fragment-source><p>Archived source</p></details><p lang="zh-Hans">Non-English edition</p><p class="formula">Not prose</p><p><code>CODE TEXT</code> Actual prose.</p></article><p>Outside reader</p></main>';
+ assert.deepEqual(unmarkedEnglishReaderFragments(fixture),['Language','Missing','source link','prose.','Actual prose.']);
+ const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'yi-gaps-'));
+ try{
+  fs.writeFileSync(path.join(root,'test.html'),fixture);
+  const r=scriptRouteInventory(root);
+  assert.equal(r.gapAudit.pagesWithUnmarkedEnglish,1);
+  assert.equal(r.gapAudit.uniqueUnmarkedFragments,5);
+  assert.equal(r.gapAudit.unmarkedPageFragments,5);
+  assert.ok(r.gapAudit.unmarkedPageFragmentsWithYiSeed>=1);
+  assert.equal(r.routes[0].unmarkedEnglishReaderFragments,5);
+  assert.ok(!JSON.stringify(r.gapAudit).includes('Actual prose'));
+  assert.ok(!r.queue.some(unit=>unit.source==='Actual prose.'));
+ }finally{fs.rmSync(root,{recursive:true,force:true});}
 });
