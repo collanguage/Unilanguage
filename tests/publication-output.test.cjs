@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/320 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/364 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -810,4 +810,46 @@ test('Script editions: batch 37 core reader prose retains exact source and revie
   assert.equal(summary.ii.nonPartialMatchedPageUnits,1);
   assert.equal(summary.ii.bodyDraftPageUnits,2);
  }finally{fs.rmSync(root,{recursive:true,force:true})}
+});
+
+test('Script editions: batch 38 generated protocol leaves connect existing and new drafts without altering original articles',async()=>{
+ const {markProtocolScriptLeaves}=await import('../scripts/reader-protocol-editions.mjs');
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch38.json'),'utf8'));
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ assert.equal(batch.entries.length,44);assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,41);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].status,'ai-draft');
+  if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ const source='<h3 id="meaning">Cultural meaning</h3><p>Unmatched original</p><p lang="zh-Hans">中文</p><p><a href="/book.html">Cultural meaning</a></p><p data-reader-original-copy>Cultural meaning</p>';
+ const marked=markProtocolScriptLeaves(source,'deploy-preview');
+ assert.match(marked,/<h3 id="meaning"><span data-reader-text><span lang="en">Cultural meaning<\/span><\/span><\/h3>/);
+ assert.match(marked,/<a href="\/book.html"><span data-reader-text>/);
+ assert.match(marked,/<p data-reader-original-copy>Cultural meaning<\/p>/);
+ assert.match(marked,/<p>Unmatched original<\/p>/);
+ assert.equal(markProtocolScriptLeaves(source,'production'),source);
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
+ import {protocolEditions} from './scripts/reader-protocol-editions.mjs';
+ import {scriptRouteInventory} from './scripts/reader-script-coverage.mjs';
+ const batch=JSON.parse(fs.readFileSync('data/reader-yi-interface-batch37.json','utf8'));
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-b38-'));
+ try{
+  for(const [name,[body]] of Object.entries(protocolEditions)){
+   const dest=path.join(root,name);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,'<nav data-reader-navigation></nav>'+body);
+   assert.match(body,/<article lang="zh-Hans" data-reader-copy>/);
+   if(process.env.CONTEXT==='production')assert.ok(!body.includes('data-reader-text'));
+  }
+  const inv=scriptRouteInventory(root), keys=new Set(inv.queue.map(u=>u.source));
+  assert.equal(batch.entries.slice(29).filter(e=>keys.has(e.en)).length,process.env.CONTEXT==='deploy-preview'?19:0);
+ }finally{fs.rmSync(root,{recursive:true,force:true})}
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
 });

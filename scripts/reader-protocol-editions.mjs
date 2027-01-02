@@ -1,3 +1,4 @@
+import {scriptLocaleEnabled,scriptLocales} from "./reader-script-locales.mjs";
 // Reading editions for the protocol and translation directories and SPACE.
 const conceptCards = [
   ["S1", "Above / below", "上／下", "Vertical relations organize height, power, aspiration and grounding.", "垂直关系可以组织高度、权力、追求与立足等意义。"],
@@ -31,8 +32,21 @@ const link = (href, text) => '<a href="' + href + '">' + text + "</a>";
 const hero = (label, heading, subtitle, body) => '<header class="hero"><p class="eyebrow">' + label +
   "</p><h1>" + heading + '</h1><p class="subtitle">' + subtitle + "</p>" + body + "</header>";
 const boundary = text => '<p class="boundary">' + text + "</p>";
-const localized = render => ["en", "zh-Hans"].map((lang, i) =>
-  '<article lang="' + lang + '" data-reader-copy>' + render((en, zh) => i ? zh : en) + "</article>").join("\n");
+// Only generated English reading-edition leaves with exact catalog matches.
+ // The outer article, text, heading IDs, links and frozen source appendix stay intact.
+export function markProtocolScriptLeaves(html,context=process.env.CONTEXT) {
+  if (!scriptLocaleEnabled("ii",context)) return html;
+  const phrases=scriptLocales().ii;
+  return html.replace(/<(p|h[1-4]|th|td|a)(\s[^<>]*)?>([^<>]+)<\/\1>/g,(whole,tag,attrs="",raw)=>{
+    const source=raw.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
+    if (!Object.hasOwn(phrases,source) || /\b(?:lang|data-reader-|data-script-)/.test(attrs)) return whole;
+    return "<"+tag+attrs+'><span data-reader-text><span lang="en">'+raw+"</span></span></"+tag+">";
+  });
+}
+const localized = render => ["en", "zh-Hans"].map((lang, i) => {
+  const body=render((en, zh) => i ? zh : en);
+  return '<article lang="' + lang + '" data-reader-copy>' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
+}).join("\n");
 
 function casePath(t, prefix) {
   return '<nav class="case-path" aria-label="' + t("Sky case", "Sky 案例") + '"><p class="label">' +
