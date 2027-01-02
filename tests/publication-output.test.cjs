@@ -1071,3 +1071,32 @@ test('Script editions: batch 43 extends only independent Yunnan references and s
  assert.ok(!matches(example,'water'));
  assert.ok(!matches(example,'me55'));
 });
+
+test('Script editions: batch 44 preserves separate provincial, historical and regional evidence',async()=>{
+ const {evidence,validateYunnanEvidence,renderYunnanEvidence}=await import('../scripts/reader-yunnan-yi-evidence.mjs');
+ const {standardTableReferences,renderYunnanYi}=await import('../scripts/reader-yunnan-yi.mjs');
+ assert.equal(validateYunnanEvidence(evidence),true);
+ assert.equal(standardTableReferences.length,87);
+ assert.equal(evidence.historicalSources.length,7);
+ assert.equal(evidence.regionalLexicalReferences.length,6);
+ const page=renderYunnanYi((_en,zh)=>zh);
+ assert.match(page,/2024 版逐字对应/);
+ assert.match(page,/0 \/ 2536/);
+ assert.match(page,/FRBNF31569352/);
+ assert.match(page,/EAP081\/2/);
+ assert.match(page,/ʐɒ⁵⁵le²¹/);
+ assert.equal((page.match(/data-yunnan-historical-source=/g)||[]).length,7);
+ assert.equal((page.match(/data-yunnan-regional-reference=/g)||[]).length,6);
+ assert.equal((page.match(/<li data-yunnan-ref=/g)||[]).length,87);
+ assert.doesNotMatch(page,/@font-face|[\uE000-\uF8FF]/u);
+ assert.doesNotMatch(renderYunnanEvidence((_en,zh)=>zh,87),/87 \/ 2536/);
+ const invalid=structuredClone(evidence);
+ invalid.provincialRepertoire.webRedistribution='approved';
+ assert.throws(()=>validateYunnanEvidence(invalid),/unsupported font assertion/);
+ const wrong=structuredClone(evidence);
+ wrong.regionalLexicalReferences[0].reading='ꀀ';
+ assert.throws(()=>validateYunnanEvidence(wrong),/unsupported glyph/);
+ const duplicate=structuredClone(evidence);
+ duplicate.historicalSources.push(duplicate.historicalSources[0]);
+ assert.throws(()=>validateYunnanEvidence(duplicate),/Invalid evidence identifier/);
+});

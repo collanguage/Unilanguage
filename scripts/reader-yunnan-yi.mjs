@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { renderYunnanEvidence } from "./reader-yunnan-yi-evidence.mjs";
 const yunnanCatalog = JSON.parse(readFileSync(new URL("../data/reader-script-locales.json", import.meta.url), "utf8")).locales["yi-yunnan"];
 const yunnanReferences = yunnanCatalog.referenceRecords ?? [];
 const extra = JSON.parse(readFileSync(new URL("../data/yunnan-yi-reference-batch43.json", import.meta.url), "utf8"));
@@ -82,6 +83,7 @@ export function renderYunnanYi(copy) {
       <ul id="yunnan-reference-list">${standardTableReferences.map(record => `<li data-yunnan-ref="${searchKey(record)}"><a href="${record.source}" data-reader-original-copy><code>${record.id}</code></a> · <span data-reader-original-copy>${record.reading}</span> · ${copy(record.meaningEn,record.meaningZh,record.meaningFr)} · ${copy("Glyph pending","字形待核","Glyphe à vérifier")}</li>`).join("")}</ul>
       <script defer src="js/yunnan-yi-references.js"></script>
     </section>
+    ${renderYunnanEvidence(copy,standardTableReferences.length)}
     <section aria-labelledby="yunnan-font-preflight">
       <h2 id="yunnan-font-preflight">${copy("Digital font candidates and encoding validation","候选字库与编码验证","Polices candidates et validation du codage")}</h2>
       <p>${copy("The provincial office reports version 1.1 of its standardized Yi font and shape-based input software, with Song and Hei typefaces. Uni-Yi offers two downloadable common-script fonts and dialect dictionaries. Their availability does not establish redistribution rights, nor does a cross-dialect font establish Yunnan provincial character equivalence.","省民语委办公室公告介绍了云南规范彝文字库及型码输入法 1.1 版（宋体、黑体）。零彝提供两套通用彝文字库及分方言在线词典，但可下载不代表可再分发，通用字库也不等于云南省规范字表。","Le bureau provincial indique la version 1.1 de sa police normalisée (Song et Hei) et de sa méthode de saisie. Uni-Yi propose deux polices communes et des dictionnaires dialectaux. Le téléchargement ne prouve ni le droit de redistribution ni l’équivalence avec le standard provincial.")}</p>
