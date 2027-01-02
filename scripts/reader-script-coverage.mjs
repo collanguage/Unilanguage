@@ -110,10 +110,34 @@ export function scriptRouteInventory(out) {
   const gapAudit = {scope:"Distinct static English text fragments per page within explicitly English reader copies, including nested markup. This is a conservative review queue count, not a count of required translations: it can include proper names, citation labels and technical acronyms, and excludes non-reader regions, raw archives, code, formulas and dynamic content. No raw gap text is published.", pagesWithUnmarkedEnglish:routes.filter(r=>r.unmarkedEnglishReaderFragments>0).length, unmarkedPageFragments:routes.reduce((n,r)=>n+r.unmarkedEnglishReaderFragments,0), uniqueUnmarkedFragments:unmarked.size, unmarkedPageFragmentsWithYiSeed:routes.reduce((n,r)=>n+r.unmarkedWithYiSeed,0)};
   return {summary,gapAudit,scope:"Generated reader-navigation pages; only simple marked English attributes, inline spans and prose are inventoried. Matched units include drafts and explicitly partial labels; partial and tagged body drafts are separately counted. Unmarked paragraphs, nested markup, dynamic forms, lexical content and review remain incomplete.",routeCount:routes.length,uniqueMarkedUnits:queue.length, routes:routes.sort((a,b)=>a.page.localeCompare(b.page)),queue};
 }
+// Render after the inventory is calculated; the progress table itself is not a translation target.
+// The report only describes inventoried source units. It never signals release readiness.
+export function renderYiReaderCoverage(report) {
+  const escape = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  const safePage = p => typeof p === "string" && /^[a-zA-Z0-9_/-]+(?:\.[a-zA-Z0-9_-]+)*\.html$/.test(p) && !p.startsWith("/") && !p.split("/").includes("..");
+  const s = report.summary.ii, n = v => Number.isSafeInteger(v) && v >= 0 ? v : 0;
+  const routes = report.routes.filter(r => safePage(r.page) && r.priority<=2).sort((a,b)=>a.priority-b.priority || (b.locales.ii.pendingMarkedUnits+b.locales.ii.partialMarkedUnits+b.unmarkedEnglishReaderFragments)-(a.locales.ii.pendingMarkedUnits+a.locales.ii.partialMarkedUnits+a.unmarkedEnglishReaderFragments) || a.page.localeCompare(b.page)).slice(0,20);
+  const rows = routes.map(r=>{const y=r.locales.ii;return `<tr><th scope="row"><a href="${escape(r.page)}?ui=ii">${escape(r.page)}</a></th><td>${n(r.markedSourceUnits)}</td><td>${n(y.matchedMarkedUnits-y.partialMarkedUnits)}</td><td>${n(y.partialMarkedUnits)}</td><td>${n(y.pendingMarkedUnits)}</td><td>${n(r.unmarkedEnglishReaderFragments)}</td></tr>`;}).join("");
+  return `<section id="yi-reader-coverage" aria-labelledby="yi-reader-coverage-title" data-reader-original-copy>
+    <h2 id="yi-reader-coverage-title">彝文阅读进度 · Yi reader progress</h2>
+    <p>已扫描页面 / inventoried pages: <strong>${n(report.routeCount)}</strong>；有匹配记录的页面 / pages with matches: <strong>${n(s.pagesWithMarkedCoverage)}</strong>。</p>
+    <p>已标记的逐页片段 / marked page units: <strong>${n(s.matchedPageUnits+s.pendingPageUnits)}</strong>；非部分匹配（含初稿及词汇，不等于全文） / non-partial matches: <strong>${n(s.nonPartialMatchedPageUnits)}</strong>；辅助释义 / partial: <strong>${n(s.partialPageUnits)}</strong>；待译 / pending: <strong>${n(s.pendingPageUnits)}</strong>。</p>
+    <p>另外发现未标记英文片段 / unmarked English fragments: <strong>${n(report.gapAudit.unmarkedPageFragments)}</strong>。可能含专名、引用或技术名称，需独立核查；动态正文和原文存档不在完整覆盖统计内。 Native review, dynamic text and archived prose remain outside completion claims.</p>
+    <h3>优先页面待译清单 · Priority page worklist</h3>
+    <div class="table-scroll" style="overflow-x:auto"><table><thead><tr><th scope="col">页面 / Page</th><th scope="col">标记 / Marked</th><th scope="col">非部分匹配 / Non-partial</th><th scope="col">部分 / Partial</th><th scope="col">待译 / Pending</th><th scope="col">未标记 / Unmarked</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p>仅显示最多20个优先页面。完整明细见 <a href="data/reader-script-coverage-preview.json">覆盖报告 / coverage report</a>。该表不表示正式发布就绪。</p>
+  </section>`;
+}
 export function writeScriptRouteInventory(out) {
   const {queue,...report}=scriptRouteInventory(out);
   writeFileSync(path.join(out,"data","reader-script-coverage-preview.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(path.join(out,"data","reader-script-queue-preview.json"),JSON.stringify({scope:report.scope,units:queue},null,2)+"\n");
+  const preparation=path.join(out,"yi-preparation.html");
+  // Only a preview template can contain this marker. Preserve all original page content.
+  try {
+    const html=readFileSync(preparation,"utf8");
+    if(html.includes("<!-- yi reader coverage summary -->"))writeFileSync(preparation,html.replace("<!-- yi reader coverage summary -->",()=>renderYiReaderCoverage(report)));
+  } catch(error) { if(error.code!=="ENOENT")throw error; }
   console.log("Script translation preview route inventory:",report.routeCount,"pages;",queue.length,"marked source units; no draft edition is complete.");
 }
 

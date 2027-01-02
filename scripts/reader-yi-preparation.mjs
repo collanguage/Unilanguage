@@ -106,6 +106,7 @@ export function renderYiPreparation(copy, escapeHtml) {
       <p><a href="data/reader-script-coverage-preview.json">${copy("Page-by-page translation coverage", "逐页翻译覆盖报告", "Couverture de traduction par page")}</a> · <a href="data/reader-script-queue-preview.json">${copy("Pending translation queue", "待译原文清单", "File des textes à traduire")}</a></p>
       <p>${copy("The inventory counts only marked source strings. Nested content, dynamic interfaces, historical notes and native review still need separate work.", "覆盖报告仅统计已标记的原文片段。嵌套内容、动态界面、历史原稿及母语者审校仍需另行处理。", "Le rapport ne compte que les segments sources balisés. Les contenus imbriqués, les interfaces dynamiques, les notes historiques et la révision native restent à traiter.")}</p>` : ""}
     </section>
+    ${scriptLocaleEnabled("ii") ? "<!-- yi reader coverage summary -->" : ""}
     <section aria-labelledby="yi-queue-title">
       <h2 id="yi-queue-title">${copy("Translation register", "待译目录", "Registre de traduction")}</h2>
       <p>${copy("Source strings are preserved below. Use the keys when proposing wording.", "下方保留原文。提交译文建议时，可注明对应的键。", "Les textes sources sont conservés ci-dessous. Indiquez la clé si vous proposez une traduction.")}</p>

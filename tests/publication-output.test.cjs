@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/763 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/779 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1191,4 +1191,28 @@ test('Script editions: batch 47 reader controls and supplementary learning resou
  const files=['reader-yi-preparation.mjs','reader-yi-translation-research.mjs','reader-yi-international.mjs','reader-yunnan-yi.mjs','reader-protocol-editions.mjs'];
  const source=files.map(f=>fs.readFileSync(path.join(__dirname,'../scripts',f),'utf8')).join('\n');
  for(const e of batch.entries) assert.ok(source.includes('"'+e.en+'"'),e.en);
+});
+
+
+test('Script editions: batch 48 sound chapter retains source and shows separate coverage worklist',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const {soundChapter}=await import('../scripts/reader-sound-chapter.mjs');
+ const {writeScriptRouteInventory}=await import('../scripts/reader-script-coverage.mjs');
+ const b=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch48.json'),'utf8'));
+ assert.equal(b.entries.length,16);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of b.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');assert.ok(soundChapter.includes(e.en));if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));}
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const root=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'yi-worklist-'));
+ try{
+  fs.mkdirSync(path.join(root,'data'));
+  fs.writeFileSync(path.join(root,'index.html'),'<main data-reader-navigation><span data-reader-en="Sound Protocol">Sound Protocol</span><span data-reader-en="Memory">Memory</span><span data-reader-en="Untranslated sentence">Untranslated sentence</span></main>');
+  fs.writeFileSync(path.join(root,'yi-preparation.html'),'<main data-reader-navigation><!-- yi reader coverage summary --></main>');
+  writeScriptRouteInventory(root);
+  const report=JSON.parse(fs.readFileSync(path.join(root,'data/reader-script-coverage-preview.json'),'utf8'));
+  const h=fs.readFileSync(path.join(root,'yi-preparation.html'),'utf8');
+  assert.equal(report.summary.ii.nonPartialMatchedPageUnits,1);assert.equal(report.summary.ii.partialPageUnits,1);assert.equal(report.summary.ii.pendingPageUnits,1);
+  assert.match(h,/index\.html\?ui=ii/);assert.match(h,/Non-partial/);assert.match(h,/不等于全文/);assert.doesNotMatch(h,/<!-- yi reader coverage summary -->/);
+  assert.match(h,/<td>3<\/td><td>1<\/td><td>1<\/td><td>1<\/td><td>0<\/td>/);
+ } finally{fs.rmSync(root,{recursive:true,force:true});}
 });
