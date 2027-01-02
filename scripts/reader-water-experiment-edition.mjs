@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 const headings = [
   ["Design freeze", "设计冻结", "Frozen · 2026-08-27", "已冻结 · 2026-08-27", "Question, domain, controls, sampling principles, family rules, blind annotation, statistics and decision rules are immutable.", "问题、语义范围、对照、抽样原则、词族规则、盲标、统计和裁决规则均不可改动。"],
   ["Implementation freeze", "实施冻结", "Frozen · 2026-08-28", "已冻结 · 2026-08-28", "Source, preprocessing, exact power, Family Assignment and Sampling Manifests validate and are checksummed.", "来源、预处理、精确功效、词族分配和抽样清单均通过验证并已计算校验和。"],
@@ -58,5 +59,7 @@ ${targets.map(([en, zh, text, textZh]) => "<h3>" + t(en,zh) + "</h3><p>" + t(tex
 <p class="boundary">${t("Current result: Inconclusive. The experiment used exploratory machine-based blind annotation. Human double-blind validation remains outstanding.",
 "当前主结论：不确定。实验采用探索性机器盲标注，真人双盲验证仍未完成。")}</p></section>`;
 
-export const waterExperimentEdition = ["en", "zh-Hans"].map((lang, i) =>
-  '<article lang="' + lang + '" data-reader-copy class="section">' + render((en, zh) => i ? zh : en) + "</article>").join("\n");
+export const waterExperimentEdition = ["en", "zh-Hans"].map((lang, i) => {
+  const body = render((en, zh) => i ? zh : en);
+  return '<article lang="' + lang + '" data-reader-copy class="section">' + (i ? body : markProtocolScriptLeaves(body)) + "</article>";
+}).join("\n");

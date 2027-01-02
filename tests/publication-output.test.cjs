@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/478 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/528 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -922,6 +922,51 @@ test('Script editions: batch 40 research pages retain English with partial Yi gl
  const batch=JSON.parse(fs.readFileSync('./data/reader-yi-interface-batch40.json','utf8'));
  if(real && preview) for(const e of batch.entries) assert.ok(bodies.some(b=>b.includes('<span lang="en">'+e.en+'</span>')),e.en);
  assert.equal(framework.includes('data-reader-text><span lang="en">Framework Map</span>'),preview);
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
+});
+
+test('Script editions: batch 41 preserves public experiment results and Language Book source overviews',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch41.json'),'utf8'));
+ assert.equal(batch.entries.length,50);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].status,'ai-draft');
+  assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].coverageKind,'partial');
+  assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import {humanExperimentEdition} from './scripts/reader-human-experiment-edition.mjs';
+ import {waterExperimentEdition} from './scripts/reader-water-experiment-edition.mjs';
+ import {resultRecord,releaseRecord} from './scripts/reader-experiment-results.mjs';
+ import {renderReaderWord,readerWordEntries} from './scripts/reader-word-editions.mjs';
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const source='experiments/001a-m-human.html';
+ const real=fs.existsSync(source);
+ const human=humanExperimentEdition(real?fs.readFileSync(source,'utf8'):'<main><h2>Research question</h2><p>Does initial M predict HUMAN meaning?</p></main>');
+ const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const entries=[...readerWordEntries.values()];
+ const words=entries.flatMap(e=>[renderReaderWord(e,escape,true),renderReaderWord(e,escape,false)]);
+ for(const body of [human,waterExperimentEdition,resultRecord,releaseRecord,...words]){
+  assert.equal(body.includes('data-reader-text'),preview);
+  assert.match(body,/lang="zh-Hans"/);
+ }
+ assert.match(resultRecord,/0\\.4185/);
+ assert.match(resultRecord,/357\\/360/);
+ assert.match(resultRecord,/inconclusive/i);
+ assert.match(releaseRecord,/private blind-ID mapping/);
+ assert.match(waterExperimentEdition,/Human double-blind validation remains outstanding/);
+ assert.ok(!resultRecord.includes('data-script-partial'));
+ if(real&&preview) for(const e of JSON.parse(fs.readFileSync('./data/reader-yi-interface-batch41.json','utf8')).entries)
+  assert.ok([human,waterExperimentEdition,resultRecord,releaseRecord,...words].some(b=>b.includes('<span lang="en">'+escape(e.en)+'</span>')),e.en);
  `;
  for(const context of ['deploy-preview','production']){
   const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});

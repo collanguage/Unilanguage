@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 // Build reader overviews from the same frozen records used by the Explorer.
 import { readFileSync } from "node:fs";
 import evidenceTranslations from "../js/reader-evidence-translations.js";
@@ -40,7 +41,7 @@ export function renderReaderWord(entry, escapeHtml, hasFullEdition = false) {
         "</strong> · " + status(record.status) + " · " + t("Confidence: ", "置信度：") + e(grade) + research + "</li>";
     }).join("");
     const description = map.gloss[locale];
-    return '<article class="section" data-reader-copy lang="' + locale + '">' +
+    const body =
       '<p class="eyebrow">' + t("Language Book · Record overview", "语言书 · 词条导览") + '</p>' +
       '<h1>' + e(map.source.word) + '</h1><p>' + e(description) + '</p>' +
       '<p><strong>' + t("Recorded primary mapping", "已记录的主要映射") + '</strong> · ' +
@@ -48,6 +49,7 @@ export function renderReaderWord(entry, escapeHtml, hasFullEdition = false) {
       "<h2>" + t("Evidence status by category", "各类别的证据状态") + "</h2><ul>" + tracks + "</ul>" +
       "<p>" + (hasFullEdition ? t("The full reading edition and original archive follow this overview.", "下方提供词条正文阅读版和原文存档。") : t("The overview uses the recorded gloss, evidence summaries and statuses. The archived entry below preserves the detailed research, sources and author’s text in their original languages.",
         "导览采用已收录的释义、证据摘要和状态。下方存档词条保留详细研究、来源和作者原文。")) + "</p>" +
-      '<p><a href="../book.html#explorer">' + t("Open Language Book Explorer", "打开语言书浏览器") + '</a></p></article>';
+      '<p><a href="../book.html#explorer">' + t("Open Language Book Explorer", "打开语言书浏览器") + '</a></p>';
+    return '<article class="section" data-reader-copy lang="' + locale + '">' + (index ? body : markProtocolScriptLeaves(body)) + '</article>';
   }).join("\n");
 }
