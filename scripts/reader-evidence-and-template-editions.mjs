@@ -1,5 +1,8 @@
-const article = render => ["en", "zh-Hans"].map((lang, i) =>
-  '<article lang="' + lang + '" data-reader-copy>' + render((en, zh) => i ? zh : en) + "</article>").join("\n");
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
+const article = (render, mark = false) => ["en", "zh-Hans"].map((lang, i) => {
+  const body = render((en, zh) => i ? zh : en);
+  return '<article lang="' + lang + '" data-reader-copy>' + (mark && !i ? markProtocolScriptLeaves(body) : body) + "</article>";
+}).join("\n");
 
 const entries = [
   ["Historical and etymological evidence", "历史与词源证据",
@@ -41,7 +44,7 @@ export const evidenceEdition = article(t => `
 <section class="section"><h2>${t("Source quality and claim placement", "来源质量与主张位置")}</h2>${cards(quality,t)}</section>
 <section class="section"><h2>${t("Chinese Evidence Source Policy v1.0", "中文证据来源政策 v1.0")}</h2>${cards(policy,t)}
 <nav class="chapter-nav" aria-label="${t("Related research", "相关研究")}"><a href="docs/standards/chinese-evidence-source-policy-v1.0.md">${t("Chinese Evidence Policy v1.0", "中文证据政策 v1.0")}</a>
-<a href="docs/research/mainland-source-recalibration-v1.0.md">${t("Source recalibration report", "来源重新校准报告")}</a><a href="hypothesis-lab.html">${t("Hypothesis Lab", "假说实验室")}</a></nav></section>`);
+<a href="docs/research/mainland-source-recalibration-v1.0.md">${t("Source recalibration report", "来源重新校准报告")}</a><a href="hypothesis-lab.html">${t("Hypothesis Lab", "假说实验室")}</a></nav></section>`, true);
 
 const templateGroups = [
   ["Gate 1 · Preregistration freeze", "关卡 1 · 预注册冻结", [

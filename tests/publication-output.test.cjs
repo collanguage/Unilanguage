@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/431 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/478 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -882,7 +882,46 @@ test('Script editions: batch 39 dictionary and archive glosses plus paired resea
  assert.equal(has(dataEdition,'Evidence and history'),preview);
  assert.match(hypothesis,/lang="zh-Hans" data-reader-copy/);
  assert.match(dataEdition,/lang="zh-Hans" data-reader-copy/);
- assert.ok(!graphEdition.includes('data-reader-text'));
+ assert.equal(graphEdition.includes('data-reader-text'),preview);
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
+});
+
+test('Script editions: batch 40 research pages retain English with partial Yi glosses and production lock',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch40.json'),'utf8'));
+ assert.equal(batch.entries.length,47);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].status,'ai-draft');
+  assert.equal(m.ii[e.en].nativeReview,'pending');assert.equal(m.ii[e.en].coverageKind,'partial');
+  assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import {graphEdition} from './scripts/reader-public-index-editions.mjs';
+ import {soundChapter} from './scripts/reader-sound-chapter.mjs';
+ import {mappingFrameworkEdition} from './scripts/reader-mapping-framework-edition.mjs';
+ import {evidenceEdition,templateEdition} from './scripts/reader-evidence-and-template-editions.mjs';
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const source='protocol/protocol.mapping-framework.html';
+ const real=fs.existsSync(source);
+ const framework=mappingFrameworkEdition(real?fs.readFileSync(source,'utf8'):'<main><h2 id="framework">Framework Map<span lang="zh-Hans">框架图</span></h2></main>');
+ const bodies=[graphEdition,soundChapter,framework,evidenceEdition];
+ for(const body of bodies){
+  assert.equal(body.includes('data-reader-text'),preview);
+  assert.match(body,/lang="zh-Hans" data-reader-copy/);
+ }
+ assert.ok(!templateEdition.includes('data-reader-text'));
+ const batch=JSON.parse(fs.readFileSync('./data/reader-yi-interface-batch40.json','utf8'));
+ if(real && preview) for(const e of batch.entries) assert.ok(bodies.some(b=>b.includes('<span lang="en">'+e.en+'</span>')),e.en);
+ assert.equal(framework.includes('data-reader-text><span lang="en">Framework Map</span>'),preview);
  `;
  for(const context of ['deploy-preview','production']){
   const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});

@@ -1,3 +1,4 @@
+import {markProtocolScriptLeaves} from "./reader-protocol-editions.mjs";
 const labels = {
   "Collanguage / Unilanguage · Research Protocol": "Collanguage / Unilanguage · 研究协议",
   "Framework sections": "框架章节",
@@ -49,7 +50,7 @@ function readEdition(archive, locale) {
   const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   html = html.replace(/\b(id|href|aria-labelledby)="(#?)([^"]+)"/g, (original, attribute, hash, id) =>
     ids.has(id) && (attribute !== "href" || hash) ? attribute + '="' + hash + "reading-" + locale + "-" + id + '"' : original);
-  return '<div class="reader-mapping-framework" lang="' + locale + '" data-reader-copy>' + html + "</div>";
+  return '<div class="reader-mapping-framework" lang="' + locale + '" data-reader-copy>' + (chinese ? html : markProtocolScriptLeaves(html)) + "</div>";
 }
 
 export function mappingFrameworkEdition(source) {

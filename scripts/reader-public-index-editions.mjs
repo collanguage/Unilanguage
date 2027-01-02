@@ -33,7 +33,7 @@ export const graphEdition = article(t =>
     card(t("Language · Core node", "语言 · 核心节点"), p(t("Language connects sound, symbol, meaning, culture and human cognition.", "语言联结声音、符号、意义、文化和人类认知。")) + link("words/language.html", t("Open →", "打开 →"))),
     card(t("Knowledge · Structured meaning", "知识 · 结构化意义"), p(t("Knowledge is organized meaning, connected through concepts and semantic fields.", "知识是有组织的意义，经由概念与语义场相互联结。"))),
     card(t("Protocol · Rule system", "协议 · 规则系统"), p(t("The protocol defines how meaning is encoded, connected and reconstructed.", "协议规定意义如何编码、连接与重构。")) + link("protocol.html", t("Open →", "打开 →"))),
-  ]) + "</section>");
+  ]) + "</section>", true);
 
 const dataSections = [
   ["Schema v1.0 · Four independent status axes", "词条架构 v1.0 · 四条独立状态维度", [
