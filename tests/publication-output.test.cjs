@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/583 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/671 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1099,4 +1099,49 @@ test('Script editions: batch 44 preserves separate provincial, historical and re
  const duplicate=structuredClone(evidence);
  duplicate.historicalSources.push(duplicate.historicalSources[0]);
  assert.throws(()=>validateYunnanEvidence(duplicate),/Invalid evidence identifier/);
+});
+
+test('Script editions: batch 45 core protocol reader drafts remain scoped to exact sources and overseas resources stay separate',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const {internationalYi,validateInternationalYi}=await import('../scripts/reader-yi-international.mjs');
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch45.json'),'utf8'));
+ assert.equal(batch.entries.length,88);
+ assert.equal(batch.entries.filter(e=>e.coverageKind==='partial').length,82);
+ for(const e of batch.entries){
+  assert.equal(p.ii[e.en],e.text);
+  assert.equal(m.ii[e.en].nativeReview,'pending');
+  assert.equal(m.ii[e.en].status,'ai-draft');
+  if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en));
+ }
+ assert.deepEqual(p['yi-yunnan'],{});
+ assert.deepEqual(scriptEnabledModes('production'),[]);
+ assert.equal(validateInternationalYi(internationalYi),true);
+ assert.equal(internationalYi.entries.length,5);
+ const html=renderYiPreparation((_en,zh)=>zh,String);
+ assert.match(html,/翻译不意味着彝文参与每一项原有映射/);
+ assert.match(html,/中国以外的彝文研究资料/);
+ assert.equal((html.match(/data-yi-overseas-source=/g)||[]).length,5);
+ assert.match(html,/不据此断言今天不存在/);
+ const {spawnSync}=require('node:child_process');
+ const program=`
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import {protocolEditions} from './scripts/reader-protocol-editions.mjs';
+ import {graphEdition,dataEdition} from './scripts/reader-public-index-editions.mjs';
+ const html=[...Object.values(protocolEditions).map(x=>x[0]),graphEdition,dataEdition].join('');
+ const preview=process.env.CONTEXT==='deploy-preview';
+ const batch=JSON.parse(fs.readFileSync('./data/reader-yi-interface-batch45.json','utf8'));
+ for(const e of batch.entries){
+  if(preview)assert.ok(html.includes('<span lang="en">'+e.en+'</span>'),e.en);
+  else assert.ok(!html.includes('<span lang="en">'+e.en+'</span>'),e.en);
+ }
+ assert.match(html,/sky ↔ 盖/);
+ assert.match(html,/Historical cognacy is not established/);
+ `;
+ for(const context of ['deploy-preview','production']){
+  const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
+  assert.equal(r.status,0,r.stderr||r.stdout);
+ }
 });

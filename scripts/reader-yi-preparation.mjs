@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { renderInternationalYi } from "./reader-yi-international.mjs";
 import { scriptLocaleEnabled, scriptLocaleMetadata } from "./reader-script-locales.mjs";
 
 const yiEntries = Object.values(scriptLocaleMetadata().ii);
@@ -60,6 +61,10 @@ export function renderYiPreparation(copy, escapeHtml) {
       "首期目标为规范凉山彝文（诺苏彝文），语言标签 ii。首批待译范围为导航、首页和艺术推荐表单。初稿可以在明确标注未经审校、可能存在错误的情况下供读者参考。",
       "La première cible est le yi standard du Liangshan (nuosu), étiquette ii. Le registre couvre la navigation, l’accueil et le formulaire de recommandation artistique. Les traductions provisoires peuvent être lues avec un avertissement signalant leur absence de révision et les erreurs possibles."
     )}</p>
+    <section aria-labelledby="yi-edition-purpose">
+      <h2 id="yi-edition-purpose">${copy("Purpose of the Yi reading edition","彝文阅读版的目的","Objectif de l’édition de lecture en yi")}</h2>
+      <p>${copy("The Yi reading edition makes the author's English–Chinese semantic research accessible to Yi readers. Translation does not imply that Yi participates in every proposed mapping. Separately, regional Yi vocabulary and writing traditions are research resources for exploring future shared symbolic communication, including possible space applications. No space-language standard or historical relationship is asserted by the translation.","彝文阅读版旨在让彝文读者阅读作者关于英汉可能共通语义的研究。翻译不意味着彝文参与每一项原有映射。地区彝语词汇、文字与传统另作独立研究资料，供探索未来共通符号交流（包括可能的航天应用）参考。译文不构成历史同源或航天语言标准的证明。","L’édition en yi rend accessibles les recherches sémantiques anglais-chinois de l’auteur. La traduction n’implique pas que le yi participe à chaque rapprochement proposé. Les lexiques et écritures régionaux sont des ressources distinctes pour explorer une communication symbolique commune future, y compris d’éventuelles applications spatiales. La traduction ne prouve ni parenté historique ni norme spatiale.")}</p>
+    </section>
     <section id="yi-locale-names" aria-labelledby="yi-locale-names-title">
       <h2 id="yi-locale-names-title">${copy("Source-checked language names", "已核对来源的语言名称", "Noms de langues vérifiés dans la source")}</h2>
       <p>${copy("These three Yi names are recorded in Unicode CLDR locale data. They identify languages; they do not enable a complete Yi interface or provide translations for other headings.", "以下三个彝文名称已与 Unicode CLDR 本地化数据核对。它们表示语言名称，不代表完整彝文界面已经开放，也不用于推导其他栏目译文。", "Ces trois noms yi sont attestés dans les données Unicode CLDR. Ils désignent des langues et n’activent pas une interface complète en yi ni la traduction des autres rubriques.")}</p>
@@ -118,6 +123,7 @@ export function renderYiPreparation(copy, escapeHtml) {
       </details>`).join("")}
       <p><a href="data/yi-reader-preparation.json">${copy("View the register as JSON", "查看 JSON 待译目录", "Consulter le registre JSON")}</a></p>
     </section>
+    ${renderInternationalYi(copy,escapeHtml)}
     <section aria-labelledby="yi-feedback-title">
       <h2 id="yi-feedback-title">${copy("Suggest wording or a correction", "提交译文或纠错建议", "Proposer une traduction ou une correction")}</h2>
       <p>${copy(
