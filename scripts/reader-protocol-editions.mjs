@@ -37,9 +37,9 @@ const boundary = text => '<p class="boundary">' + text + "</p>";
 export function markProtocolScriptLeaves(html,context=process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context)) return html;
   const phrases=scriptLocales().ii;
-  return html.replace(/<(p|h[1-4]|th|td|a|strong)(\s[^<>]*)?>([^<>]+)<\/\1>/g,(whole,tag,attrs="",raw)=>{
+  return html.replace(/<(p|h[1-4]|th|td|a|strong|dt|dd)(\s[^<>]*)?>([^<>]+)<\/\1>/g,(whole,tag,attrs="",raw)=>{
     const source=raw.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
-    if (!Object.hasOwn(phrases,source) || /\b(?:lang|data-reader-|data-script-)/.test(attrs)) return whole;
+    if (!Object.hasOwn(phrases,source) || /(?:^|\s)(?:lang\s*=|data-reader-|data-script-)/.test(attrs)) return whole;
     return "<"+tag+attrs+'><span data-reader-text><span lang="en">'+raw+"</span></span></"+tag+">";
   });
 }

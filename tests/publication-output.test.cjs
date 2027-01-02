@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/671 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/742 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1144,4 +1144,31 @@ test('Script editions: batch 45 core protocol reader drafts remain scoped to exa
   const r=spawnSync(process.execPath,['--input-type=module','-e',program],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});
   assert.equal(r.status,0,r.stderr||r.stdout);
  }
+});
+
+test('Script editions: batch 46 data and word readers preserve evidence; corpus references are not ingested',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptEnabledModes}=await import('../scripts/reader-script-locales.mjs');
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const b=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-interface-batch46.json'),'utf8'));
+ assert.equal(b.entries.length,71);
+ assert.equal(b.entries.filter(e=>e.coverageKind==='partial').length,67);
+ const p=scriptLocales(),m=scriptLocaleMetadata();
+ for(const e of b.entries){assert.equal(p.ii[e.en],e.text);assert.equal(m.ii[e.en].nativeReview,'pending');if(e.coverageKind==='partial')assert.ok(e.text.endsWith(' · '+e.en))}
+ assert.deepEqual(p['yi-yunnan'],{});assert.deepEqual(scriptEnabledModes('production'),[]);
+ const html=renderYiPreparation((_en,zh)=>zh,String);
+ assert.equal((html.match(/data-yi-translation-source=/g)||[]).length,6);
+ assert.match(html,/测试集不用于译文训练/);
+ const {spawnSync}=require('node:child_process');
+ const code=`
+ import fs from 'node:fs';
+ import assert from 'node:assert/strict';
+ import {dataEdition} from './scripts/reader-public-index-editions.mjs';
+ import {readerWordEntries,renderReaderWord} from './scripts/reader-word-editions.mjs';
+ const escape=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ const all=dataEdition+[...readerWordEntries.values()].map(x=>renderReaderWord(x,escape,false)).join('');
+ for(const r of JSON.parse(fs.readFileSync('data/reader-yi-interface-batch46.json')).entries)if(process.env.CONTEXT==='deploy-preview')assert.ok(all.includes('<span lang="en">'+escape(r.en)+'</span>'),r.en);
+ assert.match(all,/19 Pending, 0 Reviewed/);
+ assert.match(all,/light ↔ 籁 remains Candidate/);
+ `;
+ for(const context of ['deploy-preview','production']){const r=spawnSync(process.execPath,['--input-type=module','-e',code],{cwd:path.join(__dirname,'..'),env:{...process.env,CONTEXT:context},encoding:'utf8'});assert.equal(r.status,0,r.stderr||r.stdout)}
 });

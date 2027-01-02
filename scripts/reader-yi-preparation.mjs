@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import {renderYiTranslationResearch} from "./reader-yi-translation-research.mjs";
 import { renderInternationalYi } from "./reader-yi-international.mjs";
 import { scriptLocaleEnabled, scriptLocaleMetadata } from "./reader-script-locales.mjs";
 
@@ -124,6 +125,7 @@ export function renderYiPreparation(copy, escapeHtml) {
       <p><a href="data/yi-reader-preparation.json">${copy("View the register as JSON", "查看 JSON 待译目录", "Consulter le registre JSON")}</a></p>
     </section>
     ${renderInternationalYi(copy,escapeHtml)}
+    ${renderYiTranslationResearch(copy,escapeHtml)}
     <section aria-labelledby="yi-feedback-title">
       <h2 id="yi-feedback-title">${copy("Suggest wording or a correction", "提交译文或纠错建议", "Proposer une traduction ou une correction")}</h2>
       <p>${copy(
