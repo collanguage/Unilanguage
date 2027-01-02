@@ -1,4 +1,4 @@
-import {scriptLocaleEnabled,scriptLocales} from "./reader-script-locales.mjs";
+import {scriptLocaleEnabled,scriptReadingCatalog} from "./reader-script-locales.mjs";
 // Reading editions for the protocol and translation directories and SPACE.
 const conceptCards = [
   ["S1", "Above / below", "上／下", "Vertical relations organize height, power, aspiration and grounding.", "垂直关系可以组织高度、权力、追求与立足等意义。"],
@@ -36,7 +36,7 @@ const boundary = text => '<p class="boundary">' + text + "</p>";
  // The outer article, text, heading IDs, links and frozen source appendix stay intact.
 export function markProtocolScriptLeaves(html,context=process.env.CONTEXT) {
   if (!scriptLocaleEnabled("ii",context)) return html;
-  const phrases=scriptLocales().ii;
+  const phrases=scriptReadingCatalog(context).phrases.ii;
   return html.replace(/<(p|h[1-4]|th|td|a|strong|dt|dd|li)(\s[^<>]*)?>([^<>]+)<\/\1>/g,(whole,tag,attrs="",raw)=>{
     const source=raw.replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;|&apos;/g,"'").replace(/\s+/g," ").trim();
     if (!Object.hasOwn(phrases,source) || /(?:^|\s)(?:lang\s*=|data-reader-|data-script-)/.test(attrs)) return whole;

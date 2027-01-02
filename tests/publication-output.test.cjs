@@ -514,7 +514,7 @@ test('Script editions: batch 28 source-linked Yi glosses retain distinct evidenc
  assert.match(source,/historicalYiMarkup\(yiEvidence\)/);assert.match(source,/esc\(evidence.source\)/);assert.match(source,/待母语者审校/);
  const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
  const html=renderYiPreparation((en,zh,fr)=>[en,zh,fr].join(' / '),String);
- assert.match(html,/465 项有出处/);assert.match(html,/792 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
+ assert.match(html,/465 项有出处/);assert.match(html,/795 项 AI 初稿/);assert.match(html,/记录数，不等于独立词数/);
  assert.doesNotMatch(html,/暂时没有已核实的彝文词形/);
 });
 
@@ -1251,7 +1251,7 @@ test('Script editions: batch 50 preview-only sentence drafts preserve exact bili
  assert.deepEqual(prod.phrases,base);
  assert.deepEqual(reading.phrases['yi-yunnan'],{});
  assert.deepEqual(reading.phrases.bo,base.bo);
- assert.equal(Object.keys(reading.phrases.ii).length,Object.keys(base.ii).length+2);
+ assert.equal(Object.keys(reading.phrases.ii).length,Object.keys(base.ii).length+5);
  const root=fs.mkdtempSync(path.join(os.tmpdir(),'unilanguage-sentence-preview-'));
  try{
   for(const e of batch.entries){
@@ -1283,4 +1283,42 @@ test('Script editions: batch 50 preview-only sentence drafts preserve exact bili
  const preview=integrateScriptLocales(source,'deploy-preview');
  assert.ok(preview.includes(batch.entries[0].draft));
  assert.ok(!integrateScriptLocales(source,'production').includes(batch.entries[0].draft));
+});
+
+test('Script editions: batch 51 extends source-bound sentences, retains original evidence, and schedules new prose ahead of sentence refinements',async()=>{
+ const {scriptLocales,scriptLocaleMetadata,scriptReadingCatalog,integrateScriptLocales}=await import('../scripts/reader-script-locales.mjs');
+ const {collectYiBodyPairs,buildYiBodyQueue,selectYiBodyBatch}=await import('../scripts/reader-yi-body-queue.mjs');
+ const {protocolEditions}=await import('../scripts/reader-protocol-editions.mjs');
+ const {soundChapter}=await import('../scripts/reader-sound-chapter.mjs');
+ const {renderYiPreparation}=await import('../scripts/reader-yi-preparation.mjs');
+ const batch=JSON.parse(fs.readFileSync(path.join(__dirname,'../data/reader-yi-sentence-drafts-batch51.json'),'utf8'));
+ const base=scriptLocales(),reading=scriptReadingCatalog(),prod=scriptReadingCatalog('production');
+ const prep=renderYiPreparation((en,zh)=>en+' | '+zh,String);
+ const pages={'protocol/protocol.space.html':protocolEditions['protocol/protocol.space.html'][0],'protocol/protocol.sound.html':soundChapter,'yi-preparation.html':prep};
+ assert.equal(batch.entries.length,22);
+ assert.equal(batch.entries.filter(e=>e.previous===null).length,3);
+ for(const e of batch.entries){
+  assert.ok(pages[e.page].includes(e.en),e.en);assert.ok(pages[e.page].includes(e.zh),e.zh);
+  assert.equal(base.ii[e.en]??null,e.previous);
+  assert.equal(reading.phrases.ii[e.en],e.draft+' · '+e.en);
+  assert.equal(reading.metadata.ii[e.en].sentenceDraft,true);
+  assert.equal(reading.metadata.ii[e.en].coverageKind,'partial');
+  assert.equal(reading.metadata.ii[e.en].nativeReview,'pending');
+ }
+ assert.deepEqual(prod.phrases,base);
+ assert.deepEqual(reading.phrases['yi-yunnan'],{});
+ assert.deepEqual(reading.phrases.bo,base.bo);
+ const pair=(en,zh,extra='')=>'<article lang="en" data-reader-copy><section><p><span data-reader-text><span lang="en">'+en+'</span></span></p></section></article><article lang="zh-Hans" data-reader-copy><section><p>'+zh+'</p>'+extra+'</section></article>';
+ const a='A long exact source sentence already has a simplified reading draft.',b='A different exact source sentence with no draft needs work now.';
+ const p1=pair(a,'已有简译的长句。'),p2=pair(b,'未翻译的长句。');
+ const pairs=[...collectYiBodyPairs(p1,'graph.html'),...collectYiBodyPairs(p2,'graph.html')];
+ assert.equal(pairs.length,2);
+ assert.deepEqual(collectYiBodyPairs(pair(a,'已有简译。','<p>额外段落</p>'),'graph.html'),[]);
+ assert.deepEqual(collectYiBodyPairs(p1,'words/sky.html'),[]);
+ const units=[{source:a,pages:['graph.html'],priority:1,locales:{ii:'seed-available'},provenance:{ii:{coverageKind:'partial',sentenceDraft:true}}},{source:b,pages:['graph.html'],priority:1,locales:{ii:'pending'},provenance:{ii:{}}}];
+ const q=buildYiBodyQueue(pairs,units);
+ assert.equal(q.units[0].source,b);assert.equal(q.units[1].state,'refine-sentence');assert.equal(selectYiBodyBatch(q,2).units.length,2);
+ const source=fs.readFileSync(path.join(__dirname,'../js/reader-language.js'),'utf8');
+ assert.ok(integrateScriptLocales(source,'deploy-preview').includes('ꂷꉐꐛ。'));
+ assert.ok(!integrateScriptLocales(source,'production').includes('ꂷꉐꐛ。'));
 });

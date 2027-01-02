@@ -127,7 +127,7 @@ export function renderYiReaderCoverage(report) {
     <p>已扫描页面 / inventoried pages: <strong>${n(report.routeCount)}</strong>；有匹配记录的页面 / pages with matches: <strong>${n(s.pagesWithMarkedCoverage)}</strong>。</p>
     <p>已标记的逐页片段 / marked page units: <strong>${n(s.matchedPageUnits+s.pendingPageUnits)}</strong>；非部分匹配（含初稿及词汇，不等于全文） / non-partial matches: <strong>${n(s.nonPartialMatchedPageUnits)}</strong>；辅助释义 / partial: <strong>${n(s.partialPageUnits)}</strong>；待译 / pending: <strong>${n(s.pendingPageUnits)}</strong>。</p>
     <p>另外发现未标记英文片段 / unmarked English fragments: <strong>${n(report.gapAudit.unmarkedPageFragments)}</strong>。可能含专名、引用或技术名称，需独立核查；动态正文和原文存档不在完整覆盖统计内。 Native review, dynamic text and archived prose remain outside completion claims.</p>
-    <p>汉英正文配对 / aligned body queue: <strong>${n(report.yiBodyQueue?.units)}</strong>；连续正文候选 / prose candidates: <strong>${n(report.yiBodyQueue?.proseCandidates)}</strong>；辅助释义待深化 / partial refinements: <strong>${n(report.yiBodyQueue?.partialRefinements)}</strong>。 <a href="data/reader-yi-body-queue-preview.json">正文批次清单 / body queue</a>（仍待翻译，不含推理结果）。</p>
+    <p>汉英正文配对 / aligned body queue: <strong>${n(report.yiBodyQueue?.units)}</strong>；连续正文候选 / prose candidates: <strong>${n(report.yiBodyQueue?.proseCandidates)}</strong>；辅助释义待深化 / partial refinements: <strong>${n(report.yiBodyQueue?.partialRefinements)}</strong>。 <a href="data/reader-yi-body-queue-preview.json">正文批次清单 / body queue</a>（仍待翻译或深化，不等于全文；已有句子式简译会单独排队）。</p>
     <p>句子式简译初稿 / simplified sentence drafts: <strong>${n(s.sentenceDraftUniqueUnits)}</strong>（仍属部分翻译，保留原文，未经母语审校）。</p>
     <h3>优先页面待译清单 · Priority page worklist</h3>
     <div class="table-scroll" style="overflow-x:auto"><table><thead><tr><th scope="col">页面 / Page</th><th scope="col">标记 / Marked</th><th scope="col">非部分匹配 / Non-partial</th><th scope="col">部分 / Partial</th><th scope="col">待译 / Pending</th><th scope="col">未标记 / Unmarked</th></tr></thead><tbody>${rows}</tbody></table></div>
@@ -136,7 +136,7 @@ export function renderYiReaderCoverage(report) {
 }
 export function writeScriptRouteInventory(out) {
   const {queue,bodyQueue,...report}=scriptRouteInventory(out);
-  report.yiBodyQueue={units:bodyQueue.units.length,proseCandidates:bodyQueue.units.filter(u=>u.kind==="prose-candidate").length,partialRefinements:bodyQueue.units.filter(u=>u.state==="refine-partial").length,ambiguousSourcesExcluded:bodyQueue.ambiguousSourcesExcluded};
+  report.yiBodyQueue={units:bodyQueue.units.length,proseCandidates:bodyQueue.units.filter(u=>u.kind==="prose-candidate").length,partialRefinements:bodyQueue.units.filter(u=>u.state==="refine-partial"||u.state==="refine-sentence").length,previousSentenceDrafts:bodyQueue.units.filter(u=>u.state==="refine-sentence").length,ambiguousSourcesExcluded:bodyQueue.ambiguousSourcesExcluded};
   writeFileSync(path.join(out,"data","reader-yi-body-queue-preview.json"),JSON.stringify(bodyQueue,null,2)+"\n");
   writeFileSync(path.join(out,"data","reader-script-coverage-preview.json"),JSON.stringify(report,null,2)+"\n");
   writeFileSync(path.join(out,"data","reader-script-queue-preview.json"),JSON.stringify({scope:report.scope,units:queue},null,2)+"\n");

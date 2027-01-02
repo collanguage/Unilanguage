@@ -37,6 +37,25 @@ export function collectYiBodyPairs(html,page) {
  for(const m of filtered.matchAll(inline))add(m[1],m[2]);
  const adj=/<p lang="en" data-reader-copy>([^<>]+)<\/p>\s*<p lang="zh-Hans" data-reader-copy>([^<>]+)<\/p>/g;
  for(const m of filtered.matchAll(adj))add(m[1],m[2]);
+ // The following generated bilingual article editions are emitted from a
+ // common template. For these only, structurally identical trees permit
+ // direct paragraph/list/table-leaf pairing. No positional alignment of
+ // archival, mixed, or structurally divergent pages.
+ if(["graph.html","protocol/protocol.sound.html","protocol/protocol.space.html"].includes(page)){
+   const articles=[...filtered.matchAll(/<article lang="(en|zh-Hans)" data-reader-copy>([\s\S]*?)<\/article>/g)];
+   if(articles.length===2&&articles[0][1]==="en"&&articles[1][1]==="zh-Hans"){
+     const unwrap=body=>body.replace(/<span data-reader-text><span lang="en">([^<>]+)<\/span><\/span>/g,"$1");
+     const en=unwrap(articles[0][2]),zh=articles[1][2];
+     const signature=body=>[...body.matchAll(/<(\/?[a-z][a-z0-9]*)\b[^<>]*>/gi)].map(m=>m[1].toLowerCase()).join("|");
+     if(signature(en)===signature(zh)){
+       const leaves=body=>[...body.matchAll(/<(p|li|td)(?:\s[^<>]*)?>([\s\S]*?)<\/\1>/g)];
+       const a=leaves(en),b=leaves(zh);
+       if(a.length===b.length&&a.every((m,i)=>m[1]===b[i][1])){
+         for(let i=0;i<a.length;i++)if(!/[<>]/.test(a[i][2]+b[i][2]))add(a[i][2],b[i][2]);
+       }
+     }
+   }
+ }
  return pairs;
 }
 export function buildYiBodyQueue(pairs,units) {
@@ -47,17 +66,17 @@ export function buildYiBodyQueue(pairs,units) {
    const partial=u.provenance?.ii?.coverageKind==="partial";
    if(u.locales?.ii!=="pending"&&!partial)continue;
    if(seen.has(item.source)&&seen.get(item.source).zh!==item.zh){conflicts.add(item.source);continue;}
-   if(!seen.has(item.source))seen.set(item.source,{id:item.id,source:item.source,zh:item.zh,kind:item.kind,pages:[],priority:u.priority,state:partial?"refine-partial":"pending"});
+   if(!seen.has(item.source))seen.set(item.source,{id:item.id,source:item.source,zh:item.zh,kind:item.kind,pages:[],priority:u.priority,state:partial?(u.provenance?.ii?.sentenceDraft?"refine-sentence":"refine-partial"):"pending"});
    const row=seen.get(item.source);if(!row.pages.includes(item.page))row.pages.push(item.page);
  }
- const output=[...seen.values()].filter(u=>!conflicts.has(u.source)).sort((a,b)=>(a.kind==="prose-candidate"?0:1)-(b.kind==="prose-candidate"?0:1)||a.priority-b.priority||b.pages.length-a.pages.length||a.source.localeCompare(b.source));
+ const output=[...seen.values()].filter(u=>!conflicts.has(u.source)).sort((a,b)=>(a.kind==="prose-candidate"?0:1)-(b.kind==="prose-candidate"?0:1)||(a.state==="refine-sentence"?1:0)-(b.state==="refine-sentence"?1:0)||a.priority-b.priority||b.pages.length-a.pages.length||a.source.localeCompare(b.source));
  return {version:1,language:"ii",scope:"Exact aligned public English/Chinese paragraphs and short body definitions only. No archives, mixed markup, ambiguous alignment, or complete existing drafts. Research queue, not translation output.",ambiguousSourcesExcluded:conflicts.size,units:output};
 }
 export function selectYiBodyBatch(queue,limit=100){
  if(queue?.version!==1||queue.language!=="ii"||!Array.isArray(queue.units)||!Number.isSafeInteger(limit)||limit<1||limit>500)throw Error("Invalid Yi body queue");
  const seen=new Set();
  for(const u of queue.units){
-   if(typeof u.source!=="string"||typeof u.zh!=="string"||u.id!==hash(u.source+"\u0000"+u.zh)||seen.has(u.id)||!Array.isArray(u.pages)||!u.pages.length||!u.pages.every(safeRoute)||!["pending","refine-partial"].includes(u.state))throw Error("Invalid Yi body source");
+   if(typeof u.source!=="string"||typeof u.zh!=="string"||u.id!==hash(u.source+"\u0000"+u.zh)||seen.has(u.id)||!Array.isArray(u.pages)||!u.pages.length||!u.pages.every(safeRoute)||!["pending","refine-partial","refine-sentence"].includes(u.state))throw Error("Invalid Yi body source");
    seen.add(u.id);
  }
  return {...queue,units:queue.units.slice(0,limit)};

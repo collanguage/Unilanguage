@@ -52,7 +52,7 @@ export function applyYiSentenceDrafts(phrases, metadata, batch) {
   for(const e of batch.entries){
     if(!e.en || !e.zh || !/\p{Script=Han}/u.test(e.zh) ||
       e.sourceId!==createHash("sha256").update(e.en+"\u0000"+e.zh).digest("hex") ||
-      !["graph.html","yi-preparation.html","index.html"].includes(e.page) ||
+      !["graph.html","yi-preparation.html","index.html","protocol/protocol.sound.html","protocol/protocol.space.html"].includes(e.page) ||
       seen.has(e.en) || (phrases.ii[e.en]??null)!==e.previous ||
       (e.previous!==null && metadata.ii[e.en]?.coverageKind!=="partial") ||
       e.status!=="ai-draft" || e.nativeReview!=="pending" || e.coverageKind!=="partial" ||
@@ -76,8 +76,11 @@ export function applyYiSentenceDrafts(phrases, metadata, batch) {
 export function scriptReadingCatalog(context="deploy-preview"){
   const phrases=scriptLocales(),metadata=scriptLocaleMetadata();
   if(context!=="deploy-preview")return {phrases,metadata};
-  const batch=JSON.parse(readFileSync(new URL("../data/reader-yi-sentence-drafts-batch50.json",import.meta.url),"utf8"));
-  return applyYiSentenceDrafts(phrases,metadata,batch);
+  for(const file of ["reader-yi-sentence-drafts-batch50.json","reader-yi-sentence-drafts-batch51.json"]){
+    const batch=JSON.parse(readFileSync(new URL("../data/"+file,import.meta.url),"utf8"));
+    applyYiSentenceDrafts(phrases,metadata,batch);
+  }
+  return {phrases,metadata};
 }
 export function scriptPreviewEnabled(context = process.env.CONTEXT) {
   // Draft editions stay in preview until the translation work is ready for public release.
